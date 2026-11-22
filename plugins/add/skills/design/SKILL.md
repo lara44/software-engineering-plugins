@@ -7,7 +7,7 @@ description: Usar para la sección 3 (proceso de diseño) del proceso de arquite
 
 Conduce la **sección 3** del proceso de arquitectura: el paso 1 de ADD y las iteraciones con los pasos 2 a 7 (Cervantes y Kazman, 2024, cap. 4). El formato de cada paso sigue el caso FCAPS (Cervantes y Kazman, 2016, §4.3).
 
-Cada respuesta empieza con el bloque de estado del proceso de diseño, con los datos de `iterations/status.md` y el formato exacto de `start` ("Bloque de estado"): las cinco secciones, con la sección 3 desplegada en sus 7 pasos marcados `[✔]`, `[>]` o `[ ]`. Las decisiones y aprobaciones que se piden al arquitecto van al final, en el bloque "Necesito que decidas" (ver "Decisiones siempre visibles" en `start`).
+Cada respuesta empieza con el bloque de estado del proceso de diseño, con los datos de `iterations/status.md` y el formato exacto de `start` ("Bloque de estado"), completo o reducido según "Cuándo se muestra completo". Cómo se escribe al arquitecto lo fijan las reglas de `start` ("Escribir para que se entienda a la primera", "Respuestas cortas, hallazgos completos", "Preguntar solo lo que es del arquitecto" y "Decisiones siempre visibles").
 
 ## Principios (no negociables)
 
@@ -81,6 +81,7 @@ Produce `iterations/round-R/step-1.md` y `kanban.md` (CK24 §4.2.1; CK16 §4.3.1
 
 - En la primera iteración de un sistema nuevo, el elemento es todo el sistema, a partir del diagrama de contexto (`diagrams/c4-context.drawio`), que se incluye en `it-N.md`.
 - En las demás, los elementos de iteraciones anteriores que los drivers obligan a refinar (un contenedor, un módulo, una relación).
+- En la iteración de funcionalidad primaria se refinan los módulos de **todas** las partes que dejó la estructura general (por ejemplo, la aplicación cliente y la aplicación servidor), porque la funcionalidad se reparte entre ellas (CK16 §4.3.3.2). Lo que es comportamiento detallado de una parte (validación en pantalla, trabajo sin conexión) se deja para la iteración de su atributo de calidad.
 - Una frase con los elementos y el tipo de refinamiento (descomposición o refinamiento de un elemento existente). El arquitecto confirma. En la primera iteración, la descomposición se nombra como "en sus elementos principales", sin adelantar contenedores, capas ni protocolos (principio 8).
 
 ### Paso 4: elegir los conceptos de diseño (CK24 §4.4; CK16 §4.3.2.3)
@@ -88,6 +89,13 @@ Produce `iterations/round-R/step-1.md` y `kanban.md` (CK24 §4.2.1; CK16 §4.3.1
 Conceptos: arquitecturas de referencia, patrones, tácticas, patrones de despliegue y componentes o tecnologías externas.
 
 Antes de proponer, en la iteración de estructura general: revisar los casos de uso y las "Notas para el diseño (para el proceso de diseño)" de `drivers.md` para listar todos los elementos que la estructura necesita aunque su detalle llegue después (por ejemplo, un almacén para los archivos adjuntos, un archivo que se exporta, un sistema externo), y proponerlos como decisiones de esta iteración. Así ninguna vista sale incompleta.
+
+En la iteración de funcionalidad primaria, las decisiones van en este orden (CK16 §4.3.3.3):
+1. **Modelo de dominio inicial.** Si el proyecto ya tiene uno (por ejemplo, de un Event Storming con el plugin `ddd` o de los insumos), se parte de él y solo se toma lo que dice qué se cumple; lo que dice cómo se hace se deja para la iteración que corresponda.
+2. **Objetos del dominio** que corresponden a los casos de uso primarios.
+3. **Descomposición en módulos por capa**, en todas las partes del sistema (cliente y servidor).
+4. **Frameworks y tecnologías** del servidor, del cliente y del acceso a datos. Antes de proponer, revisar en las iteraciones cerradas qué quedó decidido: si ya están, se dice en una línea; si solo se eligieron lenguajes, aquí se deciden.
+5. Lo demás que pidan los drivers de la iteración (comunicación entre módulos, documentos, pendientes de despliegue).
 
 Para cada decisión que el arquitecto no haya tomado:
 1. Identificar los drivers que más pesan: primero los de prioridad alta, luego las restricciones, luego el resto.
@@ -103,11 +111,17 @@ Reglas:
 - Si una decisión afecta una restricción de costo, incluir una estimación del costo de operación de cada alternativa; si no se verificó con una fuente (por ejemplo, la calculadora del proveedor), marcarla "estimación no verificada".
 - Si en `inputs/` hay observaciones de un revisor sobre el mismo tema (por ejemplo, exceso de infraestructura o costo de una decisión del diseño anterior), mostrarlas junto a las alternativas antes de que el arquitecto decida.
 - Una alternativa descartada debe ser una opción que un arquitecto consideraría de verdad, con su mejor versión (por ejemplo, una sola instancia con su propia recuperación, no una instancia sin respaldo).
+- Una alternativa no trae decisiones escondidas. Si para describirla hace falta decidir otra cosa (por ejemplo, cómo se calcula un saldo o un total), se dice si eso ya está decidido o aprobado; si no, se separa como decisión propia.
+- Cada patrón o táctica se nombra con su catálogo de origen en el ADR (por ejemplo, Fowler, 2002, para Domain Model y Transaction Script; Bass, Clements y Kazman, 2021, para las tácticas). En la conversación basta su nombre y qué hace, en palabras simples.
 - Las restricciones normativas se revisan obligación por obligación, no solo por tema.
 
 ### Paso 5: instanciar elementos, asignar responsabilidades y definir interfaces (CK24 §4.5 y §4.6; CK16 §4.3.2.4)
 
 - El asistente propone cómo se concretan los conceptos del paso 4 en este sistema: qué elementos se crean, qué responsabilidades tiene cada uno y cómo se relacionan. El arquitecto confirma o ajusta. Se registran en la tabla "Decisiones de instanciación | Fundamentación" de `it-N.md`.
+- **Cómo se instancia depende del tipo de concepto** (CK24 §4.5.1): una arquitectura de referencia se personaliza (se agregan o quitan elementos); un patrón se adapta (cuántos elementos, con qué responsabilidad y cómo se conectan); un patrón de despliegue fija réplicas, balanceo, ubicación y los recursos del proveedor de nube; una táctica necesita otro concepto que la haga realidad (un patrón, un componente externo o una solución propia), y se dice cuál; un framework se asocia a un módulo o se configura.
+- **Responsabilidades con alta cohesión y bajo acoplamiento** (CK24 §4.5.2): cada elemento con un conjunto limitado de responsabilidades, sin conocer los detalles internos de otros.
+- **Propiedades de los elementos** (CK24 §4.5.2), cuando pesan en un driver: opciones de configuración, manejo del estado, recursos o características del nodo.
+- **Relaciones** (CK24 §4.5.3), cuando pesan en un driver: si la comunicación es síncrona o asíncrona, si pasa por la red, con qué protocolo y cuánta información.
 - **Interfaces.** Se identifican en este paso, pero se registran en el paso 6, como en el libro: *"si bien las estructuras e interfaces se identifican en esta etapa del método, se capturan en la siguiente"* (CK16 §4.3.3.4). En la iteración de estructura general normalmente es pronto para definir interfaces (CK16 §4.3.2.4): solo se nombran los sistemas externos con los que se comunica el sistema y cómo (protocolo), sin tabla de métodos. Las firmas detalladas se dejan para el diseño de interacción de elementos.
 - **Preocupaciones nuevas.** Si al instanciar aparece una preocupación que no estaba (por ejemplo, el acoplamiento entre módulos), se registra con el siguiente ID libre (CRN-x) en `it-N.md` y en `kanban.md`, en "No abordado" (CK16 §4.3.3.4). Al cerrar la iteración se avisa que falta agregarla a `drivers.md` con `drivers`.
 

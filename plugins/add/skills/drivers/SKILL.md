@@ -9,7 +9,7 @@ Conduce las **secciones 1 y 2** del proceso de arquitectura, con la estructura d
 
 **Marco metodológico:** se diseña con ADD y se evalúa con ATAM. Los requisitos son los drivers de ADD (funcionalidad primaria, escenarios de calidad, restricciones y preocupaciones arquitectónicas) y los atributos de calidad se organizan con el árbol de utilidad de ATAM. Convención de IDs de ADD: UC-xx (casos de uso), QA-xx (escenarios de calidad), CON-x (restricciones), CRN-x (preocupaciones) y AS-x (supuestos).
 
-Cada respuesta empieza con el bloque de estado de las secciones, con el formato exacto de `start` ("Bloque de estado"), con la sección 1 o la 2 en curso. Las decisiones y aprobaciones que se piden al arquitecto van al final, en el bloque "Necesito que decidas" (ver "Decisiones siempre visibles" en `start`).
+Cada respuesta empieza con el bloque de estado de las secciones, con el formato exacto de `start` ("Bloque de estado"), con la sección 1 o la 2 en curso, completo o reducido según "Cuándo se muestra completo". Cómo se escribe al arquitecto lo fijan las reglas de `start` ("Escribir para que se entienda a la primera", "Respuestas cortas, hallazgos completos", "Preguntar solo lo que es del arquitecto" y "Decisiones siempre visibles"). Un escenario propuesto se muestra con "En palabras simples:" y la tabla "Parte | Qué dice"; el texto formal queda en `drivers.md`.
 
 ## Principios (no negociables)
 
@@ -225,7 +225,8 @@ Si algo falla, decirlo en una línea y preguntar si se resuelve ahora o se deja 
 1. Mostrar un resumen de máximo cinco líneas.
    - Sección 1: problema, objetivos, actores y sistemas externos, y el diagrama de contexto.
    - Sección 2: casos de uso, escenarios (A, A), restricciones clave, preocupaciones, y supuestos y preguntas abiertas que la afectan.
-2. Pedir aprobación explícita de esa sección.
+   - Si la sección se reabrió para cambiarla: además, la lista completa de lo que cambió, una línea por cambio.
+2. Pedir aprobación explícita de esa sección, una sola vez, cuando terminan sus cambios. Si el arquitecto sigue pidiendo ajustes, se hacen y la aprobación se pide de nuevo solo al terminar.
 3. Con la aprobación: quitar las marcas `[Propuesta]` de lo aceptado en esa sección, sacar (o pasar a "Notas para el diseño") lo que el arquitecto no aceptó, poner su línea de estado en `aprobado` con la fecha.
 4. Indicar lo que sigue: tras la sección 1, la sección 2; tras la sección 2, el paso 1 del proceso de diseño, que conduce `design`.
 
