@@ -3,14 +3,14 @@
 Referencia de `design`. Leer la plantilla antes de crear o actualizar el archivo correspondiente.
 
 Contenido:
-- `iterations/status.md`: estado del proceso
-- `iterations/round-R/step-1.md`: paso 1 y hoja de ruta
-- `iterations/round-R/kanban.md`: tablero de drivers
+- `architecture/add/status.md`: estado del proceso
+- `architecture/add/3-design-process/round-R/step-1.md`: paso 1 y hoja de ruta
+- `architecture/add/3-design-process/round-R/kanban.md`: tablero de drivers
 - Encabezado de `step-1.md` e `it-N.md`: estado oculto y líneas visibles
-- `iterations/round-R/it-N/it-N.md`: pasos 2 a 7
-- `adr/ADR-xxx.md`: registro de decisión
+- `architecture/add/3-design-process/round-R/it-N/it-N.md`: pasos 2 a 7
+- `architecture/add/3-design-process/adr/ADR-xxx.md`: registro de decisión
 
-## `iterations/status.md`
+## `architecture/add/status.md`
 
 ```markdown
 # Estado del proceso de arquitectura
@@ -22,10 +22,12 @@ Paso en curso: 4 — Elegir los conceptos de diseño                            
 Iteraciones cerradas: 1
 Último documento generado: v1.1 (AAAA-MM-DD)
 Número mayor de la ronda 1: 1                 ← solo en proyectos migrados con documentos anteriores
+Estructura: 2.2 (reorganizada el AAAA-MM-DD)  ← solo en proyectos que venían de la 2.0 o la 2.1
+Diseño de la ronda 1: terminado (AAAA-MM-DD)  ← solo cuando el arquitecto la termina
 Actualizado: AAAA-MM-DD
 ```
 
-## `iterations/round-R/step-1.md`
+## `architecture/add/3-design-process/round-R/step-1.md`
 
 ```markdown
 <!-- estado
@@ -73,7 +75,7 @@ Reglas de la tabla del paso 1 (como el caso FCAPS, CK16 §4.3.1):
 - Si se incluyen todas las restricciones o todas las preocupaciones, basta una frase. Solo se explica lo que se excluye.
 - El criterio y la hoja de ruta van después de la tabla, cortos: el criterio en una frase y la hoja de ruta en su tabla, con el objetivo de cada iteración en pocas palabras.
 
-## `iterations/round-R/kanban.md`
+## `architecture/add/3-design-process/round-R/kanban.md`
 
 ```markdown
 # Tablero de drivers — Ronda R
@@ -81,12 +83,17 @@ Actualizado: AAAA-MM-DD · después de la iteración N
 
 | Driver | Prioridad | Estado | Iteración | Justificación |
 |--------|-----------|--------|-----------|---------------|
-| UC-01 Registrar pedido | Primario | Completamente abordado | 2 | <frase> |
-| QA-01 <nombre corto> | (A, A) | Parcialmente abordado | 3 | <qué falta> |
-| CON-1 <nombre corto> | — | No abordado | — | |
-| CRN-4 <nombre corto> | — | No abordado | — | Nueva en la iteración 2 |
+| UC-01 Registrar pedido | Alta (primario) | Completamente abordado | 2 | <frase> |
+| QA-01 <nombre corto> | Alta (A, A) | Parcialmente abordado | 3 | <qué falta> |
+| CON-1 <nombre corto> | Media | No abordado | — | |
+| CRN-4 <nombre corto> | Alta | No abordado | — | Nueva en la iteración 2 |
 
-Drivers de prioridad alta completos: X de Y.
+Drivers completos: X de Y · de prioridad alta: a de b.
+
+## Backlog
+| Pendiente | Tipo | Drivers | Se atiende en | Registrado |
+|-----------|------|---------|---------------|------------|
+| <qué hay que hacer> | Prototipo · Hallazgo de revisión · Sistema existente · Diseño parcial · Hueco del diseño | <IDs con nombre> | <iteración N, paso X> | AAAA-MM-DD |
 
 ## Decisiones sin driver
 | Decisión | Dónde está | Qué se hace |
@@ -96,7 +103,7 @@ Drivers de prioridad alta completos: X de Y.
 
 La sección "Decisiones sin driver" solo aparece si hay alguna.
 
-Estados: No abordado · Parcialmente abordado · Completamente abordado · Descartado (con su razón). Prioridad alta = casos de uso primarios, escenarios de importancia alta, restricciones y las preocupaciones que el paso 1 marcó así.
+Estados: No abordado · Parcialmente abordado · Completamente abordado (CK24 §4.8.2) · Descartado (regla del plugin: el driver se retiró de los requisitos; lleva su razón). La prioridad de cada driver es la que aprobó el paso 1 (Alta, Media o Baja; nunca vacía). La línea de avance se cuenta sobre la tabla, sin interpretar: Y = todos los drivers salvo los descartados; b = los de prioridad Alta salvo los descartados. Un tablero de una versión anterior con la sección "Pendientes" se lee como el backlog.
 
 ## Encabezado de `step-1.md` e `it-N.md`
 
@@ -110,7 +117,7 @@ Debajo del título van las líneas que lee el arquitecto, cada una en su párraf
 
 Fechas como `4 nov 2026`. El método no se muestra (queda en el comentario). Cada vez que cambian el paso, el estado o los ADR, se actualizan el comentario y las líneas visibles. Si un archivo tiene el encabezado YAML anterior, se convierte a este formato la próxima vez que se escriba, sin pedir aprobación y sin cambiar los datos.
 
-## `iterations/round-R/it-N/it-N.md`
+## `architecture/add/3-design-process/round-R/it-N/it-N.md`
 
 ```markdown
 <!-- estado
@@ -142,7 +149,7 @@ adrs: [ADR-003, ADR-004]
 - Preocupaciones arquitectónicas: CRN-x <nombre corto>
 
 ## Paso 3: elegir los elementos a refinar
-<Una o dos frases: el elemento a refinar y el tipo de refinamiento.> <En la iteración 1 de un sistema nuevo: ![Contexto](../../../diagrams/images/c4-context.png)>
+<Una o dos frases: el elemento a refinar y el tipo de refinamiento.> <En la iteración 1 de un sistema nuevo: ![Contexto](../../../1-business-case/diagrams/images/c4-context.png)>
 
 ## Paso 4: elegir los conceptos de diseño
 <Una frase: cómo se eligieron los conceptos (en la primera iteración, según la hoja de ruta).> La siguiente tabla resume las decisiones de diseño.
@@ -169,7 +176,7 @@ Vistas que cambiaron: <lista; o "Ninguna: las decisiones no cambian las vistas">
 
 | Elemento | Responsabilidad |
 |----------|-----------------|
-| <Elemento> | <Responsabilidad> |
+| <NombreEnInglés> (<nombre en español>) | <Responsabilidad, en español> |
 
 | Relación | Descripción |
 |----------|-------------|
@@ -196,14 +203,14 @@ En las columnas de estado, solo el ID (como el libro).
 
 Todos los drivers del tablero, salvo los completamente abordados en iteraciones anteriores (CK16 §4.3.3.6), en el orden UC, QA, CON, CRN, cada grupo por número.
 
-Recorrido del modelo de datos: <`analysis/walkthrough-<case>.md`, o "No aplica: el modelo no cambió">
+Recorrido del modelo de datos: <`it-N/analysis/walkthrough-<case>.md`, o "No aplica: el modelo no cambió">
 
 Revisión: <Se logró el objetivo / qué queda y para qué iteración.>
 ```
 
-Rutas de imágenes: relativas al archivo. Las de la iteración apuntan a su propia carpeta `diagrams/images/`, nunca a `diagrams/` de la raíz (salvo el contexto en la iteración 1, que es entrada y no se modifica).
+Rutas de imágenes: relativas al archivo. Las de la iteración apuntan a su propia carpeta `diagrams/images/`, nunca a `architecture/add/3-design-process/views/` (salvo el contexto en la iteración 1, que es entrada, está en `architecture/add/1-business-case/diagrams/` y no se modifica).
 
-## `adr/ADR-xxx.md`
+## `architecture/add/3-design-process/adr/ADR-xxx.md`
 
 ```markdown
 # ADR-xxx — <Título de la decisión>
@@ -234,3 +241,13 @@ Evidencia: <drivers, visita, formato del cliente, PA-xx respondida>
 ```
 
 Reglas: mínimo 2 alternativas, cada una con descripción, ventajas y desventajas; la elegida marcada "(elegida)"; campos en este orden. Un ADR aprobado no se reescribe: solo cambia su línea de estado cuando otro lo reemplaza.
+
+## Cómo se escribe cada paso
+
+`step-1.md`, `it-N.md` y los ADR terminan en los documentos, así que se escriben como el caso FCAPS (CK16 §4.3.2 a §4.3.4):
+   - Paso 2: el objetivo en una o dos frases y la lista de IDs de los drivers, agrupados por tipo, sin describirlos (ya están en `requirements.md`).
+   - Paso 3: una o dos frases con el elemento a refinar y el tipo de refinamiento.
+   - Paso 4 (CK16 §4.3.2.3): una frase antes de la tabla que dice cómo se eligieron los conceptos (en la primera iteración, según la hoja de ruta). En la tabla, la decisión es una frase en imperativo que nombra el concepto ("Estructure la aplicación servidor como un monolito modular…"), sin negritas. La fundamentación es prosa de dos a cuatro frases que explica el porqué, con los drivers y supuestos entre paréntesis ("…mantiene bajo el costo (CON-2, CRN-5)"), nunca una lista "CON-7: …"; termina con "Ver ADR-xxx" si hay ADR. Después, en la misma celda, "*Alternativas descartadas:*" en cursiva y una viñeta por alternativa, "alternativa: motivo en una frase", aunque sea una sola. Si no hubo alternativas: "No se consideraron otras alternativas, ya que…". El ADR guarda la comparación detallada.
+   - Paso 5 (CK16 §4.3.2.4 y §4.3.3.4): una frase antes de la tabla. Cada fila es una decisión corta (un elemento, una responsabilidad o una relación), con su razón en prosa de una a tres frases y los drivers entre paréntesis; nunca solo una lista de IDs. Una decisión que agrupa muchos elementos se parte en varias filas. Al final: "Los resultados de estas decisiones de instanciación se registran en el siguiente paso" y, en la iteración de estructura general, los sistemas externos con su protocolo.
+   - Pasos 6 y 7: responsabilidades y decisiones en una frase por fila.
+   - No se repite en una tabla lo que ya dijo otra, ni se explica cómo se llegó a la decisión (eso queda en la conversación).

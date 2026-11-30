@@ -76,7 +76,7 @@ function pngSize(file) {
 // Nombre del archivo de salida: si el destino es una carpeta, <prefijo>-v<version>.docx
 // con la version de la ultima fila de "control".
 function resolveOut(arg, control, prefix) {
-  const target = arg || 'document';
+  const target = arg || path.join('architecture', 'add', '5-documents');
   if (target.toLowerCase().endsWith('.docx')) return path.resolve(target);
   const rows = Array.isArray(control) ? control : [];
   const version = String((rows.length ? rows[rows.length - 1][0] : '1.0') || '1.0').trim().replace(/[^\w.-]+/g, '-');
@@ -326,6 +326,7 @@ function readerText(v) {
   if (typeof v !== 'string') return v;
   return v
     .replace(/`?drivers\.md`?\s*§\s*([\d.]*\d)/g, 'la sección $1')
+    .replace(/`?(?:business-case|requirements)\.md`?\s*§\s*([\d.]*\d)/g, 'la sección $1')
     .replace(/\bCK(16|24)\s*§\s*([\d.]*\d)/g, (m, y, s) => `Cervantes y Kazman, 20${y}, sección ${s}`)
     .replace(/\bCK(16|24)\b/g, (m, y) => `Cervantes y Kazman, 20${y}`)
     .replace(/§§\s*/g, 'secciones ')

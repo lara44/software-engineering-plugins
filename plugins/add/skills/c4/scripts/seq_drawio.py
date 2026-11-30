@@ -6,15 +6,15 @@ spec.json:
 {
   "title": "UC-03 Confirmar pedido",
   "participants": [
-    {"id": "u",   "name": "Vendedor", "kind": "person"},
-    {"id": "web", "name": "Aplicacion web", "tag": "Container"},
-    {"id": "dis", "name": "Pedidos", "tag": "Component"}
+    {"id": "u",   "name": "Salesperson", "kind": "person"},
+    {"id": "web", "name": "Web Application", "tag": "Container"},
+    {"id": "dis", "name": "Orders", "tag": "Component"}
   ],
   "messages": [
-    {"from": "u",   "to": "web", "label": "Confirma el pedido"},
+    {"from": "u",   "to": "web", "label": "Confirms the order"},
     {"from": "web", "to": "dis", "label": "confirmarPedido(pedidoId)"},
-    {"from": "dis", "to": "dis", "label": "Valida el programa"},
-    {"from": "dis", "to": "web", "label": "Pedido confirmado", "reply": true}
+    {"from": "dis", "to": "dis", "label": "validateProgram(order)"},
+    {"from": "dis", "to": "web", "label": "confirmation", "reply": true}
   ]
 }
 """
@@ -31,9 +31,9 @@ TAGC = "#6B6B6B"
 EDGE = "#333333"
 
 NAME_PX = 9.2      # negrita 13 px
-MIN_W = 150
+MIN_W = 110
 PAD_W = 36
-GAP = 70           # espacio horizontal entre participantes
+GAP = 40           # espacio mínimo entre participantes; se amplía si una etiqueta no cabe
 TOP = 70           # margen superior (deja sitio a la cabeza de las personas)
 HEAD_H = 56
 FIRST_MSG = 60     # distancia de la cabecera al primer mensaje
@@ -93,9 +93,14 @@ def build(spec):
     for m in msgs:
         a, b_ = order[m["from"]], order[m["to"]]
         if a == b_:
-            continue
-        lo, hi = min(a, b_), max(a, b_)
-        need = len(f"{len(msgs)}. {m['label']}") * MSG_PX + 30
+            # el lazo y su etiqueta van a la derecha: no deben llegar a la vida siguiente
+            if a + 1 >= len(parts):
+                continue
+            lo, hi = a, a + 1
+            need = SELF_W + 6 + len(f"{len(msgs)}. {m['label']}") * MSG_PX + 20
+        else:
+            lo, hi = min(a, b_), max(a, b_)
+            need = len(f"{len(msgs)}. {m['label']}") * MSG_PX + 30
         have = centers[parts[hi]["id"]] - centers[parts[lo]["id"]]
         if have < need:
             extra = need - have
@@ -130,6 +135,7 @@ def build(spec):
                [(cx, head_bottom), (cx, bottom)])
 
     y = head_bottom + FIRST_MSG - STEP
+    right = 0  # borde derecho de las etiquetas de los lazos, para el ancho de la página
     for k, m in enumerate(msgs, 1):
         y += STEP
         if k > 1 and msgs[k - 2]["from"] == msgs[k - 2]["to"]:
@@ -143,16 +149,17 @@ def build(spec):
         if m["from"] == m["to"]:
             b.line("", style, [(x1, y), (x1 + SELF_W, y), (x1 + SELF_W, y + 22), (x1, y + 22)])
             b.v(label, f"text;html=1;align=left;verticalAlign=middle;fontFamily={FONT};fontSize=10;"
-                       f"fontColor={TXT};", x1 + SELF_W + 6, y, len(label) * MSG_PX + 10, 22)
+                       f"fontColor={TXT};labelBackgroundColor=#FFFFFF;", x1 + SELF_W + 6, y, len(label) * MSG_PX + 10, 22)
+            right = max(right, x1 + SELF_W + 6 + len(label) * MSG_PX + 10)
         else:
             b.line("", style, [(x1, y), (x2, y)])
             w = len(label) * MSG_PX + 10
             b.v(label, f"text;html=1;align=center;verticalAlign=bottom;fontFamily={FONT};fontSize=10;"
-                       f"fontColor={TXT};", min(x1, x2) + abs(x2 - x1) / 2 - w / 2, y - 20, w, 18)
+                       f"fontColor={TXT};labelBackgroundColor=#FFFFFF;", min(x1, x2) + abs(x2 - x1) / 2 - w / 2, y - 20, w, 18)
 
-    pw = int(max(xs[i] + widths[i] for i in range(len(parts))) + 60)
+    pw = int(max(max(xs[i] + widths[i] for i in range(len(parts))), right) + 60)
     ph = int(bottom + 40)
-    return ('<mxfile host="app.diagrams.net"><diagram name="' + html.escape(spec.get("title", "Secuencia"), quote=True)
+    return ('<mxfile host="app.diagrams.net"><diagram name="' + html.escape(spec.get("title", "Sequence"), quote=True)
             + f'" id="seq-1"><mxGraphModel dx="1400" dy="900" grid="0" gridSize="10" guides="1" tooltips="1" '
             f'connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="{pw}" pageHeight="{ph}" '
             'math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>'

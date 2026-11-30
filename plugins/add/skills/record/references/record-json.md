@@ -1,13 +1,15 @@
 # Formato de record.json
 
-Referencia de `record`. Leer antes de escribir `document/source/record.json`.
+Referencia de `record`. Leer si hay que revisar `record.json` o escribir `record-notes.json`.
+
+**Quién escribe cada clave.** `document/scripts/build_json.py record` arma `record.json` completo desde los archivos del proceso: control (el del documento de arquitectura), introducción automática, caso de negocio, requisitos (los retirados se conservan del registro anterior), rondas con su paso 1 e iteraciones cerradas. El asistente solo escribe en `record-notes.json`, si cambió, `evolucion` (y `introduccion` o `referencias` si hace falta).
 
 Contenido:
 - Reglas generales: rutas de imágenes, textos y claves que no aplican
 - Ejemplo completo de `record.json`: portada, caso de negocio, requisitos, rondas (paso 1 e iteraciones con sus pasos 2 a 7), evolución y referencias
 - De dónde sale cada clave (al final)
 
-- Las rutas de imágenes son relativas al JSON. Desde `document/source/`: el contexto es `../../diagrams/images/c4-context.png`; las fotos de una iteración, `../../iterations/round-R/it-N/diagrams/images/<vista>.png`.
+- Las rutas de imágenes son relativas al JSON. Desde `architecture/add/5-documents/source/`: el contexto es `../../1-business-case/diagrams/images/c4-context.png`; las fotos de una iteración, `../../3-design-process/round-R/it-N/diagrams/images/<vista>.png`.
 - Los textos aceptan un string o una lista de párrafos.
 - Las claves que no apliquen se omiten.
 - El contenido se copia de los archivos tal como quedaron al cierre; no se resume.
@@ -19,15 +21,15 @@ Contenido:
   "introduccion": "Registro de diseño de <sistema> con ADD 3.0 (Cervantes y Kazman, 2024): 1 ronda y 2 iteraciones cerradas. El diseño vigente está en el documento de arquitectura v1.2.",
 
   "caso_negocio": {
-    "contexto": ["<drivers.md §1.1>"],
+    "contexto": ["<business-case.md §1.1>"],
     "objetivos": ["<objetivo>. Medida: <medida>."],
     "actores": ["<Actor>: <qué hace>."],
     "sistemas_externos": ["<Sistema>: <para qué>."],
-    "diagrama": "../../diagrams/images/c4-context.png"
+    "diagrama": "../../1-business-case/diagrams/images/c4-context.png"
   },
 
   "requisitos": {
-    "diagrama_casos_uso": "../../diagrams/images/use-cases.png",
+    "diagrama_casos_uso": "../../2-requirements/diagrams/images/use-cases.png",
     "casos_uso": [{"id": "UC-01", "nombre": "Registrar pedido", "descripcion": "…"}],
     "escenarios": [{"id": "QA-01", "atributo": "Desempeño", "escenario": "<frase completa del árbol>", "caso_uso": "UC-02"}],
     "restricciones": [["CON-1", "…"]],
@@ -67,7 +69,7 @@ Contenido:
           {"grupo": "Preocupaciones arquitectónicas", "items": ["CRN-1: …"]}
         ]
       },
-      "paso3": {"texto": ["…"], "diagrama": "../../diagrams/images/c4-context.png"},
+      "paso3": {"texto": ["…"], "diagrama": "../../1-business-case/diagrams/images/c4-context.png"},
       "paso4": {
         "intro": "<frase sobre cómo se eligieron los conceptos>. La siguiente tabla resume las decisiones de diseño.",
         "decisiones": [
@@ -82,10 +84,10 @@ Contenido:
         "preocupaciones_nuevas": "CRN-4: … (o \"Ninguna\")"
       },
       "paso6": {
-        "secuencias": [{"imagen": "../../iterations/round-1/it-2/diagrams/images/seq-uc-01.png", "titulo": "Secuencia de UC-01"}],
+        "secuencias": [{"imagen": "../../3-design-process/round-1/it-2/diagrams/images/seq-uc-01.png", "titulo": "Secuencia de UC-01"}],
         "interfaces": [{"elemento": "<elemento>", "metodos": [["<operación>", "<descripción>"]]}],
         "texto": ["Vistas que cambiaron: …"],
-        "vistas": [{"imagen": "../../iterations/round-1/it-1/diagrams/images/c4-containers.png", "titulo": "Contenedores al cierre de la iteración 1"}],
+        "vistas": [{"imagen": "../../3-design-process/round-1/it-1/diagrams/images/c4-containers.png", "titulo": "Contenedores al cierre de la iteración 1"}],
         "responsabilidades": [["<elemento>", "<responsabilidad>"]],
         "relaciones": [["<A y B>", "<cómo se comunican>"]]
       },
@@ -109,8 +111,8 @@ Contenido:
 ```
 
 De dónde sale cada clave:
-- `caso_negocio` y `requisitos`: `drivers.md` §1 y §2. Los elementos retirados se incluyen con "(retirado AAAA-MM-DD)" al final del texto.
+- `caso_negocio` y `requisitos`: `business-case.md` §1 y `requirements.md` §2. Los elementos retirados se incluyen con "(retirado AAAA-MM-DD)" al final del texto.
 - `rondas[].paso1`: `step-1.md` de la ronda (tabla de categorías, tabla de prioridad, criterio, hoja de ruta; desde la ronda 2, su motivo).
-- `rondas[].iteraciones`: cada `it-N.md` con `status: cerrada`, en orden; cada clave `pasoN` copia su sección. El tablero tiene cuatro columnas: el ID va en la columna de su estado y la cuarta lleva las decisiones.
-- `evolucion`: los `step-1.md` de cada ronda y los ADR de `adr/` con estado "Reemplazado" o "Retirado". No lleva cambios a los requisitos: el avance lo muestra el tablero de cada iteración.
+- `rondas[].iteraciones`: cada `it-N.md` con `status: cerrada`, en orden; cada clave `pasoN` copia su sección. La tabla del paso 7 (clave `tablero`) tiene cuatro columnas: el ID va en la columna de su estado y la cuarta lleva las decisiones.
+- `evolucion`: los `step-1.md` de cada ronda y los ADR de `architecture/add/3-design-process/adr/` con estado "Reemplazado" o "Retirado". No lleva cambios a los requisitos: el avance lo muestra la tabla del paso 7 de cada iteración.
 - `referencias`: si se omite, el generador pone CK16 y CK24.
