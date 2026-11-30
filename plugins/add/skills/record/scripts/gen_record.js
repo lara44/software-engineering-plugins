@@ -3,7 +3,7 @@
  * Genera el registro de diseno ADD en Word a partir de un JSON de contenido,
  * con la estructura del caso FCAPS (Cervantes y Kazman, 2016, cap. 4).
  *
- * Uso: node gen_record.js document/source/record.json document/
+ * Uso: node gen_record.js architecture/add/5-documents/source/record.json architecture/add/5-documents/
  *
  * Si el segundo argumento es una carpeta, el archivo se llama
  * ADD-Design-Record-v<version>.docx, con la version de la ultima fila de
@@ -28,7 +28,7 @@ function loadStyle() {
 const S = loadStyle();
 
 const specPath = process.argv[2];
-if (!specPath) { console.error('Uso: node gen_record.js document/source/record.json document/'); process.exit(1); }
+if (!specPath) { console.error('Uso: node gen_record.js architecture/add/5-documents/source/record.json architecture/add/5-documents/'); process.exit(1); }
 const spec = S.readerText(JSON.parse(fs.readFileSync(specPath, 'utf8')));
 const outPath = S.resolveOut(process.argv[3], spec.control, 'ADD-Design-Record');
 const baseDir = path.dirname(path.resolve(specPath));
@@ -180,7 +180,16 @@ function body(k) {
       if (arr(s6.responsabilidades).length) c.push(cleanTable([['Elemento', 'Responsabilidad'], ...s6.responsabilidades], W2(3000)), blank(120));
       if (arr(s6.relaciones).length) c.push(cleanTable([['Relación', 'Descripción'], ...s6.relaciones], W2(3600)), blank(120));
       // Interfaces: se identifican en el paso 5 y se registran en el 6 (CK16 4.3.3.4 y 4.3.3.5).
-      imgs(arr(s6.secuencias).length ? s6.secuencias : s5.secuencias);
+      const seqs6 = arr(s6.secuencias).length ? s6.secuencias : arr(s5.secuencias);
+      if (seqs6.some((q) => arr(q.mensajes).length)) {
+        // desde la 2.11.0: cada secuencia con su tabla de mensajes debajo
+        seqs6.forEach((q) => {
+          imgs([q]);
+          if (arr(q.mensajes).length) c.push(cleanTable([['N.º', 'Mensaje', 'Elemento', 'Método', 'Descripción'], ...q.mensajes], [700, 2200, 1700, 2000, 2760]), blank(120));
+        });
+      } else {
+        imgs(seqs6);
+      }
       arr(arr(s6.interfaces).length ? s6.interfaces : s5.interfaces).forEach((g) => {
         c.push(cleanTable([['Nombre del método', 'Descripción'], [`Elemento: ${g.elemento}`, ''], ...arr(g.metodos)], W2(3000)), blank(120));
       });

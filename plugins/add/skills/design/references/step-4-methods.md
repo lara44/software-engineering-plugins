@@ -1,0 +1,7 @@
+# Paso 4: filtros, análisis más profundo y prototipo
+
+Referencia de la skill `design`. Se lee en el paso 4 cuando hay que filtrar alternativas, cuando la tabla de comparación no basta (consecuencias económicas grandes o alternativas parejas) o cuando hay incertidumbre sobre una tecnología.
+
+- **Filtros** (CK24 §4.4): antes de comparar, se descartan las alternativas que violan una restricción (por ejemplo, una licencia no permitida) o que no son compatibles con las decisiones vigentes de iteraciones cerradas, diciendo en una línea por qué.
+- **Si la tabla no basta** (CK24 §4.4): cuando la decisión tiene consecuencias económicas grandes o las alternativas quedan parejas, proponer un análisis más profundo: costo-beneficio (CBAM: utilidad de cada alternativa para los escenarios frente a su costo) o una matriz DOFA (debilidades y fortalezas de la opción; oportunidades y amenazas del entorno). El arquitecto decide si se hace.
+- **Prototipo desechable** (CK24 §4.4): si hay incertidumbre sobre una tecnología, hacer estas cinco preguntas: ¿es emergente o nueva para la organización?, ¿hay escenarios de calidad cuyo cumplimiento con ella es incierto?, ¿falta información confiable que la respalde?, ¿hay opciones de configuración que conviene probar?, ¿no es claro si se integra con las demás tecnologías? Si la mayoría es sí, proponer un prototipo desechable antes de decidir; si el arquitecto lo acepta, queda en el backlog del tablero y la decisión espera su resultado.

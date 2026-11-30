@@ -4,19 +4,19 @@ Uso: python3 usecase_drawio.py spec.json salida.drawio [vista-previa.svg]
 
 spec.json:
 {
-  "system": "Sistema de Pedidos",
+  "system": "Order System",
   "actors": [
-    {"id": "ven", "name": "Vendedor", "side": "left"},
+    {"id": "ven", "name": "Salesperson", "side": "left"},
     {"id": "sup", "name": "Supervisor", "side": "left"},
-    {"id": "pag", "name": "Pasarela de pagos", "side": "right"}
+    {"id": "pag", "name": "Payment gateway", "side": "right"}
   ],
   "usecases": [
-    {"id": "UC-01", "name": "Registrar pedido"},
-    {"id": "UC-02", "name": "Consultar pedidos"},
-    {"id": "UC-03", "name": "Confirmar pedido"}
+    {"id": "UC-01", "name": "Register order"},
+    {"id": "UC-02", "name": "Query orders"},
+    {"id": "UC-03", "name": "Confirm order"}
   ],
   "links": [["ven", "UC-01"], ["ven", "UC-03"], ["sup", "UC-02"], ["pag", "UC-03"]],
-  "groups": [{"id": "ped", "name": "Pedidos"}, {"id": "con", "name": "Consultas"}]
+  "groups": [{"id": "ped", "name": "Orders"}, {"id": "con", "name": "Queries"}]
 }
 Cada caso de uso puede llevar "group": "<id>" para colorearlo por area funcional,
 como la figura 4.1 del caso FCAPS; la leyenda se dibuja abajo a la derecha.
@@ -176,7 +176,7 @@ def build(spec):
                 f'strokeColor={stroke};strokeWidth=1;fontFamily={FONT};fontSize=10;fontColor={TXT};align=left;'
                 f'spacingLeft=6;" vertex="1" parent="1"><mxGeometry x="{lx + 6}" y="{ly + 2 + LEG_ROW * i}" '
                 f'width="{lw - 12}" height="{LEG_ROW - 2}" as="geometry"/></mxCell>')
-    name = html.escape("Casos de uso", quote=True)
+    name = html.escape("Use cases", quote=True)
     return (f'<mxfile host="app.diagrams.net"><diagram name="{name}" id="uc-1"><mxGraphModel dx="1400" dy="900" '
             f'grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" '
             f'pageWidth="{pw}" pageHeight="{ph}" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>'

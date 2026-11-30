@@ -1,0 +1,283 @@
+#!/usr/bin/env python3
+"""Revisa la consistencia del proceso ADD en los archivos del proyecto (regla del plugin).
+
+No decide nada del diseño: solo avisa.
+
+Uso, desde la raíz del proyecto:
+    python3 check_add.py estado    # status.md frente a los encabezados de it-N.md + IDs citados
+    python3 check_add.py paso2     # + drivers asignados a la iteración en curso que faltan en su paso 2
+    python3 check_add.py cierre    # + tabla del paso 7 frente al tablero, decisiones sin driver, ADR citados
+Opción: --root architecture/add (por defecto).
+
+Salida: una línea por aviso, "ERROR …" (hay que corregirlo) o "REVISAR …" (el plugin decide si
+se corrige o se explica al arquitecto). Sin avisos imprime "OK". Código de salida 1 si hay ERROR.
+"""
+import argparse
+import re
+import sys
+from pathlib import Path
+
+ID = r"(?:UC|QA|CON|CRN)-\d+"
+ID_RE = re.compile(r"\b(" + ID + r")\b")
+AS_RE = re.compile(r"\b(AS-\d+)\b")
+ADR_RE = re.compile(r"\b(ADR-\d{3})\b")
+ADR_RANGE_RE = re.compile(r"\bADR-(\d{3}) a ADR-(\d{3})\b")
+STATES = {
+    "no abordado": "No abordado",
+    "parcialmente abordado": "Parcialmente abordado",
+    "completamente abordado": "Completamente abordado",
+    "descartado": "Descartado",
+}
+
+avisos = []
+
+
+def error(msg):
+    avisos.append("ERROR " + msg)
+
+
+def revisar(msg):
+    avisos.append("REVISAR " + msg)
+
+
+def read(path):
+    try:
+        return path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return ""
+
+
+def section(text, title_re):
+    """Texto de la sección ## cuyo título cumple title_re, hasta la siguiente ## ."""
+    m = re.search(r"^##\s+" + title_re + r".*$", text, re.M | re.I)
+    if not m:
+        return ""
+    rest = text[m.end():]
+    n = re.search(r"^##\s", rest, re.M)
+    return rest[: n.start()] if n else rest
+
+
+def table_rows(text):
+    """Filas de las tablas markdown del texto (sin encabezado ni separador)."""
+    rows = []
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        s = line.strip()
+        if not s.startswith("|") or re.match(r"^\|[\s:|-]+\|$", s):
+            continue
+        nxt = lines[i + 1].strip() if i + 1 < len(lines) else ""
+        if re.match(r"^\|[\s:|-]+\|$", nxt):
+            continue  # encabezado
+        rows.append([c.strip() for c in s.strip("|").split("|")])
+    return rows
+
+
+def header(text):
+    m = re.search(r"<!--\s*estado(.*?)-->", text, re.S)
+    data = {}
+    if m:
+        for line in m.group(1).splitlines():
+            if ":" in line:
+                k, v = line.split(":", 1)
+                data[k.strip()] = v.strip()
+    return data
+
+
+def iterations_named(text):
+    """Números de iteración que nombra un texto ("iteración 2", "iteraciones 3 a 6", "2 y 4")."""
+    found = set()
+    for m in re.finditer(r"iteraci[oó]n(?:es)?\s+((?:\d+(?:\s*(?:,|y|a)\s*)?)+)", text, re.I):
+        nums = [int(n) for n in re.findall(r"\d+", m.group(1))]
+        if re.search(r"\d+\s*a\s*\d+", m.group(1)) and len(nums) >= 2:
+            found.update(range(nums[0], nums[-1] + 1))
+        else:
+            found.update(nums)
+    return found
+
+
+def strip_parens(text):
+    prev = None
+    while prev != text:
+        prev = text
+        text = re.sub(r"\([^()]*\)", "", text)
+    return text
+
+
+def adr_ids(text):
+    ids = set(ADR_RE.findall(text))
+    for a, b in ADR_RANGE_RE.findall(text):
+        ids.update("ADR-%03d" % n for n in range(int(a), int(b) + 1))
+    return ids
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("modo", choices=["estado", "paso2", "cierre"])
+    ap.add_argument("--root", default="architecture/add")
+    args = ap.parse_args()
+    root = Path(args.root)
+    if not root.is_dir():
+        print("ERROR no existe %s (correr desde la raíz del proyecto)" % root)
+        return 1
+
+    status = read(root / "status.md")
+    requirements = read(root / "2-requirements" / "requirements.md")
+    m = re.search(r"^Ronda:\s*(\d+)", status, re.M)
+    rnd = int(m.group(1)) if m else 1
+    round_dir = root / "3-design-process" / ("round-%d" % rnd)
+    step1 = read(round_dir / "step-1.md")
+    kanban = read(round_dir / "kanban.md")
+    adr_dir = root / "3-design-process" / "adr"
+    existing_adrs = {p.stem for p in adr_dir.glob("ADR-*.md")}
+
+    # Drivers conocidos: definidos en requirements.md (primera celda o encabezado) o en el tablero.
+    known = set()
+    for line in requirements.splitlines():
+        m = re.match(r"^\s*(?:\|\s*|#+\s*)\**(" + ID + r"|AS-\d+)\b", line)
+        if m:
+            known.add(m.group(1))
+    board = {}  # ID -> (estado, iteración, justificación)
+    for row in table_rows(kanban.split("\n## ")[0]):
+        m = ID_RE.match(row[0]) if row else None
+        if m and len(row) >= 3:
+            st = STATES.get(row[2].lower().strip("* "), row[2])
+            board[m.group(1)] = (st, row[3] if len(row) > 3 else "", row[4] if len(row) > 4 else "")
+    known.update(board)
+
+    # Iteraciones de la ronda.
+    its = {}
+    for p in sorted(round_dir.glob("it-*/it-*.md")):
+        m = re.match(r"it-(\d+)$", p.stem)
+        if m:
+            text = read(p)
+            its[int(m.group(1))] = (p, text, header(text))
+    abiertas = [n for n, (_, _, h) in its.items() if h.get("status", "").lower() == "abierta"]
+    cerradas = [n for n, (_, _, h) in its.items() if h.get("status", "").lower() == "cerrada"]
+
+    # 1. status.md frente a los encabezados.
+    m = re.search(r"^Iteración en curso:\s*(\S+)", status, re.M)
+    en_curso = int(m.group(1)) if m and m.group(1).isdigit() else None
+    if m and en_curso is None and abiertas:
+        error("status.md dice que no hay iteración en curso, pero it-%d.md está abierta" % abiertas[0])
+    if en_curso is not None:
+        if en_curso not in its:
+            error("status.md dice iteración en curso %d y no existe it-%d/it-%d.md" % (en_curso, en_curso, en_curso))
+        elif its[en_curso][2].get("status", "").lower() != "abierta":
+            error("status.md dice iteración en curso %d y su encabezado dice status: %s"
+                  % (en_curso, its[en_curso][2].get("status", "(vacío)")))
+        else:
+            m = re.search(r"^Paso en curso:\s*(\d+)", status, re.M)
+            step = its[en_curso][2].get("step", "")
+            if m and step and m.group(1) != step:
+                error("status.md dice paso %s y el encabezado de it-%d.md dice step: %s" % (m.group(1), en_curso, step))
+    m = re.search(r"^Iteraciones cerradas:\s*(\d+)", status, re.M)
+    if m and int(m.group(1)) != len(cerradas):
+        error("status.md dice %s iteraciones cerradas y hay %d con status: cerrada" % (m.group(1), len(cerradas)))
+    if len(abiertas) > 1:
+        error("hay más de una iteración abierta: %s" % ", ".join("it-%d" % n for n in abiertas))
+
+    # 2. IDs citados que no existen (paso 1, tablero e iteración en curso).
+    current = its.get(en_curso)
+    scope = {"step-1.md": step1, "kanban.md": kanban}
+    if current:
+        scope[current[0].name] = current[1]
+    for name, text in scope.items():
+        text = re.sub(r"\b[Aa]ntes(?: era)?\s+" + ID, "", text)  # IDs anteriores a un cambio
+        for i in sorted(set(ID_RE.findall(text)) | set(AS_RE.findall(text))):
+            if i not in known:
+                error("%s cita %s, que no está en requirements.md ni en el tablero" % (name, i))
+        if name in ("step-1.md", "kanban.md"):  # los de la iteración en curso se revisan al cierre
+            for a in sorted(adr_ids(text) - existing_adrs):
+                error("%s cita %s y no existe adr/%s.md" % (name, a, a))
+
+    if args.modo == "estado":
+        return finish()
+    if not current:
+        error("no hay iteración en curso para revisar (status.md e it-N.md)")
+        return finish()
+    n, (path, text, _) = en_curso, current
+
+    # 3. Paso 2: drivers asignados a la iteración que no aparecen.
+    paso2 = section(text, r"Paso 2")
+    if not paso2.strip():
+        error("it-%d.md no tiene la sección «Paso 2»" % n)
+    else:
+        mentioned = set(ID_RE.findall(paso2))
+        for row in table_rows(section(step1, r"Hoja de ruta")):
+            if row and row[0].strip() == str(n) and len(row) >= 3:
+                for d in ID_RE.findall(row[2]):
+                    if d not in mentioned:
+                        error("la hoja de ruta asigna %s a la iteración %d y no aparece en su paso 2" % (d, n))
+        for d, (st, _, just) in board.items():
+            if st in ("Completamente abordado", "Descartado") or d in mentioned:
+                continue
+            if n in iterations_named(just):
+                revisar("el tablero deja %s para la iteración %d («%s») y no aparece en su paso 2" % (d, n, just[:80]))
+        backlog = section(kanban, r"(Backlog|Pendientes)")
+        for row in table_rows(backlog):
+            if len(row) < 3:
+                continue
+            drivers_col = row[2] if len(row) >= 5 else row[1]
+            when = row[3] if len(row) >= 5 else row[2]
+            if n not in iterations_named(when):
+                continue
+            for d in ID_RE.findall(strip_parens(drivers_col)):
+                if d not in mentioned and board.get(d, ("",))[0] not in ("Completamente abordado", "Descartado"):
+                    revisar("el backlog asigna «%s» (%s) a la iteración %d y %s no aparece en su paso 2"
+                            % (row[0][:60], d, n, d))
+
+    if args.modo == "paso2":
+        return finish()
+
+    # 4. Cierre: tabla del paso 7 frente al tablero.
+    paso7 = section(text, r"Paso 7")
+    table = {}
+    for row in table_rows(paso7):
+        if len(row) < 3:
+            continue
+        for col, st in enumerate(("No abordado", "Parcialmente abordado", "Completamente abordado")):
+            for d in ID_RE.findall(row[col]):
+                table[d] = st
+    if not table:
+        error("it-%d.md no tiene la tabla del paso 7" % n)
+    else:
+        for d, (st, it_col, _) in board.items():
+            done_before = st == "Completamente abordado" and it_col.isdigit() and int(it_col) < n
+            if st == "Descartado" or done_before:
+                if d in table and done_before:
+                    revisar("%s quedó completamente abordado en la iteración %s y sigue en la tabla del paso 7" % (d, it_col))
+                continue
+            if d not in table:
+                error("%s está en el tablero y falta en la tabla del paso 7 de it-%d.md" % (d, n))
+            elif table[d] != st:
+                error("%s: el paso 7 dice «%s» y el tablero dice «%s»" % (d, table[d], st))
+        for d in table:
+            if d not in board:
+                error("%s está en la tabla del paso 7 y no en el tablero" % d)
+
+    # 5. Cada decisión de los pasos 4 y 5 cita al menos un driver.
+    for titulo in ("Paso 4", "Paso 5"):
+        for row in table_rows(section(text, titulo)):
+            if len(row) >= 2 and row[0] and not ID_RE.search(row[1]):
+                error("%s de it-%d.md: la decisión «%s» no cita ningún driver" % (titulo, n, row[0][:70]))
+
+    # 6. ADR citados en la iteración que no existen.
+    for a in sorted(adr_ids(text) - existing_adrs):
+        error("it-%d.md cita %s y no existe adr/%s.md" % (n, a, a))
+    return finish()
+
+
+def finish():
+    if not avisos:
+        print("OK")
+        return 0
+    seen = []
+    for a in avisos:
+        if a not in seen:
+            seen.append(a)
+    print("\n".join(seen))
+    return 1 if any(a.startswith("ERROR") for a in seen) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

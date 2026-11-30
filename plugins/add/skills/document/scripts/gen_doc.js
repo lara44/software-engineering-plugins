@@ -2,9 +2,9 @@
 /*
  * Genera el documento de arquitectura en Word a partir de un JSON de contenido.
  *
- * Uso: node gen_doc.js document/source/document.json document/
+ * Uso: node gen_doc.js architecture/add/5-documents/source/document.json architecture/add/5-documents/
  *
- * Si el segundo argumento es una carpeta (o se omite: "document/"), el archivo
+ * Si el segundo argumento es una carpeta (o se omite: "architecture/add/5-documents/"), el archivo
  * se llama Architecture-Document-v<version>.docx, con la version de la ultima
  * fila de "control". Asi cada version queda en su propio archivo y las
  * anteriores se conservan. Tambien acepta una ruta .docx explicita.
@@ -19,7 +19,7 @@ const path = require('path');
 const S = require('./doc_style');
 
 const specPath = process.argv[2];
-if (!specPath) { console.error('Uso: node gen_doc.js document/source/document.json document/'); process.exit(1); }
+if (!specPath) { console.error('Uso: node gen_doc.js architecture/add/5-documents/source/document.json architecture/add/5-documents/'); process.exit(1); }
 const spec = S.readerText(JSON.parse(fs.readFileSync(specPath, 'utf8')));
 const outPath = S.resolveOut(process.argv[3], spec.control, 'Architecture-Document');
 const baseDir = path.dirname(path.resolve(specPath));

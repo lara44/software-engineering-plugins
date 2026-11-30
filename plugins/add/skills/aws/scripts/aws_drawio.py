@@ -210,6 +210,18 @@ def actor_el(b, e):
     b.v(e["id"], e.get("label", ""), style, e["x"], e["y"], e.get("w", 45), e.get("h", 45), e.get("parent", "1"))
 
 
+ACTORS_STYLE = (
+    "rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=none;strokeColor=#666666;"
+    "fontColor=#333333;verticalAlign=top;align=left;spacingLeft=8;spacingTop=2;"
+    "fontSize=11;container=1;collapsible=0;recursiveResize=0;"
+)
+
+
+def actors_el(b, e):
+    """Grupo punteado de actores que siguen el mismo camino (regla del plugin)."""
+    b.v(e["id"], e.get("label", ""), ACTORS_STYLE, e["x"], e["y"], e["w"], e["h"], e.get("parent", "1"))
+
+
 NOTE_STYLE = (
     "shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;"
     "fillColor=#FFF9B2;strokeColor=#D6B656;fontColor=#000000;align=left;"
@@ -235,14 +247,14 @@ def edge_el(b, i, d):
 KIND_DISPATCH = {
     "cloud": group_el, "region": group_el, "vpc": group_el,
     "public_subnet": group_el, "private_subnet": group_el,
-    "az": az_el, "box": box_el, "icon": icon_el, "actor": actor_el, "note": note_el,
+    "az": az_el, "box": box_el, "icon": icon_el, "actor": actor_el, "actors": actors_el, "note": note_el,
 }
 
 
 def build(spec):
     b = Builder()
     els = spec["elements"]
-    order = ["cloud", "region", "vpc", "az", "public_subnet", "private_subnet", "box", "icon", "actor", "note"]
+    order = ["cloud", "region", "vpc", "az", "public_subnet", "private_subnet", "box", "icon", "actors", "actor", "note"]
     by_kind = {}
     for e in els:
         by_kind.setdefault(e["kind"], []).append(e)

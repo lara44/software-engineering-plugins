@@ -7,7 +7,13 @@ description: "Usar para crear o actualizar un diagrama de despliegue o de infrae
 
 Genera diagramas de despliegue AWS como `.drawio` editables con el estilo del diagrama de referencia del arquitecto: arquitectura ECS/Fargate detrás de un ALB, con la base de datos en subred privada. Los estilos, colores e identificadores de iconos se extrajeron del `.drawio` real, no se adivinaron. Un `resIcon` mal escrito no da error al generar: se ve como una caja gris ("forma no encontrada") al abrir el archivo.
 
+Al responder al arquitecto, antes de la primera respuesta se lee `../start/references/responses.md` (ruta desde la carpeta de esta skill) y la respuesta sigue ese estándar: estado (si se trabaja dentro del proceso ADD), línea principal en negrita ("**Listo:**" con el diagrama generado, o "**Encontré:**" si algo no cuadra), detalle, alertas y cierre.
+
 Si piden un diagrama C4, usar `c4`.
+
+## Idioma
+
+Todo el texto del diagrama va en inglés (regla del plugin; ver `../start/references/diagrams.md`, "Idioma de los diagramas"): etiquetas de los recursos y de los actores, grupos, notas y etiquetas de las flechas. Los nombres coinciden con la tabla "Elemento | Responsabilidad" de la iteración.
 
 ## Generador
 
@@ -86,6 +92,7 @@ Vocabulario: el arquitecto puede llamar "API gateway" al Internet Gateway. Si el
 
 **Anidamiento real con `parent`.** Cada elemento apunta al contenedor que lo envuelve visualmente y sus `x`/`y` son relativas a ese padre (solo los de `parent: "1"` son absolutas). Así, mover la VPC mueve todo su contenido. Jerarquía:
 1. Actores fuera de la AWS Cloud, a la izquierda (`parent: "1"`).
+   - **Actores con el mismo camino van en un grupo (regla del plugin).** Si dos o más actores entran por las mismas flechas (por ejemplo, todos por HTTPS a CloudFront y por OIDC a Cognito), van dentro de un `kind: "actors"` (recuadro punteado gris, `parent: "1"`, con un nombre como "Usuarios (navegador web)"), los actores con `parent` en el grupo y una sola flecha por camino, que sale del borde del grupo: HTTPS por la derecha (`exit=[1,0.5]`), el login por arriba (`exit=[0.5,0]`). Se dibujan sueltos, con su propia flecha, solo los actores que entran por un camino distinto (otra red, otro cliente). El centro Y del grupo va en el eje de entrada, así que la flecha a CloudFront queda recta (`entry=[0,0.5]`).
 2. AWS Cloud → Region → VPC.
 3. CloudFront (servicio global de borde): dentro de la Cloud pero fuera de la Region, en una franja a la izquierda de 150–170 px. Nunca en la fila regional.
 4. Servicios regionales fuera de la VPC (Cognito, S3, SNS, CodePipeline…): fila superior de la Region, `y` relativa ≈ 70, `label_pos: right`.
@@ -148,7 +155,7 @@ for i, e in els.items():
 - Codo final pegado a la entrada: mover el icono destino para que quede alineado con el corredor; no agregar waypoints para disimularlo.
 
 **CloudFront y fila regional:**
-- Actores → CloudFront: el de arriba entra por arriba y el de abajo por abajo (`exit=[1,0.5]`, `points=[[x_cf + 0.3*w_cf, y_actor]]`, `entry=[0.3,0]` o `[0.3,1]`). CloudFront lleva `label_pos: left`.
+- Actores sueltos → CloudFront (si no van en grupo): el de arriba entra por arriba y el de abajo por abajo (`exit=[1,0.5]`, `points=[[x_cf + 0.3*w_cf, y_actor]]`, `entry=[0.3,0]` o `[0.3,1]`). CloudFront lleva `label_pos: left`.
 - CloudFront → IGW: recta, `exit=[1,0.5]` → `entry=[0,0.5]`; el IGW pasa a `label_pos: bottom`. IGW → ALB recta a la misma altura.
 - CloudFront → bucket de la SPA: sale por arriba (`exit=[0.8,0]`), sube por la franja de la Cloud y entra por la izquierda del bucket; dejar ≥120 px para la etiqueta ("/* (SPA) origen OAC").
 - Login actor → Cognito: corredor horizontal en la franja entre el título de la Region y la fila regional (`y ≈ y_region + 30`), entrando por arriba de Cognito (`entry=[0.5,0]`).
@@ -175,11 +182,11 @@ for i, e in els.items():
     {"id": "igw", "kind": "icon", "icon": "internet_gateway", "label": "Internet<br>Gateway", "label_pos": "left", "x":10, "y":172.5, "w":45, "h":45, "parent": "vpc"},
     {"id": "cognito", "kind": "icon", "icon": "cognito", "label": "Amazon Cognito<br>User Pool", "label_pos": "right", "x":417, "y":36, "w":50, "h":50, "parent": "region"},
     {"id": "task", "kind": "icon", "icon": "ecs_task", "label": "App<br>container", "label_pos": "right", "font_size": 10, "x":12, "y":40, "w":28, "h":28, "parent": "fargate_box"},
-    {"id": "db", "kind": "icon", "icon": "rds_mysql_instance", "label": "Base de datos", "label_pos": "bottom", "x":118, "y":95, "w":45, "h":45, "parent": "sub_data"},
+    {"id": "db", "kind": "icon", "icon": "rds_mysql_instance", "label": "Database", "label_pos": "bottom", "x":118, "y":95, "w":45, "h":45, "parent": "sub_data"},
     {"id": "cust", "kind": "actor", "label": "Customers", "x":76, "y":352, "w":45, "h":45, "parent": "1"}
   ],
   "edges": [
-    {"from": "cust", "to": "igw", "parent": "1", "label": "Llamadas API", "exit": [1,0.5], "entry": [0.5,0]},
+    {"from": "cust", "to": "igw", "parent": "1", "label": "API calls", "exit": [1,0.5], "entry": [0.5,0]},
     {"from": "igw", "to": "alb", "parent": "1", "exit": [1,0.5], "entry": [0,0.5]},
     {"from": "alb", "to": "task", "parent": "1", "label": "HTTP(S)", "exit": [1,0.5], "entry": [0,0.15]},
     {"from": "task", "to": "db", "parent": "1", "label": "SQL", "exit": [0.5,1], "entry": [0.5,1]},
@@ -193,7 +200,7 @@ for i, e in els.items():
 Este ejemplo es el layout aprobado de 3 subredes (sin CloudFront ni SPA). Sus números son de este diagrama: en uno nuevo, recalcular coordenadas con el script y renderizar antes de confiar en que las flechas sin `points` quedan limpias.
 
 Campos:
-- `kind`: `cloud | region | vpc | public_subnet | private_subnet` (contenedores con icono de grupo), `az | box` (cajas planas), `icon` (requiere `icon`; el script decide la variante), `actor`, `note` (nota amarilla con `text`).
+- `kind`: `cloud | region | vpc | public_subnet | private_subnet` (contenedores con icono de grupo), `az | box` (cajas planas), `icon` (requiere `icon`; el script decide la variante), `actor`, `actors` (grupo punteado de actores con el mismo camino; requiere `label`), `note` (nota amarilla con `text`).
 - En `icon`: `label_pos` (`bottom` por defecto, `right`, `left`, `center`), `font_size` (11 por defecto), `font_color` (`#232F3E` por defecto) y `fill` (color del icono cuando no está en `ICONS`; usar el de su categoría).
 - En `box`: `stroke` (`#FF8000` por defecto).
 - En flechas: `from`, `to`, `parent`, `label`, `exit`/`entry` (`[x, y]` de 0 a 1), `points` (absolutos) y `label_offset`.
@@ -207,13 +214,15 @@ Campos:
 4. Calcular tamaños de adentro hacia afuera: contenido → tamaño estándar de subred → AZ → VPC → Region → Cloud → página.
 5. Escribir el `spec.json`, calcular las coordenadas absolutas con el script de "Flechas" y fijar `exit`/`entry` (y `label_offset` donde haga falta).
 6. Generar con `scripts/aws_drawio.py`.
-7. Renderizar a PNG y mirarlo (draw.io Desktop: `drawio -x -f png -o salida.png salida.drawio`; en Mac, si `drawio` no está en el PATH, `/Applications/draw.io.app/Contents/MacOS/draw.io`). Corregir y repetir hasta que no haya cruces ni etiquetas encimadas. Si no se puede renderizar, decirlo y entregar como "sin verificación visual".
+7. Renderizar a PNG y mirarlo (draw.io Desktop: `drawio -x -f png -o salida.png salida.drawio`; en Mac, si `drawio` no está en el PATH, `/Applications/draw.io.app/Contents/MacOS/draw.io`). Antes de renderizar, correr `python3 <carpeta de start>/scripts/check_drawio.py salida.drawio` (calcula cajas encimadas, texto que no cabe, flechas que cruzan cajas, etiquetas encimadas, aire de más y cajas del mismo tipo con tamaños distintos) y corregir en el `spec.json` los avisos reales; así el render llega casi limpio. Después, revisar el PNG una sola vez: si la herramienta permite subagentes, con el subagente `diagram-checker` del plugin (se le pasa la ruta del PNG y los avisos de `check_drawio.py`; devuelve solo la lista de problemas de dibujo y la imagen no se queda en la conversación); si no, mirándolo directamente. Anotar todos los problemas que se vean (texto desbordado o cortado, etiquetas encimadas, flechas que atraviesan cajas, cruces). Si no hay problemas, se entrega. Si los hay, corregirlos todos en un solo ajuste del `spec.json`, renderizar otra vez y **volver a revisar el PNG nuevo** (obligatorio después de cada corrección, también si se cambió el margen o una sola etiqueta: nunca se entrega un diagrama corregido sin mirar); se repite solo mientras esa nueva revisión muestre un problema, con un máximo de tres ciclos en total. Si después del tercero queda algo, se entrega igual y se dice qué quedó, para que el arquitecto decida si vale otra vuelta. Si no se puede renderizar, decirlo y entregar como "sin verificación visual".
 8. Entregar diciendo qué iconos son estimados.
 
 ## Verificación antes de entregar
 
+- [ ] Todo el texto del diagrama está en inglés.
 - [ ] Todo `parent` y toda flecha apuntan a IDs que existen (parsear con `xml.etree.ElementTree`), y la jerarquía no se aplanó a la raíz.
 - [ ] Reglas de arquitectura: backend en privada, backend y base de datos en subredes distintas, SPA en S3 + CloudFront, actores solo por CloudFront (salvo el login), JWKS del backend al IdP.
+- [ ] Los actores que siguen el mismo camino están en un grupo con una flecha por camino; ningún par de flechas repite origen-tipo y destino.
 - [ ] Subredes de cada AZ lado a lado, en orden, y con el mismo `w`/`h`; ningún otro contenedor con aire de sobra.
 - [ ] Pública verde (`#7AA116`/`#F2F6E8`), privadas teal (`#00A4A6`/`#E6F6F7`); cajas ECS/Fargate sin relleno con borde `#FF8000`.
 - [ ] Solo los iconos de la lista badge usan esa variante; los estimados o desconocidos están avisados.

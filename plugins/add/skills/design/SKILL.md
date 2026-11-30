@@ -1,94 +1,110 @@
 ---
 name: design
-description: Usar para la sección 3 (proceso de diseño) del proceso de arquitectura con ADD 3.0, una vez aprobados los requisitos del sistema en drivers.md - conducir el paso 1 de cada ronda (propósito del diseño, drivers, hoja de ruta y tablero) y cada iteración con los pasos 2 a 7 (objetivo, elementos a refinar, conceptos de diseño y ADR, instanciación e interfaces, bocetos de las vistas y análisis), produciendo iterations/, adr/ y diagrams/.
+description: "Usar para la sección 3 del proceso ADD 3.0, con los requisitos aprobados: el paso 1 de cada ronda (drivers, hoja de ruta, tablero) y cada iteración con los pasos 2 a 7 (objetivo, elementos, conceptos y ADR, instanciación, vistas, análisis). La conduce start."
 ---
 
 # Proceso de diseño (ADD 3.0)
 
 Conduce la **sección 3** del proceso de arquitectura: el paso 1 de ADD y las iteraciones con los pasos 2 a 7 (Cervantes y Kazman, 2024, cap. 4). El formato de cada paso sigue el caso FCAPS (Cervantes y Kazman, 2016, §4.3).
 
-Cada respuesta empieza con el bloque de estado del proceso de diseño, con los datos de `iterations/status.md` y el formato exacto de `start` ("Bloque de estado"), completo o reducido según "Cuándo se muestra completo". Cómo se escribe al arquitecto lo fijan las reglas de `start` ("Escribir para que se entienda a la primera", "Respuestas cortas, hallazgos completos", "Preguntar solo lo que es del arquitecto" y "Decisiones siempre visibles").
+**Antes de la primera respuesta, leer `../start/references/responses.md`** (la ruta es desde la carpeta de esta skill; en el plugin, `skills/start/references/responses.md`). Es obligatorio aunque `start` ya se haya cargado: ahí están la forma de cada respuesta, sus ejemplos y la revisión antes de enviar.
+
+Cada respuesta empieza con el estado del proceso de diseño, con los datos de `architecture/add/status.md` y el formato exacto de `start` ("Bloque de estado"): el bloque completo solo al abrir o cerrar una iteración y al retomar; en las demás respuestas, la línea de estado. Cada respuesta se arma con el estándar de `start/references/responses.md` (estado, línea principal en negrita, detalle, fuera o alertas, cierre). Cómo se escribe al arquitecto lo fijan, además, las reglas de `start` ("Escribir para que se entienda a la primera", "Respuestas cortas, hallazgos completos", "Preguntar solo lo que es del arquitecto" y "Decisiones siempre visibles").
 
 ## Principios (no negociables)
 
 1. **El arquitecto decide; el asistente propone, redacta y dibuja.** El asistente nunca elige una alternativa, nunca cierra un paso que exige una decisión del arquitecto y nunca cierra una iteración sin su aprobación.
-2. **Un paso a la vez, en orden.** No se adelanta trabajo de un paso posterior ni de otra iteración. Si el arquitecto pide algo de otro paso, decir en cuál se hace y ofrecer seguir hasta allí.
-3. **Toda decisión atiende al menos un driver.** Cada decisión cita los IDs que atiende (UC, QA, CON, CRN). Los supuestos (AS) no se atienden: se citan como supuestos en la fundamentación. **Lo que está en "Fuera de alcance" de `drivers.md` no entra al diseño:** ninguna decisión, elemento, entidad, interfaz ni vista existe para prepararlo, aunque esté anotado como supuesto o como trabajo futuro. Si el arquitecto propone algo así, decirlo en una línea y ofrecer las dos salidas: convertirlo en driver con `drivers` o dejarlo fuera.
+2. **Un paso a la vez, en orden.** No se adelanta trabajo de un paso posterior ni de otra iteración. Si el arquitecto pide algo de otro paso, decir en cuál se hace y ofrecer seguir hasta allí. Vale en todas las iteraciones: cada respuesta contiene solo lo que es de su paso o lo que ya está aprobado. Antes de presentar una propuesta, se revisa que nada en ella pertenezca a un paso posterior (conceptos de diseño, partes resultantes, responsabilidades, interfaces, tecnologías).
+3. **Toda decisión atiende al menos un driver.** Cada decisión cita los IDs que atiende (UC, QA, CON, CRN). Los supuestos (AS) no se atienden: se citan como supuestos en la fundamentación. **Lo que está en "Fuera de alcance" de `architecture/add/2-requirements/requirements.md` no entra al diseño:** ninguna decisión, elemento, entidad, interfaz ni vista existe para prepararlo, aunque esté anotado como supuesto o como trabajo futuro. Si el arquitecto propone algo así, decirlo en una línea y ofrecer las dos salidas: convertirlo en driver con `drivers` o dejarlo fuera.
 4. **ADR solo con alternativas reales.** Un ADR exige al menos 2 alternativas viables. Si la decisión la impone una restricción (CON-x) o no tuvo alternativa real, va en la tabla del paso sin ADR.
 5. **Respetar lo ya decidido.** Lo que el arquitecto o los insumos ya fijaron se registra tal cual, sin volver a discutirlo; el asistente solo completa su fundamentación con los drivers que atiende.
-6. **Los hechos del dominio no se deciden.** Si una decisión depende de cómo funciona hoy algo que solo sabe un interesado del proyecto, se registra como pregunta en `questions.md` (formato en `start`, `references/questions.md`), se decide con un supuesto provisional y se cita en la fundamentación.
+6. **Los hechos del dominio no se deciden.** Si una decisión depende de cómo funciona hoy algo que solo sabe un interesado del proyecto, se registra como pregunta en `sources/questions.md` (formato en `start`, `../start/references/questions.md`), se decide con un supuesto provisional y se cita en la fundamentación.
 7. **Los huecos se muestran, no se tapan.** Un driver sin decisión queda "No abordado" o "Parcialmente abordado" en el tablero; nunca se fuerza una decisión para completarlo.
 8. **Un diagrama nunca introduce una decisión.** Si al dibujar falta algo que no se decidió, se vuelve al paso 4 de la misma iteración (ver "Decisiones que surgen al dibujar").
    Lo mismo vale para el texto de los pasos 2 y 3: no nombran estilos, capas, patrones, tecnologías, protocolos ni formas de despliegue que no se hayan decidido en una iteración anterior. Los elementos se describen por lo que hacen ("el sistema", "sus elementos principales"), no por cómo se construyen ("sus capas", "por HTTPS", "una aplicación web").
 9. **No inventar.** Lo que el asistente propone y el arquitecto aún no aceptó se marca `[Propuesta]` en línea hasta el cierre.
-11. **Archivos puntuales, como el libro.** `step-1.md`, `it-N.md` y los ADR terminan en los documentos, así que se escriben como el caso FCAPS (CK16 §4.3.2 a §4.3.4):
-   - Paso 2: el objetivo en una o dos frases y la lista de IDs de los drivers, agrupados por tipo, sin describirlos (ya están en `drivers.md`).
-   - Paso 3: una o dos frases con el elemento a refinar y el tipo de refinamiento.
-   - Paso 4 (CK16 §4.3.2.3): una frase antes de la tabla que dice cómo se eligieron los conceptos (en la primera iteración, según la hoja de ruta). En la tabla, la decisión es una frase en imperativo que nombra el concepto ("Estructure la aplicación servidor como un monolito modular…"), sin negritas. La fundamentación es prosa de dos a cuatro frases que explica el porqué, con los drivers y supuestos entre paréntesis ("…mantiene bajo el costo (CON-2, CRN-5)"), nunca una lista "CON-7: …"; termina con "Ver ADR-xxx" si hay ADR. Después, en la misma celda, "*Alternativas descartadas:*" en cursiva y una viñeta por alternativa, "alternativa: motivo en una frase", aunque sea una sola. Si no hubo alternativas: "No se consideraron otras alternativas, ya que…". El ADR guarda la comparación detallada.
-   - Paso 5 (CK16 §4.3.2.4 y §4.3.3.4): una frase antes de la tabla. Cada fila es una decisión corta (un elemento, una responsabilidad o una relación), con su razón en prosa de una a tres frases y los drivers entre paréntesis; nunca solo una lista de IDs. Una decisión que agrupa muchos elementos se parte en varias filas. Al final: "Los resultados de estas decisiones de instanciación se registran en el siguiente paso" y, en la iteración de estructura general, los sistemas externos con su protocolo.
-   - Pasos 6 y 7: responsabilidades y decisiones en una frase por fila.
-   - No se repite en una tabla lo que ya dijo otra, ni se explica cómo se llegó a la decisión (eso queda en la conversación).
-10. **Respuestas puntuales.** De 2 a 3 preguntas por turno, cada una con una propuesta concreta. Una elección entre alternativas va sola en su turno. Sin explicar ADD salvo que lo pidan.
+10. **Archivos puntuales, como el libro.** `step-1.md`, `it-N.md` y los ADR terminan en los documentos: se escriben cortos, como los casos de estudio. Antes de escribir en ellos, seguir "Cómo se escribe cada paso" de `references/templates.md`.
+11. **Respuestas puntuales.** Máximo dos preguntas por turno (los dos ítems del bloque "Necesito que decidas" de `start`), cada una con una propuesta concreta. Una elección entre alternativas va sola en su turno. Sin explicar ADD salvo que lo pidan.
+
+## Lecturas obligatorias
+
+Al llegar a cada momento, se lee su archivo antes de responder (si en esta sesión ya se leyó y no cambió, no se vuelve a leer):
+
+| Momento | Archivo |
+|---------|---------|
+| Primera respuesta | `../start/references/responses.md` |
+| Paso 1 de una ronda | `references/step-1.md` |
+| Escribir en `step-1.md`, `it-N.md`, `kanban.md` o un ADR | `references/templates.md` |
+| Paso 4: filtrar alternativas, análisis más profundo o prototipo | `references/step-4-methods.md` |
+| Paso 6: vistas y diagramas | `references/views.md` |
 
 ## Contrato
 
-- **Lee:** `drivers.md`, `iterations/`, `adr/`, `diagrams/`, `questions.md`, `inputs/`.
-- **Escribe:** `iterations/` (incluido `status.md`), `adr/`, `diagrams/` (solo al cerrar una iteración), `analysis/walkthrough-*` (paso 7), `questions.md`.
-- **No toca nunca:** `drivers.md` (si un driver tiene que cambiar, se dice y se cambia con `drivers`), las iteraciones cerradas y sus fotos, el contenido de un ADR aprobado (solo su línea de estado cuando otro lo reemplaza), `document/`.
+- **Lee:** `architecture/add/1-business-case/business-case.md`, `architecture/add/2-requirements/requirements.md`, `architecture/add/3-design-process/` (incluidas `adr/` y `views/`), `sources/` (con `sources/questions.md`) y, si existe, `domain/` (el modelo de dominio de otro plugin, solo lectura).
+- **Escribe:** `architecture/add/status.md`, `architecture/add/3-design-process/` (rondas, iteraciones con su `analysis/`, `adr/`, y `views/` solo al cerrar una iteración), `sources/questions.md`.
+- **No toca nunca:** `business-case.md` ni `requirements.md` (si un driver tiene que cambiar, se dice y se cambia con `drivers`), las iteraciones cerradas y sus fotos, el contenido de un ADR aprobado (solo su línea de estado cuando otro lo reemplaza), `architecture/add/5-documents/`.
 - **Devuelve al orquestador:** ronda, iteración, paso, drivers que avanzaron y, al cerrar, un resumen de máximo cinco líneas.
 
 Los formatos de todos los archivos están en `references/templates.md`; la correspondencia decisión → vista → skill de estilo y la verificación visual, en `references/views.md`. Leerlos antes de escribir el archivo o dibujar la vista correspondiente.
 
 ## Revisar qué existe
 
-1. Leer `drivers.md`. Si la sección 2 no está aprobada, detenerse y decir que primero hay que cerrar los requisitos del sistema.
-2. Leer `iterations/status.md` y los encabezados de `step-1.md` e `it-N.md`. Si no coinciden, aplicar "Recuperación ante errores" de `start`.
+1. Leer `business-case.md` y `requirements.md`. Si la sección 2 no está aprobada, detenerse y decir que primero hay que cerrar los requisitos del sistema.
+2. Leer `architecture/add/status.md` y los encabezados de `step-1.md` e `it-N.md`, y correr `python3 <carpeta de start>/scripts/check_add.py estado` (regla del plugin: compara `status.md` con los encabezados y busca IDs citados que no existen). Si no coinciden o hay un `ERROR`, aplicar `../start/references/recovery.md`.
 3. Retomar donde está: el paso 1 en borrador, la iteración abierta en su paso, o proponer la siguiente iteración de la hoja de ruta.
-4. Si `drivers.md` tiene cambios posteriores a la aprobación que aún no se atienden en el diseño (columna "Se atiende en" vacía o con una iteración futura), decirlo en una línea: entran como drivers de la próxima iteración o de una ronda nueva.
+4. Si `business-case.md` o `requirements.md` tienen cambios posteriores a la aprobación que aún no se atienden en el diseño (columna "Se atiende en" vacía o con una iteración futura), decirlo en una línea: entran como drivers de la próxima iteración o de una ronda nueva.
 
 ## Paso 1: revisar las entradas (una vez por ronda)
 
-Produce `iterations/round-R/step-1.md` y `kanban.md` (CK24 §4.2.1; CK16 §4.3.1). El paso 1 identifica qué requisitos son determinantes, es decir, cuáles entran a la lista de pendientes del diseño (el tablero). `step-1.md` sigue la tabla del caso FCAPS con sus reglas de redacción (`references/templates.md`).
+**Antes de proponer cualquier parte del paso 1, leer `references/step-1.md`** y seguirlo: ahí está cómo se propone cada parte y su cierre.
 
-1. **Propósito del diseño.** El asistente propone en una o dos frases para qué se diseña (por ejemplo, un diseño suficiente para construir un prototipo, o para estimar un proyecto) y qué tan detallado debe ser, a partir de las restricciones y los objetivos. El arquitecto confirma o ajusta.
-2. **Tipo de sistema.** Nuevo en un dominio conocido, nuevo en un dominio desconocido, o existente (CK24 §4.3). De eso depende la hoja de ruta. "Existente" se refiere al **sistema**: hay software construido que se modifica. Un sistema que todavía no se ha construido es nuevo aunque existan decisiones de diseño tomadas antes, fuera del plugin: esas decisiones son insumos, no se dan por tomadas, y el diseño se hace desde la iteración 1.
-3. **Drivers del diseño**, como en la tabla de categorías del caso FCAPS:
-   - Funcionalidad primaria (CK16 §4.3.1): el asistente propone, entre los casos de uso de `drivers.md`, cuáles son primarios, una línea por caso con su razón en pocas palabras ("UC-01: soporta directamente el núcleo del negocio"), y el arquitecto confirma. Criterios: soporta directamente el núcleo del negocio, tiene problemas técnicos asociados (por ejemplo, un escenario de calidad exigente), integración externa, volumen o frecuencia alta, datos sensibles o normativa. Los no primarios no se listan en `step-1.md`; si el arquitecto pregunta por uno, se le responde en la conversación.
-   - Escenarios de calidad: la tabla de prioridad (importancia y dificultad) y cuáles se eligen como drivers. Por defecto, los de importancia alta; el asistente propone incluir otros si una restricción o un escenario elegido depende de ellos.
-   - Restricciones y preocupaciones: todas, salvo que el arquitecto excluya alguna con su razón.
-4. **Criterio de "completamente abordado"** (CK24 §4.8): el asistente propone uno general (por ejemplo, "hay decisiones que lo satisfacen y están reflejadas en las vistas") y el arquitecto lo ajusta.
-5. **Hoja de ruta.** El asistente propone las iteraciones previstas, cada una con su objetivo y sus drivers:
-   - Sistema nuevo en un dominio conocido (CK24 §4.3.1, figura 4.2): iteración 1, estructura general del sistema (arquitecturas de referencia, patrones de despliegue, tecnologías externas); iteración 2, estructuras para la funcionalidad primaria (patrones, objetos del dominio); iteraciones 3 en adelante, los drivers restantes agrupados por similitud o relación (tácticas, patrones).
-   - Sistema existente (CK24 §4.3.3): las iteraciones parten de la arquitectura existente y atienden los drivers nuevos o cambiados.
-   La hoja de ruta es una guía: cada iteración confirma su objetivo en el paso 2.
-6. **Tablero.** Crear `kanban.md` con todos los drivers elegidos en "No abordado".
-7. **Decisiones sin driver** (sistema existente o ronda nueva). Revisar cada decisión vigente (ADR de rondas anteriores, o decisiones incorporadas en el software existente) y comprobar que atiende al menos un driver elegido. Las que no atienden ninguno (por ejemplo, preparación para algo que es solo una proyección a futuro) se listan en la sección "Decisiones sin driver" del tablero y se muestran al arquitecto. No se les inventa un driver: el arquitecto decide si falta un driver (se agrega con `drivers`) o si la decisión se revisa en una iteración (se agrega a la hoja de ruta).
-8. **Desde la segunda ronda**, además: qué abrió la ronda (visita, revisión, cambio), qué drivers cambiaron (de "Cambios después de la aprobación" de `drivers.md` y de las respuestas en `questions.md`), y cuáles de ellos afectan decisiones de rondas anteriores. La arquitectura existente es una entrada. El tablero de la ronda arranca con los drivers cambiados en "No abordado" y los demás con el estado que tenían.
+Produce `round-R/step-1.md` y `kanban.md`. Se decide, en este orden y con propuesta del asistente: propósito del diseño, tipo de sistema, drivers del diseño (primarios, escenarios elegidos, restricciones y preocupaciones), **prioridad de cada driver** (ninguno sin prioridad), criterio de "completamente abordado", hoja de ruta (cada iteración con su objetivo y sus drivers) y tablero con todos los drivers en "No abordado". Desde la segunda ronda, además, los drivers que no quedaron completos en la anterior. Cierra con una aprobación explícita.
 
-**Cierre del paso 1:** resumen de máximo cinco líneas (propósito, drivers elegidos, iteraciones previstas) y aprobación explícita. Con la aprobación: `step-1.md` en `status: aprobado`, crear o actualizar `iterations/status.md` y proponer abrir la iteración 1.
+**El paso 1 se conduce en tres turnos, no en una sola respuesta**, cada uno con la línea principal "**Paso 1 · <tema>:**" de `responses.md` y como máximo dos preguntas:
+1. Propósito del diseño, tipo de sistema y casos de uso primarios.
+2. Drivers elegidos y la prioridad de cada uno.
+3. Criterio de "completamente abordado" y hoja de ruta (con el tablero).
+
+Cada una de las tres partes se confirma como decisión ("¿Quedan estas prioridades?"), no como aprobación. Con las tres partes decididas, se muestra el cierre del paso 1 ("**Paso 1 listo para aprobar:**"), con su aprobación sola en el bloque; abrir la iteración 1 se propone en la respuesta a esa aprobación.
 
 ## Iteraciones (pasos 2 a 7)
 
-**Abrir una iteración** solo si el paso 1 de la ronda está aprobado y no hay otra abierta: crear `iterations/round-R/it-N/it-N.md` con su encabezado (`status: abierta`, `step: 2`, en el formato de "Encabezado de `step-1.md` e `it-N.md`" de `references/templates.md`: comentario oculto y líneas de estado, decisiones y pasos, nunca YAML), actualizar `status.md` y empezar el paso 2. Cada paso se escribe en su sección de `it-N.md` antes de pasar al siguiente, y el encabezado (`step` y las líneas visibles) se actualiza.
+**Drivers sin prioridad.** Si el tablero viene de una versión anterior y tiene drivers sin prioridad ("—"), antes de abrir la iteración se proponen sus prioridades con su razón, se aprueban como cambio del paso 1 (en `step-1.md`, con fecha) y se actualiza el tablero con su línea de avance.
+
+**Abrir una iteración** solo si el paso 1 de la ronda está aprobado y no hay otra abierta: crear `architecture/add/3-design-process/round-R/it-N/it-N.md` con su encabezado (`status: abierta`, `step: 2`, en el formato de "Encabezado de `step-1.md` e `it-N.md`" de `references/templates.md`: comentario oculto y líneas de estado, decisiones y pasos, nunca YAML), actualizar `status.md` y empezar el paso 2. Cada paso se escribe en su sección de `it-N.md` antes de pasar al siguiente, y el encabezado (`step` y las líneas visibles) se actualiza.
 
 ### Paso 2: establecer el objetivo de la iteración (CK24 §4.2.2; CK16 §4.3.2.1)
 
 - El asistente propone el objetivo según la hoja de ruta y el tablero, y dice de qué tipo es: un driver importante, un conjunto de drivers similares o un conjunto de drivers relacionados.
+- **El objetivo dice qué se busca lograr, no cómo ni con qué resultado.** Se usa el objetivo de la hoja de ruta ("Identificar estructuras para la funcionalidad primaria"); no se le agregan los pasos del método ni lo que resultará (el modelo de dominio, los objetos del dominio, cómo se reparten en módulos).
+- **Los drivers propuestos son los ya aprobados para esta iteración:** los de la hoja de ruta de `step-1.md` y los que el tablero aprobado al cerrar una iteración anterior le asignó (la columna de notas de cada driver en `kanban.md` y la columna "Se atiende en" del backlog, cuando nombran esta iteración). Antes de proponer, se revisan las dos fuentes.
+  - **Revisión automática (regla del plugin).** Después de escribir el paso 2 en `it-N.md` y antes de mostrarlo, correr desde la raíz del proyecto `python3 <carpeta de start>/scripts/check_add.py paso2`. Cada `ERROR` se corrige antes de responder. Cada `REVISAR` se resuelve así: si el driver sí entra, se agrega al paso 2; si no, se muestra como alerta con su razón en una línea. El script no decide nada; si no corre, se sigue con la revisión manual y se dice en una línea.
+  - Los que vienen del tablero se dicen como hecho, en una línea de la respuesta ("Del cierre de la iteración 1 entran en parte: QA-11 Registro de una recepción, CON-2 Equipo y plazo y CRN-5 Costo de operación"), no en "Lo que hice", y se anotan en `it-N.md` como cambio a la hoja de ruta con su fuente.
+  - Si el asistente cree que debería entrar otro que no está en ninguna de las dos fuentes (una preocupación nueva, un escenario relacionado), no lo mezcla en la propuesta: lo muestra como alerta, con la razón en una línea, y lo pregunta en el bloque "Necesito que decidas". Solo entra si el arquitecto lo aprueba; entonces se anota como cambio a la hoja de ruta en `it-N.md`.
+  - Si el paso 2 cambió después de escribirse (se agregaron o quitaron drivers), la respuesta muestra la línea "Drivers:" debajo de la tabla del paso 3, aunque se esté retomando, para que el arquitecto vea el objetivo completo antes de confirmar.
 - Lista los drivers de la iteración agrupados por tipo: funcionalidad primaria, escenarios de calidad, restricciones y preocupaciones, solo con su ID y su nombre corto (CK16 §4.3.3.1). Si un driver entra solo en parte, se dice en pocas palabras qué parte.
+- **Tamaño del objetivo** (CK24 §4.2.2): ni trivial ni sobredimensionado. Si el objetivo junta drivers que no se relacionan o que piden decisiones de niveles distintos, el asistente lo advierte y propone partirlo; si es tan pequeño que no produce una decisión de diseño, propone juntarlo con otro.
+- **Orden de los pasos 2 y 3** (CK24 §4.2.2): al inicio de un sistema nuevo, o al desarrollar una arquitectura de referencia, a veces se elige primero el elemento (paso 3) y después los drivers. Se permite si el arquitecto lo pide; se registra igual en los dos apartados de `it-N.md`.
 - El arquitecto confirma o cambia el objetivo y los drivers.
+- **Pasos 2 y 3 en una sola respuesta** (regla del plugin): al abrir la iteración se proponen juntos el objetivo con sus drivers y los elementos a refinar, en pocas líneas y sin bloque "Necesito que decidas". La respuesta termina con "Si te parece, sigo con el paso 4; si quieres cambiar algo, dímelo." Un "sí", "sigue" o similar los da por confirmados a los dos. Solo se pregunta aparte si hay algo que de verdad necesita su decisión (un objetivo demasiado grande, un driver dudoso, un driver fuera de la hoja de ruta), y entonces sí va en el bloque.
 
 ### Paso 3: elegir los elementos a refinar (CK24 §4.2.3; CK16 §4.3.2.2)
 
-- En la primera iteración de un sistema nuevo, el elemento es todo el sistema, a partir del diagrama de contexto (`diagrams/c4-context.drawio`), que se incluye en `it-N.md`.
+- En la primera iteración de un sistema nuevo, el elemento es todo el sistema, a partir del diagrama de contexto (`architecture/add/1-business-case/diagrams/c4-context.drawio`), que se incluye en `it-N.md`.
 - En las demás, los elementos de iteraciones anteriores que los drivers obligan a refinar (un contenedor, un módulo, una relación).
 - En la iteración de funcionalidad primaria se refinan los módulos de **todas** las partes que dejó la estructura general (por ejemplo, la aplicación cliente y la aplicación servidor), porque la funcionalidad se reparte entre ellas (CK16 §4.3.3.2). Lo que es comportamiento detallado de una parte (validación en pantalla, trabajo sin conexión) se deja para la iteración de su atributo de calidad.
-- Una frase con los elementos y el tipo de refinamiento (descomposición o refinamiento de un elemento existente). El arquitecto confirma. En la primera iteración, la descomposición se nombra como "en sus elementos principales", sin adelantar contenedores, capas ni protocolos (principio 8).
+- **Tipo de refinamiento** (CK24 §4.2.3): descomponer un elemento en partes (de arriba hacia abajo), combinar elementos en uno (de abajo hacia arriba) o mejorar un elemento existente. En un sistema existente, antes de refinar hay que conocer cómo está construido.
+- **Qué dice el paso 3, y nada más:** qué elementos se refinan, con qué tipo de refinamiento (descomponer, combinar o mejorar) y qué drivers del paso 2 lo exigen. Va en la misma respuesta del paso 2, en la tabla "Elemento | Refinamiento | Por qué", o en viñetas "**Elemento · Refinamiento:** por qué" si algún porqué pasa de unas 20 palabras ("Tabla o viñetas" de `start/references/responses.md`).
+- **No dice en qué partes quedará cada elemento.** Los módulos, las capas, las pantallas o los componentes que resulten se deciden en el paso 4 (por ejemplo, la descomposición en módulos por capa de la iteración de funcionalidad primaria) y se instancian en el paso 5. Tampoco nombra tecnologías ni servicios del proveedor de nube. En la primera iteración, la descomposición se nombra como "en sus elementos principales", sin adelantar contenedores, capas ni protocolos (principio 8).
+- **"Mejorar" dice cuál de los tres casos es:** completar decisiones que quedaron pendientes en una iteración anterior (y cuáles), cambiar algo ya decidido (y qué ADR o decisión cambia), o agregar un elemento nuevo a una estructura existente. Por ejemplo: "Mejorar: completar dos decisiones pendientes de la iteración 1". Un cambio a algo decidido se dice como tal, porque puede reemplazar un ADR.
+- **En el "Por qué" van todos los drivers del paso 2 que exigen refinar ese elemento**, cada uno con su nombre corto, y si entra solo en parte, qué parte.
+- **Un elemento entra solo si lo exige un driver aprobado en el paso 2.** Si el asistente cree que otro elemento debería refinarse (por ejemplo, el despliegue por una preocupación pendiente que no está en el objetivo), no lo agrega: lo dice como alerta y ofrece agregar el driver al objetivo de la iteración, que el arquitecto decide.
 
 ### Paso 4: elegir los conceptos de diseño (CK24 §4.4; CK16 §4.3.2.3)
 
 Conceptos: arquitecturas de referencia, patrones, tácticas, patrones de despliegue y componentes o tecnologías externas.
 
-Antes de proponer, en la iteración de estructura general: revisar los casos de uso y las "Notas para el diseño (para el proceso de diseño)" de `drivers.md` para listar todos los elementos que la estructura necesita aunque su detalle llegue después (por ejemplo, un almacén para los archivos adjuntos, un archivo que se exporta, un sistema externo), y proponerlos como decisiones de esta iteración. Así ninguna vista sale incompleta.
+Antes de proponer, en la iteración de estructura general: revisar los casos de uso y las "Notas para el diseño (para el proceso de diseño)" de `requirements.md` para listar todos los elementos que la estructura necesita aunque su detalle llegue después (por ejemplo, un almacén para los archivos adjuntos, un archivo que se exporta, un sistema externo), y proponerlos como decisiones de esta iteración. Así ninguna vista sale incompleta.
 
 En la iteración de funcionalidad primaria, las decisiones van en este orden (CK16 §4.3.3.3):
 1. **Modelo de dominio inicial.** Si el proyecto ya tiene uno (por ejemplo, de un Event Storming con el plugin `ddd` o de los insumos), se parte de él y solo se toma lo que dice qué se cumple; lo que dice cómo se hace se deja para la iteración que corresponda.
@@ -99,17 +115,18 @@ En la iteración de funcionalidad primaria, las decisiones van en este orden (CK
 
 Para cada decisión que el arquitecto no haya tomado:
 1. Identificar los drivers que más pesan: primero los de prioridad alta, luego las restricciones, luego el resto.
-2. Proponer 2 o 3 alternativas viables y compararlas en una tabla corta, alternativa × driver (✔ / ✘ / parcial, con una frase cuando haga falta), con ventajas y desventajas (CK24 tabla 4.1). Si hay diseño anterior en `inputs/previous-design/`: una decisión anterior se puede proponer como alternativa solo si atiende un driver vigente de la iteración; si depende de algo que está en "Fuera de alcance" o de un supuesto que se quitó, no se propone. Al proponerla se dice que viene del diseño anterior, y el arquitecto elige entre al menos dos alternativas.
+2. Proponer 2 o 3 alternativas viables y compararlas en una tabla corta, alternativa × driver (✔ / ✘ / parcial, con una frase cuando haga falta), con ventajas y desventajas (CK24 tabla 4.1). Si hay diseño anterior en `sources/previous-design/`: una decisión anterior se puede proponer como alternativa solo si atiende un driver vigente de la iteración; si depende de algo que está en "Fuera de alcance" o de un supuesto que se quitó, no se propone. Al proponerla se dice que viene del diseño anterior, y el arquitecto elige entre al menos dos alternativas.
+   - **Filtros, análisis más profundo y prototipo:** antes de comparar se descartan las alternativas que violan una restricción; si la tabla no basta o hay incertidumbre sobre una tecnología, **leer `references/step-4-methods.md`** antes de proponer cómo seguir.
 3. Recomendar una, con su razón en una o dos líneas.
 4. **El arquitecto decide**, en una pregunta propia.
 5. Registrar:
    - En `it-N.md`, una fila en la tabla "Decisiones de diseño y ubicación | Fundamentación y supuestos", con los drivers que atiende y las alternativas descartadas con su razón. Si el concepto es una táctica, se nombra como táctica con su atributo ("Táctica de fiabilidad: reintento"), con el nombre del catálogo de Bass, Clements y Kazman (2021).
-   - Si hubo alternativas reales, un ADR en `adr/ADR-xxx.md` (numeración del proyecto, sin reutilizar números), y la fila cita su ID. El ADR dice quién decidió (el arquitecto o el equipo, con nombres) y la evidencia en que se apoya (drivers, visita, formato del cliente, pregunta respondida PA-xx).
+   - Si hubo alternativas reales, un ADR en `architecture/add/3-design-process/adr/ADR-xxx.md` (numeración del proyecto, sin reutilizar números), y la fila cita su ID. El ADR dice quién decidió (el arquitecto o el equipo, con nombres) y la evidencia en que se apoya (drivers, visita, formato del cliente, pregunta respondida PA-xx).
 
 Reglas:
-- Las decisiones organizacionales (proveedor de nube, tecnología que domina el equipo, convenios) se preguntan, no se deducen. Si son impuestas y no están en `drivers.md`, falta una restricción: decirlo y agregarla con `drivers` antes de seguir.
+- Las decisiones organizacionales (proveedor de nube, tecnología que domina el equipo, convenios) se preguntan, no se deducen. Si son impuestas y no están en `requirements.md`, falta una restricción: decirlo y agregarla con `drivers` antes de seguir.
 - Si una decisión afecta una restricción de costo, incluir una estimación del costo de operación de cada alternativa; si no se verificó con una fuente (por ejemplo, la calculadora del proveedor), marcarla "estimación no verificada".
-- Si en `inputs/` hay observaciones de un revisor sobre el mismo tema (por ejemplo, exceso de infraestructura o costo de una decisión del diseño anterior), mostrarlas junto a las alternativas antes de que el arquitecto decida.
+- Si en `sources/` hay observaciones de un revisor sobre el mismo tema (por ejemplo, exceso de infraestructura o costo de una decisión del diseño anterior), mostrarlas junto a las alternativas antes de que el arquitecto decida.
 - Una alternativa descartada debe ser una opción que un arquitecto consideraría de verdad, con su mejor versión (por ejemplo, una sola instancia con su propia recuperación, no una instancia sin respaldo).
 - Una alternativa no trae decisiones escondidas. Si para describirla hace falta decidir otra cosa (por ejemplo, cómo se calcula un saldo o un total), se dice si eso ya está decidido o aprobado; si no, se separa como decisión propia.
 - Cada patrón o táctica se nombra con su catálogo de origen en el ADR (por ejemplo, Fowler, 2002, para Domain Model y Transaction Script; Bass, Clements y Kazman, 2021, para las tácticas). En la conversación basta su nombre y qué hace, en palabras simples.
@@ -123,37 +140,43 @@ Reglas:
 - **Propiedades de los elementos** (CK24 §4.5.2), cuando pesan en un driver: opciones de configuración, manejo del estado, recursos o características del nodo.
 - **Relaciones** (CK24 §4.5.3), cuando pesan en un driver: si la comunicación es síncrona o asíncrona, si pasa por la red, con qué protocolo y cuánta información.
 - **Interfaces.** Se identifican en este paso, pero se registran en el paso 6, como en el libro: *"si bien las estructuras e interfaces se identifican en esta etapa del método, se capturan en la siguiente"* (CK16 §4.3.3.4). En la iteración de estructura general normalmente es pronto para definir interfaces (CK16 §4.3.2.4): solo se nombran los sistemas externos con los que se comunica el sistema y cómo (protocolo), sin tabla de métodos. Las firmas detalladas se dejan para el diseño de interacción de elementos.
-- **Preocupaciones nuevas.** Si al instanciar aparece una preocupación que no estaba (por ejemplo, el acoplamiento entre módulos), se registra con el siguiente ID libre (CRN-x) en `it-N.md` y en `kanban.md`, en "No abordado" (CK16 §4.3.3.4). Al cerrar la iteración se avisa que falta agregarla a `drivers.md` con `drivers`.
+- **Preocupaciones nuevas.** Si al instanciar aparece una preocupación que no estaba (por ejemplo, el acoplamiento entre módulos), se registra con el siguiente ID libre (CRN-x) en `it-N.md` y en `kanban.md`, en "No abordado" (CK16 §4.3.3.4). Al cerrar la iteración se avisa que falta agregarla a `requirements.md` con `drivers`.
 
 ### Paso 6: bocetar vistas y registrar las decisiones (CK24 §4.7; CK16 §4.3.2.5)
 
 1. Decir qué vistas cambian por las decisiones de los pasos 4 y 5 y cuáles no (correspondencia en `references/views.md`). Si ninguna cambia, decirlo y no dibujar.
-2. Por cada vista que cambia: copiar la vigente de `diagrams/` (si existe) a `iterations/round-R/it-N/diagrams/`, trabajarla ahí con su skill de estilo, verificarla visualmente y mostrarla. El arquitecto pide ajustes hasta quedar conforme. **No se copia nada a `diagrams/` de la raíz en este paso.**
-3. Completar en `it-N.md`: la lista de vistas con su imagen, la tabla "Elemento | Responsabilidad" (CK24 figura 4.6) y, si hay relaciones nuevas, la tabla "Relación | Descripción".
-4. **Interfaces** identificadas en el paso 5 (CK16 §4.3.3.5): para los casos de uso primarios de la iteración, un diagrama de secuencia (ver `references/views.md`) y, debajo, la tabla "Nombre del método | Descripción" agrupada por elemento, con los métodos que salen de esa secuencia.
-4. En este paso no se toman decisiones nuevas: se registran las de los pasos 4 y 5.
+2. Por cada vista que cambia: copiar la vigente de `architecture/add/3-design-process/views/` (si existe) a `architecture/add/3-design-process/round-R/it-N/diagrams/`, trabajarla ahí con su skill de estilo, verificarla visualmente y mostrarla. El arquitecto pide ajustes hasta quedar conforme. **No se copia nada a `views/` en este paso.**
+3. Completar en `it-N.md`: la lista de vistas con su imagen, la tabla "Elemento | Responsabilidad" (CK24 figura 4.6), con cada elemento como `NombreEnInglés (nombre en español)` (regla del plugin: los diagramas van en inglés y esta tabla es la que fija el nombre de cada elemento) y, si hay relaciones nuevas, la tabla "Relación | Descripción".
+4. **Interfaces** identificadas en el paso 5 (CK16 §4.3.3.5): para los casos de uso primarios de la iteración, un diagrama de secuencia cuyos mensajes entre elementos son operaciones (reglas en la skill `c4`, "Diagramas de secuencia") y, debajo, la tabla "Nombre del método | Descripción" agrupada por elemento, con las operaciones que salen de esa secuencia y su descripción en lenguaje natural.
+5. En este paso no se toman decisiones nuevas: se registran las de los pasos 4 y 5.
 
 ### Paso 7: analizar el diseño y revisar el objetivo (CK24 §4.8; CK16 §4.3.2.6)
 
 1. **Tablero.** Mover cada driver de la iteración a "No abordado", "Parcialmente abordado", "Completamente abordado" o "Descartado" según el criterio del paso 1, con una frase que lo justifica. La tabla de la iteración en `it-N.md` lista **todos** los drivers del tablero, salvo los que quedaron completamente abordados en una iteración anterior, que se eliminan de la tabla (CK16 §4.3.2.6 y §4.3.3.6). Los que no avanzaron van en "No abordado" o en su estado anterior con "No se han tomado decisiones relevantes", y si ayuda, la razón en pocas palabras ("falta identificar los elementos del caso de uso asociado"). Un driver nuevo de la iteración (por ejemplo, una preocupación que surgió) entra a la tabla y al tablero. En las tres columnas de estado va solo el ID del driver ("UC-02", no su nombre), como en el libro; la cuarta columna dice qué se decidió. Las filas van en el orden del libro: primero los casos de uso, luego los escenarios de calidad, las restricciones y las preocupaciones (UC, QA, CON, CRN), cada grupo por número. Antes de la tabla, una o dos frases sobre lo que logró la iteración. `kanban.md` queda con el estado actual de todos.
-2. **Recorrido del modelo de datos**, si la iteración cambió el modelo de datos: seguir un caso real del dominio (preferiblemente de `inputs/`) paso a paso, con las entidades que se crean o cambian y los cálculos con cifras; marcar lo que el modelo no permite representar, con una propuesta de ajuste. Se guarda en `analysis/walkthrough-<case>.md`. Un hueco que requiere decisión vuelve al paso 4 de la misma iteración; una regla del dominio que nadie sabe va a `questions.md`.
+2. **Recorrido del modelo de datos**, si la iteración cambió el modelo de datos: seguir un caso real del dominio (preferiblemente de `sources/`) paso a paso, con las entidades que se crean o cambian y los cálculos con cifras; marcar lo que el modelo no permite representar, con una propuesta de ajuste. Se guarda en `it-N/analysis/walkthrough-<case>.md`. Un hueco que requiere decisión vuelve al paso 4 de la misma iteración; una regla del dominio que nadie sabe va a `sources/questions.md`.
 3. **Revisión del objetivo:** una o dos frases sobre si se logró y qué queda para las siguientes iteraciones.
+4. **Revisión independiente** (CK24 §4.2.7: idealmente la revisa alguien distinto al autor): ofrecer, antes de pedir la aprobación, una revisión del diseño de la iteración contra sus drivers por alguien que no participó en ella: una persona del equipo o, si la herramienta lo permite, un agente nuevo que solo lea `it-N.md`, los ADR nuevos, las vistas y los drivers. El arquitecto decide si se hace. Sus hallazgos se muestran junto al resumen de cierre; los que no se resuelven en la iteración pasan al backlog del tablero.
+5. **Backlog arquitectónico** (CK24 §4.8.1): actualizar la sección "Backlog" de `kanban.md` con lo que la iteración dejó pendiente y no es un driver: prototipos por hacer, hallazgos de revisiones, conocer partes de un sistema existente, revisar diseños parciales anteriores, huecos del diseño. Las preocupaciones nuevas no van aquí: van al tablero como drivers (paso 5).
 
 ## Cerrar la iteración
 
-1. Verificar el criterio de cierre (abajo).
+1. Verificar el criterio de cierre (abajo) y correr `python3 <carpeta de start>/scripts/check_add.py cierre` (regla del plugin): revisa la tabla del paso 7 contra `kanban.md`, que cada decisión de los pasos 4 y 5 cite un driver y que existan los ADR citados. Cada `ERROR` se corrige antes de pedir la aprobación; cada `REVISAR` se corrige o se dice en el resumen.
 2. Mostrar el resumen de máximo cinco líneas: objetivo, decisiones con sus ADR, vistas que cambiaron, drivers que avanzaron, y preguntas abiertas que la afectan.
 3. Pedir aprobación explícita. Solo cuenta un "apruebo" o equivalente claro.
 4. Con la aprobación, en este orden:
-   1. Copiar las vistas de `it-N/diagrams/` a `diagrams/` de la raíz (y sus PNG a `diagrams/images/`).
+   1. Copiar las vistas de `it-N/diagrams/` a `architecture/add/3-design-process/views/` (y sus PNG a `views/images/`).
    2. Quitar las marcas `[Propuesta]` de lo aceptado en `it-N.md` y en los ADR nuevos; los ADR nuevos pasan a `Estado: aprobado`.
    3. Encabezado de `it-N.md`: `status: cerrada`, fecha de cierre.
    4. Actualizar `kanban.md` y `status.md` (iteración en curso: ninguna; iteraciones cerradas + 1).
 5. Terminar la respuesta con el bloque "Necesito que decidas" (ver "Decisiones siempre visibles" en `start`), siempre con estos dos puntos:
    1. **Documentos v<versión>**: generarlos ahora o después. Si algo del diseño pide esperar (por ejemplo, un costo sin verificar), se dice aquí con su recomendación; nunca se omite la pregunta.
-   2. **Lo siguiente**: abrir la próxima iteración de la hoja de ruta (número, objetivo y drivers) o, si todos los drivers de prioridad alta están completos, dar por terminado el diseño de la ronda.
+   2. **Lo siguiente**: abrir la próxima iteración de la hoja de ruta (número, objetivo y drivers) o terminar el diseño de la ronda. Se muestra la línea de avance del tablero tal cual ("Drivers completos: X de Y · de prioridad alta: a de b") y se aplica el criterio del libro (CK24 §4.8.2 y §4.2.8): la ronda idealmente termina cuando la mayoría de los drivers, o al menos los de prioridad alta, están completamente abordados, y la decisión se guía por el riesgo que queda. El asistente recomienda una opción con su razón; **el arquitecto decide** cuándo termina la ronda. Los drivers que queden sin completar pasan al paso 1 de la ronda siguiente, si se abre.
 
    No se abre la siguiente iteración ni se generan documentos en la misma respuesta del cierre: se espera la respuesta del arquitecto.
+
+   **Sesión nueva para la próxima iteración.** Cuando el arquitecto decide abrir la siguiente, antes de abrirla se le sugiere en una línea empezar una sesión nueva (o `/clear`) y decir "retomemos la arquitectura": el plugin retoma desde `status.md` y la conversación de la iteración anterior deja de viajar en cada llamada. Si prefiere seguir en la misma sesión, se sigue.
+
+**Terminar la ronda.** Si el arquitecto decide terminarla: escribir en `architecture/add/status.md` la línea `Diseño de la ronda R: terminado (AAAA-MM-DD)` y en el encabezado de `kanban.md` "ronda terminada". Los drivers que no quedaron completos siguen en el tablero con su estado; si se abre una ronda nueva, su paso 1 propone traerlos (CK24 §4.8.2).
 
 Si el arquitecto descarta la iteración, se borra su carpeta y nada más cambia.
 
