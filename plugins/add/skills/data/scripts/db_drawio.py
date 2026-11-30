@@ -125,7 +125,7 @@ def header_el(b, e):
     if e.get("subtitle"):
         lines.append(f'<i style="color:#666666">[{t(e["subtitle"])}]</i>')
     if e.get("description"):
-        lines.append(f'<div style="margin-top:6px">Descripción: {t(e["description"])}</div>')
+        lines.append(f'<div style="margin-top:6px">Description: {t(e["description"])}</div>')
     if e.get("meta"):
         lines.append(f'<div style="margin-top:6px;color:#333333">{t(e["meta"])}</div>')
     value = "<br>".join(lines)
@@ -204,14 +204,24 @@ def note_el(b, e):
 
 
 def edge_el(b, i, d):
-    label = t(d.get("label", ""))
-    start_arrow = CARDINALITY.get(d.get("start", "none"), "none")
-    end_arrow = CARDINALITY.get(d.get("end", "none"), "none")
-    style = (
-        f"edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor={EDGE_COLOR};"
-        f"fontColor=#000000;startArrow={start_arrow};startFill=1;endArrow={end_arrow};endFill=1;"
-        f"jettySize=auto;orthogonalLoop=1;labelBackgroundColor=#FFFFFF;"
-    )
+    if d.get("kind") == "uses":
+        # Entidad -> enumeración que usa uno de sus atributos (regla del plugin): punteada,
+        # sin flechas, sin etiqueta ni cardinalidad, para no confundirla con una relación.
+        label = ""
+        style = (
+            f"edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor={EDGE_COLOR};"
+            f"dashed=1;dashPattern=4 4;startArrow=none;endArrow=none;"
+            f"jettySize=auto;orthogonalLoop=1;"
+        )
+    else:
+        label = t(d.get("label", ""))
+        start_arrow = CARDINALITY.get(d.get("start", "none"), "none")
+        end_arrow = CARDINALITY.get(d.get("end", "none"), "none")
+        style = (
+            f"edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor={EDGE_COLOR};"
+            f"fontColor=#000000;startArrow={start_arrow};startFill=1;endArrow={end_arrow};endFill=1;"
+            f"jettySize=auto;orthogonalLoop=1;labelBackgroundColor=#FFFFFF;"
+        )
     for k, name in (("exit", "exit"), ("entry", "entry")):
         if d.get(k):
             style += f"{name}X={d[k][0]};{name}Y={d[k][1]};{name}Dx=0;{name}Dy=0;"

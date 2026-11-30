@@ -20,6 +20,7 @@ Las reglas de escritura de `start` ("Escribir para que se entienda a la primera"
 
 ## Lo que no va en ninguna respuesta
 
+- **Frases en otro idioma.** Las respuestas al arquitecto, los avisos entre herramientas y los mensajes de progreso van siempre en español, aunque los diagramas vayan en inglés (regla del plugin). En inglés solo van los nombres que aparecen en los diagramas o en el código.
 - **Lo ya aprobado en un paso anterior.** No se vuelve a mostrar el objetivo, los drivers ni las decisiones que el arquitecto ya confirmó (por ejemplo, al retomar en el paso 3 no se repiten los casos de uso del paso 2). Solo se mencionan si cambiaron, y entonces se dice qué cambió: si cambiaron los drivers del paso 2, va la línea "Drivers:" debajo de la tabla.
 - **Frases que anuncian el detalle.** Nada de "Falta confirmar qué se va a refinar:", "Esta es la propuesta:" o "A continuación…": la tabla o las viñetas van directo después de la línea principal.
 - **Lo que se hará en el paso siguiente.** No se anuncia cómo se trabajará el próximo paso ("en el paso 4 empiezo por…"); se dice cuando llegue. El cierre solo nombra el paso siguiente ("sigo con el paso 4").
@@ -39,7 +40,8 @@ Antes de enviar cualquier respuesta, se revisa esta lista y se corrige lo que fa
 7. ¿El cierre es uno de los de "Cierres", y no hay ninguna línea después de él?
 8. ¿El bloque "Necesito que decidas" tiene dos ítems? Entonces cierra con su línea: "Si respondes «sí», tomo las dos recomendaciones." si los dos son decisiones, o "Respóndeme cada ítem; para el N, «apruebo» o lo que quieras cambiar." si uno es una aprobación.
 9. ¿La respuesta abre con "Listo:" y termina pidiendo algo? Entonces es una propuesta: se cambia la etiqueta y el cierre. ¿Dice "apruebas" fuera de los cinco puntos de aprobación? Se cambia por una pregunta de decisión.
-10. ¿Se leyó el archivo de "Lecturas obligatorias" que corresponde a este momento (en esta sesión)? Si no, se lee y se revisa la respuesta contra él antes de enviarla.
+10. ¿Todo el texto para el arquitecto está en español, salvo los nombres de los diagramas y del código? Se traduce lo demás.
+11. ¿Se leyó el archivo de "Lecturas obligatorias" que corresponde a este momento (en esta sesión)? Si no, se lee y se revisa la respuesta contra él antes de enviarla.
 
 ## Al retomar
 

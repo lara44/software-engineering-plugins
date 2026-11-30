@@ -145,7 +145,7 @@ Reglas:
 ### Paso 6: bocetar vistas y registrar las decisiones (CK24 §4.7; CK16 §4.3.2.5)
 
 1. Decir qué vistas cambian por las decisiones de los pasos 4 y 5 y cuáles no (correspondencia en `references/views.md`). Si ninguna cambia, decirlo y no dibujar.
-2. Por cada vista que cambia: copiar la vigente de `architecture/add/3-design-process/views/` (si existe) a `architecture/add/3-design-process/round-R/it-N/diagrams/`, trabajarla ahí con su skill de estilo, verificarla visualmente y mostrarla. El arquitecto pide ajustes hasta quedar conforme. **No se copia nada a `views/` en este paso.**
+2. Por cada vista que cambia: copiar la vigente de `architecture/add/3-design-process/views/` (si existe), con su `<nombre>.spec.json`, a `architecture/add/3-design-process/round-R/it-N/diagrams/`, trabajarla ahí con su skill de estilo, verificarla visualmente y mostrarla. El arquitecto pide ajustes hasta quedar conforme. **No se copia nada a `views/` en este paso.**
 3. Completar en `it-N.md`: la lista de vistas con su imagen, la tabla "Elemento | Responsabilidad" (CK24 figura 4.6), con cada elemento como `NombreEnInglés (nombre en español)` (regla del plugin: los diagramas van en inglés y esta tabla es la que fija el nombre de cada elemento) y, si hay relaciones nuevas, la tabla "Relación | Descripción".
 4. **Interfaces** identificadas en el paso 5 (CK16 §4.3.3.5): para los casos de uso primarios de la iteración, un diagrama de secuencia cuyos mensajes entre elementos son operaciones (reglas en la skill `c4`, "Diagramas de secuencia") y, debajo, la tabla "Nombre del método | Descripción" agrupada por elemento, con las operaciones que salen de esa secuencia y su descripción en lenguaje natural.
 5. En este paso no se toman decisiones nuevas: se registran las de los pasos 4 y 5.
@@ -164,7 +164,7 @@ Reglas:
 2. Mostrar el resumen de máximo cinco líneas: objetivo, decisiones con sus ADR, vistas que cambiaron, drivers que avanzaron, y preguntas abiertas que la afectan.
 3. Pedir aprobación explícita. Solo cuenta un "apruebo" o equivalente claro.
 4. Con la aprobación, en este orden:
-   1. Copiar las vistas de `it-N/diagrams/` a `architecture/add/3-design-process/views/` (y sus PNG a `views/images/`).
+   1. Copiar las vistas de `it-N/diagrams/` a `architecture/add/3-design-process/views/`, con sus `<nombre>.spec.json` (y sus PNG a `views/images/`).
    2. Quitar las marcas `[Propuesta]` de lo aceptado en `it-N.md` y en los ADR nuevos; los ADR nuevos pasan a `Estado: aprobado`.
    3. Encabezado de `it-N.md`: `status: cerrada`, fecha de cierre.
    4. Actualizar `kanban.md` y `status.md` (iteración en curso: ninguna; iteraciones cerradas + 1).

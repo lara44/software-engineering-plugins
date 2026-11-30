@@ -36,6 +36,7 @@ Ya trae los estilos y dos correcciones verificadas con el arquitecto: el nombre 
 - **Enumeración** (`enum`): misma caja con `«Enumeration»`; cuerpo con `+ NOMBRE = "Valor"`.
 - **Nota** (`note`): post-it amarillo con esquina doblada y texto negro a la izquierda, para aclaraciones (convenciones, valores de ejemplo, campos calculados). Va cerca de la entidad a la que aplica, sin flecha.
 - **Relación** (`edges`): línea ortogonal gris con una etiqueta corta del rol ("clasifica", "se fracciona en") y marcadores de cardinalidad en cada extremo.
+- **Uso de una enumeración** (`edges` con `"kind": "uses"`; regla del plugin): línea gris punteada, sin flechas, etiqueta ni cardinalidad, de la entidad a la enumeración que usa uno de sus atributos. No es una relación: solo ubica la enumeración.
 
 ## Reglas
 
@@ -49,8 +50,10 @@ Ya trae los estilos y dos correcciones verificadas con el arquitecto: el nombre 
    - alto = tira del encabezado (`start_size`, 34) + 18–20 px por atributo + margen;
    - ancho = lo que necesita el atributo `Nombre: Tipo` más largo (≈ 8–9 px por carácter), con un mínimo de 160–200 px.
 4. **Context y esquema dimensionados por contenido:** borde del hijo más lejano + 30–40 px (el esquema, además, deja ~40 px arriba para su pestaña y la del primer Context). El ancho de las pestañas lo calcula el script.
-5. **Toda relación lleva etiqueta de rol y cardinalidad** en los dos extremos.
-6. **Flechas que comparten entidad** salen o entran por puntos distintos (`exit`/`entry`), y la etiqueta se mueve con `label_offset` si cae sobre otro texto. Usar `points` solo si el render muestra un cruce.
+5. **Toda relación lleva etiqueta de rol y cardinalidad** en los dos extremos. Las líneas `uses` no son relaciones y no llevan ni una ni otra.
+6. **Cada enumeración va junto a la entidad que la usa** (debajo o al lado, a 40–60 px) y se une con una línea `uses` corta y recta; si la usan varias entidades, va junto a la principal y las demás solo la nombran en su atributo (regla del plugin).
+7. **El .drawio no se edita a mano:** todo cambio va a su `<nombre>.spec.json`, guardado junto al diagrama, y se vuelve a generar, para que la próxima regeneración no lo borre (regla del plugin).
+8. **Flechas que comparten entidad** salen o entran por puntos distintos (`exit`/`entry`), y la etiqueta se mueve con `label_offset` si cae sobre otro texto. Usar `points` solo si el render muestra un cruce.
 
 ## Formato del spec.json
 
@@ -84,7 +87,8 @@ Ya trae los estilos y dos correcciones verificadas con el arquitecto: el nombre 
   ],
   "edges": [
     {"from": "entidad1", "to": "entidad_debil1", "parent": "1", "label": "Project zones",
-     "start": "mandatory_one", "end": "zero_or_many", "exit": [1, 0.3], "entry": [0, 0.5]}
+     "start": "mandatory_one", "end": "zero_or_many", "exit": [1, 0.3], "entry": [0, 0.5]},
+    {"kind": "uses", "from": "entidad1", "to": "enum1", "parent": "1", "exit": [0.5, 1], "entry": [0.5, 0]}
   ]
 }
 ```
@@ -98,12 +102,13 @@ Ya trae los estilos y dos correcciones verificadas con el arquitecto: el nombre 
 
 1. Reunir el contenido: esquemas (si los hay), módulos, entidades fuertes y débiles con sus atributos y claves, enumeraciones con sus valores, relaciones (rol y cardinalidad) y notas.
 2. Armar la jerarquía esquema → Context → entidades y dimensionar todo por contenido, de adentro hacia afuera.
-3. Escribir el `spec.json` y generar con `scripts/db_drawio.py`.
+3. Escribir el `spec.json` junto al diagrama, como `<nombre>.spec.json` (`../start/references/diagrams.md`), y generar con `scripts/db_drawio.py`.
 4. Renderizar a PNG y mirarlo (draw.io Desktop: `drawio -x -f png -o salida.png salida.drawio`; en Mac, si `drawio` no está en el PATH, `/Applications/draw.io.app/Contents/MacOS/draw.io`). Antes de renderizar, correr `python3 <carpeta de start>/scripts/check_drawio.py salida.drawio` (calcula cajas encimadas, texto que no cabe, flechas que cruzan cajas, etiquetas encimadas, aire de más y cajas del mismo tipo con tamaños distintos) y corregir en el `spec.json` los avisos reales; así el render llega casi limpio. Después, revisar el PNG una sola vez: si la herramienta permite subagentes, con el subagente `diagram-checker` del plugin (se le pasa la ruta del PNG y los avisos de `check_drawio.py`; devuelve solo la lista de problemas de dibujo y la imagen no se queda en la conversación); si no, mirándolo directamente. Anotar todos los problemas que se vean (texto desbordado o cortado, etiquetas encimadas, flechas que atraviesan cajas, cruces). Si no hay problemas, se entrega. Si los hay, corregirlos todos en un solo ajuste del `spec.json`, renderizar otra vez y **volver a revisar el PNG nuevo** (obligatorio después de cada corrección, también si se cambió el margen o una sola etiqueta: nunca se entrega un diagrama corregido sin mirar); se repite solo mientras esa nueva revisión muestre un problema, con un máximo de tres ciclos en total. Si después del tercero queda algo, se entrega igual y se dice qué quedó, para que el arquitecto decida si vale otra vuelta. Si no se puede renderizar, decirlo y entregar como "sin verificación visual".
 5. Entregar el `.drawio`, recordando que los símbolos de cardinalidad son una aproximación. Si el diagrama cambia el modelo (una clave, una entidad o una enumeración nueva), decirlo aparte: es una decisión del arquitecto, no de estilo.
 
 ## Verificación antes de entregar
 
+- [ ] Cada enumeración está junto a su entidad, unida por una línea `uses` punteada y corta.
 - [ ] Todo el texto del diagrama está en inglés y los nombres coinciden con la tabla "Elemento | Responsabilidad" de la iteración.
 - [ ] Todo `parent` y toda flecha apuntan a IDs que existen (parsear con `xml.etree.ElementTree`).
 - [ ] Si las decisiones definen esquemas, cada uno es una caja `schema` con sus Context adentro, y las relaciones entre esquemas siguen dibujadas.
