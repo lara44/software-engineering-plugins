@@ -2,7 +2,7 @@
 """Convierte una sola vez las fuentes del proyecto a texto, para no repetir el trabajo
 en cada sesión.
 
-Uso:  python3 extract_sources.py [carpeta del proyecto]   (por defecto, la actual)
+Uso:  python3 extract_sources.py [carpeta del proyecto]   (por defecto, la actual; debe estar dentro de la actual)
 
 - Lee sources/ (sin tocarla) y escribe en .source-text/:
     <ruta de la fuente>.md   texto de cada docx, xlsx y pdf
@@ -202,11 +202,25 @@ def read_index_topics(index_path):
     return topics
 
 
+def within(base, *parts):
+    """Ruta real de base/parts si queda dentro de base; si se sale (.., enlaces), None."""
+    real = os.path.realpath(os.path.join(base, *parts))
+    if real == base or real.startswith(base + os.sep):
+        return real
+    return None
+
+
 def main():
-    project = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
-    src = os.path.join(project, "sources")
-    out = os.path.join(project, OUT)
-    if not os.path.isdir(src):
+    # El proyecto es la carpeta actual o una carpeta dentro de ella: el script nunca
+    # lee, escribe ni borra fuera de ahí, aunque el argumento o el manifiesto lo pidan.
+    cwd = os.path.realpath(os.getcwd())
+    project = within(cwd, sys.argv[1]) if len(sys.argv) > 1 else cwd
+    if project is None:
+        print("La carpeta del proyecto debe estar dentro de la carpeta actual.")
+        return 1
+    src = within(project, "sources")
+    out = within(project, OUT)
+    if src is None or out is None or not os.path.isdir(src):
         print("No hay carpeta sources/ en el proyecto.")
         return 1
     os.makedirs(out, exist_ok=True)
@@ -228,7 +242,10 @@ def main():
 
     new_manifest, counts, pending = {}, {"nuevas": 0, "cambiadas": 0, "sin cambio": 0, "quitadas": 0}, []
     for rel in found:
-        path = os.path.join(src, rel)
+        path = within(src, rel)
+        if path is None:  # un enlace que apunta fuera de sources/
+            print(f"Omitida (apunta fuera de sources/): {rel}")
+            continue
         digest = sha256(path)
         kind = classify(rel)
         prev = old.get(rel)
@@ -245,7 +262,9 @@ def main():
                 text, content = {"docx": docx_text, "xlsx": xlsx_text, "pdf": pdf_text}[kind](path)
                 entry["content"] = content
                 if text:
-                    target = os.path.join(out, rel + ".md")
+                    target = within(out, rel + ".md")
+                    if target is None:
+                        raise ValueError("ruta fuera de .source-text/")
                     os.makedirs(os.path.dirname(target), exist_ok=True)
                     with open(target, "w", encoding="utf-8") as f:
                         f.write(f"<!-- Texto de sources/{rel}. Generado por extract_sources.py; no editar. -->\n\n{text}\n")
@@ -265,8 +284,8 @@ def main():
         if rel not in new_manifest:
             counts["quitadas"] += 1
             if prev.get("text", "") and prev["text"].startswith(OUT + "/"):
-                stale = os.path.join(project, prev["text"])
-                if os.path.exists(stale):
+                stale = within(out, prev["text"][len(OUT) + 1:])
+                if stale and os.path.isfile(stale):
                     os.remove(stale)
 
     with open(manifest_path, "w", encoding="utf-8") as f:
@@ -285,8 +304,8 @@ def main():
     for rel in sorted(new_manifest):
         e = new_manifest[rel]
         where = f"`{e['text']}`" if e.get("text") else "original"
-        target = os.path.join(project, e["text"]) if e.get("text") else os.path.join(src, rel)
-        kb = round(os.path.getsize(target) / 1024) if os.path.exists(target) else 0
+        target = within(project, e["text"]) if e.get("text") else within(src, rel)
+        kb = round(os.path.getsize(target) / 1024) if target and os.path.isfile(target) else 0
         lines.append(f"| `{rel}` | {e['kind']} | {where} | {kb} | {cell(e.get('content', ''))} | {topics.get(rel, PENDING)} |")
     with open(index_path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")

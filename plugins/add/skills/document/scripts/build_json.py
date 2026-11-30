@@ -24,6 +24,8 @@ import os
 import re
 import sys
 
+BR = r"<br\s*/?>"  # salto de línea dentro de una celda
+
 ADD = os.path.join("architecture", "add")
 SRC = os.path.join(ADD, "5-documents", "source")
 REL = "../.."  # de 5-documents/source/ a architecture/add/
@@ -247,7 +249,7 @@ def requirements():
                 fields[k.strip().lower()] = v.strip()
         a = fields.get("atributo", "")
         pr = re.search(r"\((\w),\s*(\w)\)", a)
-        a_name = re.sub(r"\s*·?\s*\(\w,\s*\w\)\s*$", "", a)
+        a_name = re.sub(r"\s*(?:·\s*)?\(\w,\s*\w\)\s*$", "", a)
         atributo, _, refinamiento = a_name.partition("›")
         out["escenarios"].append({
             "id": m.group(1), "nombre": clean(m.group(2)),
@@ -297,7 +299,7 @@ def step1(round_dir):
         h0 = clean(hdr[0]).lower()
         if h0.startswith("categor"):
             for r in rows:
-                parts = [clean(p) for p in re.split(r"<br\s*/?>", r[1]) if clean(p)]
+                parts = [clean(p) for p in re.split(BR, r[1]) if clean(p)]
                 categorias.append([clean(r[0]), parts])
                 if clean(r[0]).lower().startswith("requisitos funcionales"):
                     primarios = [p.split(":")[0] for p in parts if re.match(r"UC-\d+:", p)]
@@ -313,13 +315,12 @@ def step1(round_dir):
     if crit:
         p1["criterio"] = clean(crit.group(1))
     p1["hoja_ruta"] = hoja
-    opened = re.search(r"·\s*Ronda\s*\d+\s*·\s*(.+)$", head, flags=re.M)
     return p1, primarios
 
 
 def split_ids(items):
     """Parte "CON-1 Algo, CON-2 Otra (con, comas)" por las comas que preceden a un ID."""
-    return [clean(x) for x in re.split(r",\s+(?=(?:UC|QA|CON|CRN|AS)-\d+\b)", items) if clean(x)]
+    return [clean(x) for x in re.split(r",\s+(?=(?:UC|QA|CON|CRN|AS)-\d)", items) if clean(x)]
 
 
 def iteration(path):
@@ -355,11 +356,11 @@ def iteration(path):
                 continue
             cell = r[1]
             parts = re.split(r"<br\s*/?>\s*\*?Alternativas descartadas:?\*?\s*:?", cell, maxsplit=1)
-            fund = clean(re.sub(r"<br\s*/?>", " ", parts[0]))
+            fund = clean(re.sub(BR, " ", parts[0]))
             d = {"decision": clean(r[0]), "fundamentacion": fund}
             if len(parts) > 1:
                 alts = []
-                for a in re.split(r"<br\s*/?>", parts[1]):
+                for a in re.split(BR, parts[1]):
                     a = clean(re.sub(r"^\s*[-*]\s*", "", a))
                     if not a:
                         continue
@@ -376,7 +377,7 @@ def iteration(path):
     it["paso4"] = {"intro": paras[0] if paras else "", "decisiones": decisions}
     # paso 5
     b = find(s2, "Paso 5")
-    rows5 = [[clean(re.sub(r"<br\s*/?>", " ", c)) for c in r[:2]] for hdr, rows in tables(b) for r in rows if len(r) >= 2]
+    rows5 = [[clean(re.sub(BR, " ", c)) for c in r[:2]] for hdr, rows in tables(b) for r in rows if len(r) >= 2]
     paras = paragraphs(b)
     nuevas = [p for p in paras if p.lower().startswith("preocupaciones nuevas")]
     rest = [p for p in paras[1:] if p not in nuevas]
@@ -462,7 +463,7 @@ def adrs():
         h1 = re.search(r"^# (ADR-\d+)\s*[—-]\s*(.+)$", text, flags=re.M)
         fecha = re.search(r"^Fecha:\s*(\S+)", text, flags=re.M)
         decidio = re.search(r"^Decidió:\s*(.+)$", text, flags=re.M)
-        ev = re.search(r"^Evidencia:[ \t]*(.*?)(?=^## )", text, flags=re.M | re.S)
+        ev = re.search(r"^Evidencia:[ \t]*(.*?)\n(?=## )", text, flags=re.M | re.S)
         evid = ""
         if ev:
             inline, items = ev.group(1).split("\n", 1)[0].strip(), bullets(ev.group(1))
