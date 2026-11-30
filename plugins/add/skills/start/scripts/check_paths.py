@@ -21,6 +21,19 @@ ADD = os.path.join("architecture", "add")
 LINK = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 
 
+def within(base, *parts):
+    """Ruta real de base/parts si queda dentro de base; si se sale (.., enlaces), None."""
+    real = os.path.realpath(os.path.join(base, *parts))
+    if real == base or real.startswith(base + os.sep):
+        return real
+    return None
+
+
+def read_text(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
 def is_local(target):
     return not re.match(r"^[a-z]+:", target) and not target.startswith("#")
 
@@ -31,8 +44,10 @@ def check_markdown(root, problems):
         for name in files:
             if not name.endswith(".md"):
                 continue
-            path = os.path.join(base, name)
-            text = open(path, encoding="utf-8").read()
+            path = within(root, os.path.relpath(os.path.join(base, name), root))
+            if path is None:
+                continue
+            text = read_text(path)
             # Ignora bloques de código: allí van plantillas y ejemplos.
             text = re.sub(r"```.*?```", "", text, flags=re.S)
             for target in LINK.findall(text):
@@ -40,7 +55,10 @@ def check_markdown(root, problems):
                     continue
                 count += 1
                 target = target.split("#")[0]
-                if not os.path.exists(os.path.normpath(os.path.join(base, target))):
+                real = within(root, os.path.relpath(os.path.join(base, target), root))
+                if real is None:
+                    problems.append(f"{os.path.relpath(path, root)}: apunta fuera del proyecto {target}")
+                elif not os.path.exists(real):
                     problems.append(f"{os.path.relpath(path, root)}: no existe {target}")
     return count
 
@@ -64,9 +82,11 @@ def check_json(root, problems):
     for name in os.listdir(source):
         if not name.endswith(".json"):
             continue
-        path = os.path.join(source, name)
+        path = within(source, name)
+        if path is None:
+            continue
         try:
-            data = json.load(open(path, encoding="utf-8"))
+            data = json.loads(read_text(path))
         except ValueError as error:
             problems.append(f"{os.path.relpath(path, root)}: JSON inválido ({error})")
             continue
@@ -75,7 +95,10 @@ def check_json(root, problems):
             if "cover" in os.path.basename(target):
                 continue
             count += 1
-            if not os.path.exists(os.path.normpath(os.path.join(source, target))):
+            real = within(root, os.path.relpath(os.path.join(source, target), root))
+            if real is None:
+                problems.append(f"{os.path.relpath(path, root)}: apunta fuera del proyecto {target}")
+            elif not os.path.exists(real):
                 problems.append(f"{os.path.relpath(path, root)}: no existe {target}")
     return count
 
@@ -90,7 +113,11 @@ def main():
     if len(sys.argv) != 2:
         print(__doc__.strip())
         return 2
-    root = sys.argv[1]
+    # El proyecto debe estar dentro de la carpeta actual: el script no lee fuera de ahí.
+    root = within(os.path.realpath(os.getcwd()), sys.argv[1])
+    if root is None:
+        print("La carpeta del proyecto debe estar dentro de la carpeta actual.")
+        return 1
     if not os.path.isdir(os.path.join(root, ADD)):
         print("No existe la carpeta architecture/add/: el proyecto no tiene la estructura 2.2.")
         return 1
