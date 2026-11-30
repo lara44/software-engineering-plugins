@@ -13,6 +13,7 @@ Salida: una línea por aviso, "ERROR …" (hay que corregirlo) o "REVISAR …" (
 se corrige o se explica al arquitecto). Sin avisos imprime "OK". Código de salida 1 si hay ERROR.
 """
 import argparse
+import os
 import re
 import sys
 from pathlib import Path
@@ -40,9 +41,25 @@ def revisar(msg):
     avisos.append("REVISAR " + msg)
 
 
+BASE = os.path.realpath(os.getcwd())  # el script solo lee dentro de la carpeta actual
+
+
+def inside(path):
+    """Ruta real si queda dentro de la carpeta actual; si se sale (.., enlaces), None."""
+    real = os.path.realpath(str(path))
+    if real == BASE or real.startswith(BASE + os.sep):
+        return real
+    return None
+
+
 def read(path):
+    real = inside(path)
+    if real is None:
+        error("%s está fuera de la carpeta del proyecto; no se lee" % path)
+        return ""
     try:
-        return path.read_text(encoding="utf-8")
+        with open(real, encoding="utf-8") as f:
+            return f.read()
     except FileNotFoundError:
         return ""
 
@@ -116,6 +133,9 @@ def main():
     ap.add_argument("--root", default="architecture/add")
     args = ap.parse_args()
     root = Path(args.root)
+    if inside(root) is None:
+        print("ERROR --root debe estar dentro de la carpeta actual (correr desde la raíz del proyecto)")
+        return 1
     if not root.is_dir():
         print("ERROR no existe %s (correr desde la raíz del proyecto)" % root)
         return 1
