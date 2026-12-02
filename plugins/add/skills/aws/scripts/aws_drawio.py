@@ -6,8 +6,12 @@ Uso: python3 aws_drawio.py spec.json salida.drawio
 """
 import html
 import json
+import os
 import sys
 from xml.sax.saxutils import quoteattr
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "start", "scripts"))
+
+import status_marks  # regla del plugin: marcas de sistema existente
 
 EDGE_COLOR = "#666666"
 
@@ -277,5 +281,5 @@ if __name__ == "__main__":
     with open(sys.argv[1], encoding="utf-8") as f:
         spec = json.load(f)
     with open(sys.argv[2], "w", encoding="utf-8") as f:
-        f.write(build(spec))
+        f.write(status_marks.apply(build(spec), spec))
     print("OK ->", sys.argv[2])

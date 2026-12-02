@@ -97,6 +97,12 @@ function body(k) {
   c.push(hb(H2, '5. ADRs'));
   c.push(p('Se documentan aquí únicamente las decisiones que implicaron un trade-off real entre alternativas viables. Las decisiones impuestas por el contexto o por restricciones están en la sección 3.'));
   adrs.forEach((a, i) => c.push(adrTable(a), blank(i === adrs.length - 1 ? 200 : 260)));
+  // ADR heredados de un sistema existente (regla del plugin): decisiones que el sistema ya tenía.
+  if (arr(spec.adrs_heredados).length) {
+    c.push(hb(H3, 'Decisiones heredadas del sistema existente'));
+    c.push(p('Decisiones que el sistema ya tenía antes de este proceso. No se compararon alternativas: se registran con la evidencia de dónde se ven y los drivers que atienden hoy.'));
+    c.push(cleanTable([['ADR', 'Decisión', 'Evidencia', 'Contexto'], ...spec.adrs_heredados], [1300, 2900, 2500, CONTENT_W - 6700]), blank());
+  }
 
   let sec = 6;
   if (arr(spec.trazabilidad).length) {

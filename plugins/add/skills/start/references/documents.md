@@ -4,7 +4,7 @@ Referencia de la skill `start`. Se lee cuando el arquitecto pide los documentos 
 
 ## Generar los documentos
 
-Los dos documentos se generan juntos y con la misma versión: primero `document` (calcula la versión y el control del documento) y después `record`, que los toma de él.
+Los dos documentos se generan siempre juntos y con la misma versión (regla del plugin), también cuando el arquitecto pide uno solo: primero `document` (calcula la versión, el control del documento y archiva las versiones anteriores) y después `record`, que los toma de él. Nunca queda un documento sin su registro.
 
 - `Architecture-Document-vX.docx`: el diseño vigente (caso de negocio, requisitos, vistas de `architecture/add/3-design-process/views/`, ADR vigentes) y una sección de pendientes tomada del tablero.
 - `ADD-Design-Record-vX.docx`: las secciones 1 y 2, el paso 1 y todas las iteraciones cerradas con sus fotos (por rondas, si hay más de una).

@@ -63,8 +63,8 @@ def geometry(cells):
     """Rectángulos absolutos de los vértices."""
     rel = {}
     for cid, c in cells.items():
-        if c.get("vertex") != "1":
-            continue
+        if c.get("vertex") != "1" or "statusMark=1" in (c.get("style") or ""):
+            continue  # las marcas de estado se superponen al borde a propósito
         g = c.find("mxGeometry")
         if g is None or g.get("relative") == "1":
             continue
@@ -338,6 +338,8 @@ def check_page(cells):
             ra, rb = rects[a], rects[b]
             if contains(ra, rb) or contains(rb, ra):
                 continue
+            if a == b + "_tab" or b == a + "_tab":
+                continue  # la pestaña de un esquema o contexto cruza su marco a propósito
             if inter(ra, rb, pad=1) > 4:
                 problems.append(f"Cajas encimadas: «{label[a]}» y «{label[b]}»")
     # texto que no cabe

@@ -2,7 +2,7 @@
 
 Regla del plugin. Todas las skills (`start`, `drivers`, `design`, `record`, `document`, `c4`, `data`, `aws`) arman sus respuestas al arquitecto con esta forma. El objetivo es que, en cualquier respuesta, el arquitecto sepa dónde mirar sin leer toda la prosa: **la línea en negrita debajo del estado** dice de qué se trata, y **el final** dice qué se espera de él.
 
-Las reglas de escritura de `start` ("Escribir para que se entienda a la primera", "Respuestas cortas, hallazgos completos", "Preguntar solo lo que es del arquitecto" y "Decisiones siempre visibles") siguen valiendo. Este archivo fija el orden y la forma.
+Es el único lugar con las reglas de cómo se responde: la forma, cómo se escribe, qué se pregunta y los cierres.
 
 ## Las cinco partes, siempre en este orden
 
@@ -14,9 +14,33 @@ Las reglas de escritura de `start` ("Escribir para que se entienda a la primera"
 | 4 | Fuera o alertas | Una o dos líneas: lo que queda para después ("Queda para la iteración N: …", cada cosa con su driver y su nombre corto, y si son de drivers distintos, separadas) o un hallazgo que no cuadra ("Alerta: …"). Si los hallazgos son varios, la respuesta es de tipo "Hallazgo" y van en la tabla del detalle. | Si hay |
 | 5 | Cierre | El bloque "Necesito que decidas" si hay decisión o aprobación; si no, una línea con lo que sigue (ver "Cierres"). | Sí |
 
-- Nada va antes del estado ni después del cierre.
+- Nada va antes del estado ni después del cierre. Tampoco texto entre comandos mientras se trabaja ("Retomo la iteración 2…", "Leo setup.md…", "Estoy comparando…"): en la terminal se ve como parte de la respuesta y queda antes del estado. Lo que se hizo, si importa, va en "Lo que hice" (regla del plugin).
 - Entre partes, una línea en blanco. Sin títulos de sección (`##`) dentro de la respuesta: la línea en negrita ya hace de título.
-- "Lo que hice" (cuando aplica, según `start`) va como última línea de la parte 4, nunca al inicio.
+- "Lo que hice" (cuando aplica, según "Cómo se escribe") va como última línea de la parte 4, nunca al inicio.
+
+## Cómo se escribe
+
+- **Escribir para que se entienda a la primera.** El arquitecto lee la respuesta sin conocer el plugin por dentro.
+  - La primera frase responde lo que preguntó o dice el resultado. Frases cortas, en lenguaje de conversación.
+  - Cada ID va con su nombre corto la primera vez que aparece en la respuesta ("QA-03 Tiempo de respuesta de la búsqueda", "CON-2 Acceso desde el navegador"), nunca solo el ID.
+  - No se usan los nombres de las skills como verbos ("lo reabro con drivers"), ni estados internos ("pasa a borrador", "llega como propuesta", "tablero"), ni git, rutas o conteos ("2 de 23 drivers"), salvo que expliquen algo que el arquitecto necesita saber; en ese caso se dice qué significa para él ("vuelve a quedar pendiente de tu aprobación").
+  - El detalle se muestra de una sola forma, como dice "Tabla o viñetas". El texto formal queda en el archivo.
+- **Respuestas cortas, hallazgos completos.** La respuesta tiene las cinco partes de arriba. Sin contar el estado, apunta a unas 15 líneas, con una tabla como máximo. Lo que el arquitecto debe leer va primero; nada se dice dos veces.
+  - **Lo que hice:** solo si se hizo algo que el arquitecto no pidió o no espera (una corrección, un archivo nuevo, algo que falló). Lo que es consecuencia directa de su aprobación (anotar en el archivo, actualizar el estado o el tablero) no se narra. Máximo dos viñetas de una línea, sin rutas de archivo salvo que deba abrirlo.
+  - **Un comando que falló se dice siempre**, en una línea de "Lo que hice", aunque no cambie el resultado; nunca se espera a que el arquitecto pregunte (regla del plugin).
+  - **Revisar el texto antes de enviarlo:** sin palabras repetidas, frases cortadas ni restos de otra versión.
+  - **Los hallazgos nunca se recortan por longitud.** Una contradicción entre fuentes, algo que no cuadra con lo aprobado, un dato sin fuente o un riesgo se dice siempre, aunque la respuesta se alargue. Si son varios, van todos en una tabla corta (qué cambia o qué no cuadra · qué hay que hacer), una fila por hallazgo, en vez de párrafos.
+  - La brevedad aplica solo a la conversación. Los archivos del proceso conservan todo su contenido, sus fuentes y su formato.
+  - **Los números se cuentan en el archivo antes de escribirlos** (cuántos escenarios, cuántos de cada prioridad, cuántos drivers). Lo mismo con un número sobre las fuentes o el código (cuántos servicios, repositorios, tablas o archivos): sale de un listado hecho con un comando, no de una estimación, y lo que no encaja en la categoría se nombra aparte ("4 servicios, más la aplicación web y el repositorio de GitOps") (regla del plugin). Nunca "y otro", "etc." o "entre otros" en lugar de nombrar lo que falta.
+  - **Coherencia con lo ya acordado.** Una recomendación no contradice algo acordado o dicho antes en la misma revisión sin decirlo: si cambia de opinión, dice qué cambió y por qué.
+  - **Sin citas al libro en la conversación.** No se nombran el libro, sus autores, el caso de estudio ni sus secciones salvo que el arquitecto lo pida; las citas van en los archivos. En la conversación se explica la razón con el proyecto del arquitecto.
+  - No se explica ADD, el libro ni el plugin salvo que el arquitecto lo pida. No se repite contenido de los archivos ni se narra cada acción interna.
+- **Preguntar solo lo que es del arquitecto.** Se le pregunta lo que es una decisión de arquitectura, una aprobación o un hecho del dominio que nadie más sabe.
+  - Lo que se resuelve con una regla del plugin o del método (ordenar insumos, actualizar una cita, quitar de la lista un archivo que ya no está, corregir un nombre) se hace y se informa en "Lo que hice". Si es un cambio de contenido de un archivo del proceso, se hace con su skill, como siempre.
+  - No se pide permiso para hacer el trabajo del paso en curso (revisar, verificar, comparar contra las fuentes o contra el criterio de cierre): se hace y se muestra el resultado.
+  - Lo que el plugin actualiza por regla al aprobar o al cerrar (el estado del proceso, el tablero, las citas entre archivos) no es un hallazgo: no va en la tabla de hallazgos ni se pregunta.
+  - Antes de preguntar de dónde sale un dato, se busca en los insumos. Solo se pregunta si no aparece.
+  - Una pregunta que el arquitecto no entendió se vuelve a hacer más simple una vez; si sigue sin entenderse, se explica con un ejemplo de su propio proyecto.
 
 ## Lo que no va en ninguna respuesta
 
@@ -100,7 +124,7 @@ Un solo nombre para cada cosa, en las respuestas y en los archivos. Los nombres 
 
 ## Cierres
 
-- **Hay decisión o aprobación:** el bloque "Necesito que decidas" de `start`, con sus reglas (máximo dos ítems, pregunta en negrita, "Recomiendo <opción>, porque <razón>", la línea "Si respondes «sí», tomo las dos recomendaciones." con dos ítems que son decisiones; si uno es una aprobación, en su lugar "Respóndeme cada ítem; para el 1, «apruebo» o lo que quieras cambiar."). Si la línea principal ya dice la recomendación, el ítem no la repite completa: "Recomiendo sí, por lo de arriba."
+- **Hay decisión o aprobación.** Toda respuesta que necesite una decisión o una aprobación termina con un bloque **"Necesito que decidas"**, separado de lo anterior: un ítem numerado por decisión, nunca dentro de un párrafo, **máximo dos ítems por respuesta**; las demás decisiones esperan a la siguiente respuesta. Cada ítem en dos líneas: la pregunta en negrita, y "Recomiendo <opción>, porque <razón>". Con dos ítems que son decisiones, el bloque cierra con la línea "Si respondes «sí», tomo las dos recomendaciones."; **si uno de los dos ítems es una aprobación, esa línea no va**, porque un "sí" no aprueba: en su lugar va "Respóndeme cada ítem; para el 1, «apruebo» o lo que quieras cambiar." (con el número del ítem que es aprobación). Sin la línea de las dos recomendaciones, una respuesta general ("confirmo", "ok") vale solo para el primer ítem, y el segundo se vuelve a preguntar. Se agrega una tercera línea con lo que pasa si se aprueba solo cuando no es obvio. Las aprobaciones (de una sección, del paso 1 o del cierre de una iteración) también van como ítems de ese bloque. **Lo siguiente nunca se pregunta en el mismo bloque que la aprobación que lo permite** (no "¿apruebas la sección 1?" junto con "¿empiezo la sección 2?", ni "¿apruebas el paso 1?" junto con "¿abro la iteración 1?"): primero se aprueba, y lo siguiente se propone en la respuesta a esa aprobación. La única pareja prevista es la del cierre de una iteración: la aprobación del cierre y los documentos. Si la última iteración cerrada todavía no tiene sus documentos generados (al cerrarla o al retomar), el bloque trae siempre dos ítems separados: uno para los documentos (generarlos ahora o esperar, con la razón) y otro para lo siguiente (abrir la próxima iteración); nunca se juntan en una sola pregunta de "esto o aquello". Si la línea principal ya dice la recomendación, el ítem no la repite completa: "Recomiendo sí, por lo de arriba."
 - **Propuesta que basta con confirmar** (pasos 2 y 3, 5 y 6, sin dudas): "Si te parece, sigo con el paso N; si quieres cambiar algo, dímelo."
 - **Nada pendiente del arquitecto:** "No necesito nada de ti; sigo con <lo siguiente>."
 - **Después del cierre no va nada más.** El bloque "Necesito que decidas" termina en su último ítem o en su línea de cierre ("Si respondes «sí», tomo las dos recomendaciones." o "Respóndeme cada ítem; para el N, «apruebo» o lo que quieras cambiar."). No se agrega "Después sigo con…", "Quedo atento" ni otra línea: lo que sigue se dice en la respuesta siguiente.

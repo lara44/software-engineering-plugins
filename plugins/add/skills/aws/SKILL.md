@@ -205,6 +205,7 @@ Campos:
 - En `box`: `stroke` (`#FF8000` por defecto).
 - En flechas: `from`, `to`, `parent`, `label`, `exit`/`entry` (`[x, y]` de 0 a 1), `points` (absolutos) y `label_offset`.
 - Los saltos de línea se escriben como `<br>` crudo.
+- `status` (regla del plugin, solo en un sistema existente): `existing`, `new`, `changed` o `removed`; qué marca pone el generador está en `../start/references/diagrams.md`, "Sistema existente".
 
 ## Flujo de trabajo
 
@@ -214,7 +215,7 @@ Campos:
 4. Calcular tamaños de adentro hacia afuera: contenido → tamaño estándar de subred → AZ → VPC → Region → Cloud → página.
 5. Escribir el `spec.json` junto al diagrama, como `<nombre>.spec.json` (`../start/references/diagrams.md`),, calcular las coordenadas absolutas con el script de "Flechas" y fijar `exit`/`entry` (y `label_offset` donde haga falta).
 6. Generar con `scripts/aws_drawio.py`.
-7. Renderizar a PNG y mirarlo (draw.io Desktop: `drawio -x -f png -o salida.png salida.drawio`; en Mac, si `drawio` no está en el PATH, `/Applications/draw.io.app/Contents/MacOS/draw.io`). Antes de renderizar, correr `python3 <carpeta de start>/scripts/check_drawio.py salida.drawio` (calcula cajas encimadas, texto que no cabe, flechas que cruzan cajas, etiquetas encimadas, aire de más y cajas del mismo tipo con tamaños distintos) y corregir en el `spec.json` los avisos reales; así el render llega casi limpio. Después, revisar el PNG una sola vez: si la herramienta permite subagentes, con el subagente `diagram-checker` del plugin (se le pasa la ruta del PNG y los avisos de `check_drawio.py`; devuelve solo la lista de problemas de dibujo y la imagen no se queda en la conversación); si no, mirándolo directamente. Anotar todos los problemas que se vean (texto desbordado o cortado, etiquetas encimadas, flechas que atraviesan cajas, cruces). Si no hay problemas, se entrega. Si los hay, corregirlos todos en un solo ajuste del `spec.json`, renderizar otra vez y **volver a revisar el PNG nuevo** (obligatorio después de cada corrección, también si se cambió el margen o una sola etiqueta: nunca se entrega un diagrama corregido sin mirar); se repite solo mientras esa nueva revisión muestre un problema, con un máximo de tres ciclos en total. Si después del tercero queda algo, se entrega igual y se dice qué quedó, para que el arquitecto decida si vale otra vuelta. Si no se puede renderizar, decirlo y entregar como "sin verificación visual".
+7. Renderizar y revisar como dice `../start/references/diagrams.md`, "Renderizar y revisar" (exportar a PNG, `check_drawio.py`, revisión del PNG y hasta tres ciclos de corrección).
 8. Entregar diciendo qué iconos son estimados.
 
 ## Verificación antes de entregar
