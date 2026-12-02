@@ -5,7 +5,7 @@ en cada sesión.
 Uso:  python3 extract_sources.py [carpeta del proyecto]   (por defecto, la actual; debe estar dentro de la actual)
 
 - Lee sources/ (sin tocarla) y escribe en .source-text/:
-    <ruta de la fuente>.md   texto de cada docx, xlsx y pdf
+    <ruta de la fuente>.md   texto de cada docx, xlsx, pdf y drawio (cajas y flechas por página)
     manifest.json            huella de cada fuente, para saber si cambió
     index.md                 una fila por fuente: tipo, dónde leerla, contenido, temas
 - Solo reconvierte las fuentes nuevas o cambiadas; quita las de fuentes borradas.
@@ -15,7 +15,9 @@ Uso:  python3 extract_sources.py [carpeta del proyecto]   (por defecto, la actua
   para las fuentes que no cambiaron y marca "[pendiente]" en las nuevas o cambiadas.
 - Solo usa la biblioteca estándar de Python (y pdftotext para los pdf, si está).
 """
+import base64
 import hashlib
+import html
 import json
 import os
 import re
@@ -23,6 +25,8 @@ import shutil
 import subprocess
 import sys
 import zipfile
+import zlib
+from urllib.parse import unquote
 import xml.etree.ElementTree as ET
 
 OUT = ".source-text"
@@ -173,6 +177,182 @@ def md_headings(path):
     return "; ".join(hs[:8]) + (" …" if len(hs) > 8 else "")
 
 
+# ---------- drawio ----------
+def plain(value):
+    """Texto visible de una celda (quita HTML y une líneas)."""
+    value = re.sub(r"<br\s*/?>", " / ", value or "", flags=re.I)
+    value = html.unescape(re.sub(r"<[^>]+>", " ", value))
+    return " ".join(value.split())
+
+
+def diagram_model(diagram):
+    """mxGraphModel de una página, esté en claro o comprimida (base64 + deflate)."""
+    model = diagram.find("mxGraphModel")
+    if model is not None:
+        return model
+    data = (diagram.text or "").strip()
+    if not data:
+        return None
+    raw = zlib.decompress(base64.b64decode(data), -15).decode("utf-8")
+    return ET.fromstring(unquote(raw))
+
+
+def kind_of(style, value):
+    m = re.search(r"\[([A-Za-z][\w ]*)\]", value)  # C4: [Container], [Component], [Person]...
+    if m:
+        return m.group(1)
+    m = re.search(r"«(\w+)»", plain(value))  # estereotipos: «Entity», «Enumeration», «Context»…
+    if m:
+        return m.group(1)
+    for pat, name in ((r"shape=mxgraph\.aws4\.(?:resourceIcon;.*?resIcon=mxgraph\.aws4\.)?(\w+)", "aws:{}"),
+                      (r"shape=mxgraph\.c4\.(\w+)", "c4:{}"),
+                      (r"shape=(cylinder\w*)", "base de datos"),
+                      (r"shape=(umlActor|actor)", "actor"),
+                      (r"resIcon=mxgraph\.cisco_safe\.design\.(users)", "actor"),
+                      (r"shape=(note)", "nota")):
+        mm = re.search(pat, style)
+        if mm:
+            return name.format(mm.group(1))
+    if "swimlane" in style or "container=1" in style or "dashed=1" in style:
+        return "grupo"
+    if style.startswith("text"):
+        return "texto"
+    return "caja"
+
+
+def drawio_text(path):
+    tree = ET.parse(path)
+    parts, pages = [], []
+    for d in tree.getroot().iter("diagram"):
+        name = d.get("name") or "Página"
+        pages.append(name)
+        model = diagram_model(d)
+        if model is None:
+            continue
+        # Una celda envuelta en <object> o <UserObject> guarda su id y su texto en el envoltorio.
+        cells, wrap_label = {}, {}
+        for w in model.iter():
+            if w.tag in ("object", "UserObject"):
+                inner = w.find("mxCell")
+                if inner is not None and w.get("id"):
+                    inner.set("id", w.get("id"))
+                    wrap_label[w.get("id")] = w.get("label") or w.get("value") or ""
+        for c in model.iter("mxCell"):
+            if c.get("id"):
+                cells[c.get("id")] = c
+        label = {i: plain(c.get("value") or wrap_label.get(i, "")) for i, c in cells.items()}
+        # Raíz y capa de la página: draw.io suele usar "0" y "1", pero pueden tener otro id.
+        roots = {i for i, c in cells.items() if not c.get("parent")}
+        top = roots | {i for i, c in cells.items() if c.get("parent") in roots}
+        # etiquetas de flecha que draw.io guarda como celdas hijas de la flecha
+        for c in cells.values():
+            par = cells.get(c.get("parent"))
+            if c.get("vertex") == "1" and par is not None and par.get("edge") == "1" and label.get(c.get("id")):
+                pid = par.get("id")
+                label[pid] = (label.get(pid, "") + " " + label[c.get("id")]).strip()
+
+        def geom(i):
+            g = cells[i].find("mxGeometry") if i in cells else None
+            if g is None:
+                return None
+            return tuple(float(g.get(k, 0) or 0) for k in ("x", "y", "width", "height"))
+
+        children = {}
+        for c in cells.values():
+            children.setdefault(c.get("parent"), []).append(c)
+
+        def cell_name(i):
+            """Texto de una caja; si no tiene, el de su primera hija con texto (p. ej. la tira
+            del encabezado de una entidad)."""
+            if label.get(i):
+                return label[i]
+            pg = geom(i)
+            for ch in children.get(i, []):
+                g = geom(ch.get("id"))
+                if (ch.get("vertex") == "1" and label.get(ch.get("id")) and pg and g
+                        and g[1] == 0 and abs(g[2] - pg[2]) < 1):
+                    return label[ch.get("id")]
+            # o la pestaña con nombre pegada a su esquina superior izquierda (esquemas y contextos)
+            # (la pestaña toca el borde superior; una caja de menos de 40 px, como el cuadro
+            # de color de una leyenda, no toma el texto vecino)
+            if pg and i in cells and pg[2] >= 40:
+                for sib in children.get(cells[i].get("parent"), []):
+                    g = geom(sib.get("id"))
+                    if (sib is not cells[i] and sib.get("vertex") == "1" and label.get(sib.get("id")) and g
+                            and abs(g[0] - pg[0]) <= 20 and g[3] <= 40 and g[1] <= pg[1] <= g[1] + g[3]):
+                        return label[sib.get("id")]
+            return ""
+
+        def absolute(i, depth=0):
+            g = geom(i)
+            if g is None:
+                return None
+            par = cells[i].get("parent")
+            if par in cells and par not in top and depth < 50 and cells[par].get("vertex") == "1":
+                pa = absolute(par, depth + 1)
+                if pa:
+                    return (g[0] + pa[0], g[1] + pa[1], g[2], g[3])
+            return g
+
+        # Grupos con nombre (para los diagramas hechos a mano, donde la caja está encima
+        # del grupo sin ser su hija): el más pequeño que la contiene.
+        groups = []
+        for gi, gc in cells.items():
+            gs = gc.get("style") or ""
+            if gc.get("vertex") == "1" and cell_name(gi) and kind_of(gs, cell_name(gi)) == "grupo":
+                r = absolute(gi)
+                if r and r[2] > 0 and r[3] > 0:
+                    groups.append((r[2] * r[3], gi, r))
+        groups.sort()
+
+        def owner(c):
+            """Nombre del grupo que la contiene (subiendo por las cajas sin texto)."""
+            pid, seen_ids = c.get("parent"), set()
+            while pid in cells and pid not in top and pid not in seen_ids:
+                seen_ids.add(pid)
+                if cell_name(pid):
+                    return cell_name(pid)
+                pid = cells[pid].get("parent")
+            r = absolute(c.get("id")) if c.get("id") in cells else None
+            if r:
+                for _, gi, g in groups:
+                    if gi != c.get("id") and g[0] <= r[0] and g[1] <= r[1] \
+                            and r[0] + r[2] <= g[0] + g[2] and r[1] + r[3] <= g[1] + g[3]:
+                        return cell_name(gi)
+            return ""
+
+        def end(i):
+            seen_ids = set()
+            while i in cells and not cell_name(i) and cells[i].get("parent") not in top and i not in seen_ids:
+                seen_ids.add(i)
+                i = cells[i].get("parent")  # una caja sin texto dentro de otra: se usa la de afuera
+            return cell_name(i) or "(sin nombre)"
+
+        elems, rels = [], []
+        for i, c in cells.items():
+            style = c.get("style") or ""
+            if c.get("vertex") == "1" and not label.get(i) and cell_name(i) and c.get("parent") not in roots and c.get("parent"):
+                # caja sin texto propio que toma el de su encabezado (entidad del modelo de datos)
+                elems.append([cell_name(i), kind_of(style, cell_name(i)), owner(c)])
+            elif c.get("vertex") == "1" and label.get(i):
+                par = cells.get(c.get("parent"))
+                if par is not None and par.get("edge") == "1":
+                    continue
+                if par is not None and not label.get(par.get("id")) and cell_name(par.get("id")) == label[i]:
+                    continue  # es el encabezado de su caja: ya la nombra
+                elems.append([label[i], kind_of(style, c.get("value") or ""), owner(c)])
+            elif c.get("edge") == "1" and (c.get("source") or c.get("target")):
+                rels.append([end(c.get("source")), end(c.get("target")), label.get(i, "")])
+        seen = set()  # una pestaña y la caja que nombra salen una sola vez
+        elems = [e for e in elems if not (tuple(e) in seen or seen.add(tuple(e)))]
+        parts.append(f"## Página: {name}")
+        if elems:
+            parts.append("### Elementos\n\n" + md_table([["Elemento", "Tipo", "Dentro de"]] + elems))
+        if rels:
+            parts.append("### Relaciones\n\n" + md_table([["Origen", "Destino", "Etiqueta"]] + rels))
+    return "\n\n".join(parts), "diagrama: " + "; ".join(pages[:8])
+
+
 def classify(rel):
     ext = os.path.splitext(rel)[1].lower()
     if ext == ".docx":
@@ -185,6 +365,8 @@ def classify(rel):
         return "texto"
     if ext in IMAGE_EXT:
         return "imagen"
+    if ext == ".drawio":
+        return "drawio"
     if ext in DIAGRAM_EXT:
         return "diagrama"
     return "otro"
@@ -258,8 +440,9 @@ def main():
         counts["cambiadas" if prev else "nuevas"] += 1
         entry = {"sha256": digest, "kind": kind, "text": None, "content": ""}
         try:
-            if kind in ("docx", "xlsx", "pdf"):
-                text, content = {"docx": docx_text, "xlsx": xlsx_text, "pdf": pdf_text}[kind](path)
+            if kind in ("docx", "xlsx", "pdf", "drawio"):
+                text, content = {"docx": docx_text, "xlsx": xlsx_text, "pdf": pdf_text,
+                                 "drawio": drawio_text}[kind](path)
                 entry["content"] = content
                 if text:
                     target = within(out, rel + ".md")

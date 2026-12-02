@@ -96,6 +96,10 @@ Las preocupaciones que surjan durante el diseño se registran en la iteración d
 |----|----------|---------------------|--------|
 | AS-1 | <Lo que se cree cierto>. | <Qué pasa con el diseño si no lo es>. | Validado / Por validar con <interesado> (PA-xx) |
 
+## Lo que ya cumple el sistema
+Solo en un sistema existente (regla del plugin). Lo que hoy funciona y **ningún cambio de esta ronda toca**; es contexto, no driver: no lleva ID ni entra al tablero. Lo existente que sigue obligando (restricciones) o que un cambio puede romper (atributos de calidad) no va aquí: va en las secciones de arriba, con su origen.
+- <Función o cualidad que ya cumple, con su origen (documento y su ID, medición o código)>
+
 ## Notas para el diseño
 Las preguntas para los interesados están en `sources/questions.md`. Aquí solo quedan las que resuelve el propio proceso:
 - (para el modelo de dominio) <Regla de negocio o de cálculo que no es driver>

@@ -67,6 +67,8 @@ def clean(s):
     s = re.sub(r"\x00(\d+)\x00", lambda m: codes[int(m.group(1))], s)
     s = s.replace("\\|", "|")
     s = re.sub(r"\[Propuesta\]\s*", "", s)
+    # Enlace de Markdown: en Word va el texto con la ruta entre paréntesis (backlog 83).
+    s = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", r"\1 (\2)", s)
     return s.strip()
 
 
@@ -396,7 +398,8 @@ def iteration(path):
             entry["titulo"] = alt or "Secuencia"
             seqs.append(entry)
         else:
-            entry["titulo"] = f"{alt} al cierre de la iteración {it['numero']}" if alt else f"Vista al cierre de la iteración {it['numero']}"
+            # El texto alternativo dice qué muestra la imagen (regla del plugin): "Componentes: Recepción".
+            entry["titulo"] = f"{alt} · iteración {it['numero']}" if alt else f"Vista · iteración {it['numero']}"
             views.append(entry)
     interfaces, resp, rel, mensajes = [], [], [], []
     for hdr, rows in tables(b):
@@ -409,9 +412,24 @@ def iteration(path):
             # tabla de mensajes de una secuencia (desde la 2.11.0): N.º | Mensaje | Elemento | Método | Descripción
             mensajes.append([[clean(c) for c in r[:5]] for r in rows])
         elif h0.startswith("nombre del método") or h0.startswith("nombre del metodo") or h0.startswith("método"):
-            interfaces.append({"elemento": "", "metodos": [[clean(c) for c in r[:2]] for r in rows]})
+            # Una sola tabla con filas separadoras "| **Elemento: X** | |" (backlog 83): cada
+            # separador abre el grupo de ese elemento y no es una fila de método.
+            groups, cur = [], None
+            for r in rows:
+                c0 = clean(r[0]) if r else ""
+                rest = "".join(clean(c) for c in r[1:])
+                if c0.lower().startswith("elemento:") and not rest:
+                    cur = {"elemento": c0.split(":", 1)[1].strip(), "metodos": []}
+                    groups.append(cur)
+                    continue
+                if cur is None:
+                    cur = {"elemento": "", "metodos": []}
+                    groups.append(cur)
+                cur["metodos"].append([clean(c) for c in r[:2]])
+            interfaces.extend(g for g in groups if g["metodos"])
     # el elemento de cada tabla de métodos es el encabezado de nivel 3 o la línea en negrita anterior
-    for m, sub in zip(interfaces, [k for k, v in sections(b, 3).items() if tables(v)]):
+    sin_nombre = [m for m in interfaces if not m["elemento"]]
+    for m, sub in zip(sin_nombre, [k for k, v in sections(b, 3).items() if tables(v)]):
         m["elemento"] = clean(sub)
     # cada tabla de mensajes va con la secuencia que la precede, en orden
     for s_, m in zip(seqs, mensajes):
@@ -437,7 +455,7 @@ def iteration(path):
     for p in paras[1:]:
         low = p.lower()
         if low.startswith("recorrido"):
-            p7["recorrido"] = p.split(":", 1)[1].strip() if ":" in p else p
+            p7["recorrido"] = clean(p.split(":", 1)[1] if ":" in p else p)
         elif low.startswith("revisión") or low.startswith("revision"):
             p7["revision"] = p.split(":", 1)[1].strip() if ":" in p else p
     it["paso7"] = p7
@@ -641,6 +659,13 @@ def build_document(notes_path):
             doc[k] = notes.get(k, prev.get(k))
     doc["adrs"] = [{k: v for k, v in a.items() if not k.startswith("_")}
                    for a in adrs() if a["_estado_raw"].lower().startswith("aprobado")]
+    # ADR heredados de un sistema existente (regla del plugin): tabla aparte, sin alternativas.
+    def text_of(blocks):
+        return " ".join(b for b in blocks if isinstance(b, str))
+    inherited = [[a["id"], text_of(a["decision"]) or a["titulo"], a["evidencia"], text_of(a["contexto"])]
+                 for a in adrs() if a["_estado_raw"].lower().startswith("heredado")]
+    if inherited:
+        doc["adrs_heredados"] = inherited
     for k in ("tacticas", "trazabilidad", "validacion"):
         if k in notes or k in prev:
             doc[k] = notes.get(k, prev.get(k))

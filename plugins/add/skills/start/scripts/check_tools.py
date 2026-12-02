@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Revisa las herramientas que necesita el plugin add.
 
-Uso: python3 check_tools.py [carpeta-del-proyecto]
+Uso: python3 check_tools.py [carpeta-del-proyecto] [--para diagramas|documentos]
+
+Con --para diagramas revisa solo lo de los diagramas (Python, draw.io); con
+--para documentos, solo lo de los Word (Node.js, docx, LibreOffice, poppler).
+Sin --para, revisa todo.
 
 No imprime nada si todo está instalado. Si falta algo, imprime una línea por
 herramienta con qué deja de funcionar. Solo usa la biblioteca estándar y no
@@ -47,21 +51,30 @@ def node_module(name, project):
 
 
 def main():
-    project = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.getcwd())
-    checks = [
-        ("Python 3", sys.version_info >= (3, 8),
-         "no se pueden generar los diagramas (contexto, casos de uso, C4, modelo de datos, despliegue)"),
-        ("Node.js", found("node"), "no se pueden generar los documentos Word"),
-        ("draw.io Desktop", drawio(),
-         "los diagramas se guardan como .drawio, pero sin su imagen PNG no se ven en los .md ni en los Word"),
-    ]
-    if found("node"):
-        checks.append(("la librería docx de Node", node_module("docx", project),
-                       "no se pueden generar los documentos Word (se instala con npm install docx en el proyecto)"))
-    checks += [
-        ("LibreOffice", soffice(), "los Word salen sin números de página en la tabla de contenido"),
-        ("poppler (pdftotext)", pdftotext(), "los Word salen sin números de página en la tabla de contenido"),
-    ]
+    args = sys.argv[1:]
+    scope = "todo"
+    if "--para" in args:
+        i = args.index("--para")
+        scope = args[i + 1] if i + 1 < len(args) else "todo"
+        del args[i:i + 2]
+    project = os.path.abspath(args[0] if args else os.getcwd())
+    checks = []
+    if scope in ("todo", "diagramas"):
+        checks += [
+            ("Python 3", sys.version_info >= (3, 8),
+             "no se pueden generar los diagramas (contexto, casos de uso, C4, modelo de datos, despliegue)"),
+            ("draw.io Desktop", drawio(),
+             "los diagramas se guardan como .drawio, pero sin su imagen PNG no se ven en los .md ni en los Word"),
+        ]
+    if scope in ("todo", "documentos"):
+        checks.append(("Node.js", found("node"), "no se pueden generar los documentos Word"))
+        if found("node"):
+            checks.append(("la librería docx de Node", node_module("docx", project),
+                           "no se pueden generar los documentos Word (se instala con npm install docx en el proyecto)"))
+        checks += [
+            ("LibreOffice", soffice(), "los Word salen sin números de página en la tabla de contenido"),
+            ("poppler (pdftotext)", pdftotext(), "los Word salen sin números de página en la tabla de contenido"),
+        ]
     missing = [(name, effect) for name, ok, effect in checks if not ok]
     for name, effect in missing:
         print(f"Falta {name}: {effect}.")

@@ -5,11 +5,11 @@ description: "Usar para generar el registro de diseño ADD en Word (.docx): caso
 
 # Registro de diseño ADD (Word)
 
-Genera `ADD-Design-Record-v<versión>.docx`: **cómo se llegó al diseño**, iteración por iteración, con la estructura del caso FCAPS (Cervantes y Kazman, 2016, cap. 4). Es el complemento del documento de arquitectura, que muestra solo el diseño vigente; los dos llevan la misma versión. Esta skill no decide nada nuevo ni resume: copia lo que quedó registrado al cierre de cada paso 1 y de cada iteración.
+Genera `ADD-Design-Record-v<versión>.docx`: **cómo se llegó al diseño**, iteración por iteración, con la estructura del caso FCAPS (Cervantes y Kazman, 2016, cap. 4). Es el complemento del documento de arquitectura, que muestra solo el diseño vigente; los dos llevan la misma versión y se generan siempre juntos (regla del plugin): si se pide solo el registro, primero se genera el documento de arquitectura con `document`, que calcula la versión y archiva las anteriores. Esta skill no decide nada nuevo ni resume: copia lo que quedó registrado al cierre de cada paso 1 y de cada iteración.
 
-**Antes de la primera respuesta, leer `../start/references/responses.md`** (la ruta es desde la carpeta de esta skill; en el plugin, `skills/start/references/responses.md`). Es obligatorio aunque `start` ya se haya cargado: ahí están la forma de cada respuesta, sus ejemplos y la revisión antes de enviar.
+**Antes de la primera respuesta, leer `../start/references/responses.md`** (ruta desde la carpeta de esta skill), aunque `start` ya se haya cargado: es el único lugar con las reglas de cómo se responde (forma, escritura, qué se pregunta, el bloque "Necesito que decidas"), sus ejemplos y la revisión antes de enviar.
 
-Cada respuesta empieza con la línea de estado de `start` ("Bloque de estado"), con la sección 5 en curso; el bloque completo solo si el arquitecto lo pide. Cada respuesta se arma con el estándar de `start/references/responses.md` (estado, línea principal en negrita, detalle, fuera o alertas, cierre). Al generar, la línea principal es "**Listo:**" con lo que se generó.
+Cada respuesta empieza con la línea de estado de `start` ("Bloque de estado"), con la sección 5 en curso; el bloque completo solo si el arquitecto lo pide. Al generar, la línea principal es "**Listo:**" con lo que se generó.
 
 ## Contrato
 

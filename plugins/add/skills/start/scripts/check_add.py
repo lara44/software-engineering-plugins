@@ -216,6 +216,8 @@ def main():
         error("no hay iteración en curso para revisar (status.md e it-N.md)")
         return finish()
     n, (path, text, _) = en_curso, current
+    # Iteración de entendimiento de un sistema existente (regla del plugin): no rediseña.
+    understanding = bool(re.search(r"entender la arquitectura existente", text, re.I))
 
     # 3. Paso 2: drivers asignados a la iteración que no aparecen.
     paso2 = section(text, r"Paso 2")
@@ -274,16 +276,73 @@ def main():
         for d in table:
             if d not in board:
                 error("%s está en la tabla del paso 7 y no en el tablero" % d)
+        if understanding:
+            for d, st in sorted(table.items()):
+                if st != "No abordado":
+                    revisar("%s queda «%s» en una iteración de entendimiento; entender no aborda drivers" % (d, st))
 
     # 5. Cada decisión de los pasos 4 y 5 cita al menos un driver.
     for titulo in ("Paso 4", "Paso 5"):
         for row in table_rows(section(text, titulo)):
             if len(row) >= 2 and row[0] and not ID_RE.search(row[1]):
-                error("%s de it-%d.md: la decisión «%s» no cita ningún driver" % (titulo, n, row[0][:70]))
+                if understanding:  # lo heredado puede no tener driver: va a "Decisiones sin driver"
+                    revisar("%s de it-%d.md: «%s» no cita driver; llevarlo a «Decisiones sin driver» del tablero"
+                            % (titulo, n, row[0][:70]))
+                else:
+                    error("%s de it-%d.md: la decisión «%s» no cita ningún driver" % (titulo, n, row[0][:70]))
 
     # 6. ADR citados en la iteración que no existen.
     for a in sorted(adr_ids(text) - existing_adrs):
         error("it-%d.md cita %s y no existe adr/%s.md" % (n, a, a))
+
+    # 7. ADR de la iteración: los heredados llevan evidencia; los demás, al menos 2 alternativas.
+    for a in sorted(adr_ids(text) & existing_adrs):
+        adr = read(adr_dir / ("%s.md" % a))
+        estado = re.search(r"^Estado:\s*(.*)$", adr, re.M)
+        if estado and estado.group(1).lower().startswith("heredado"):
+            ev = re.search(r"^Evidencia:\s*(.*)$", adr, re.M)
+            if not ev or not ev.group(1).strip() or ev.group(1).strip().startswith("<"):
+                error("%s es heredado y no dice su evidencia (documento, diagrama o código)" % a)
+        elif estado and not estado.group(1).lower().startswith("reemplazado"):
+            alts = re.findall(r"^###\s+", section(adr, r"Alternativas"), re.M)
+            if section(adr, r"Alternativas").strip() and len(alts) < 2:
+                revisar("%s tiene %d alternativa(s); el formato pide al menos 2" % (a, len(alts)))
+
+    # 9. Vistas nombradas que no existen y drivers completos con la medida pendiente (regla del plugin).
+    views_dir = root / "3-design-process" / "views"
+    it_diag = Path(path).parent / "diagrams"
+    named = {"modelo de datos": "data-model", "vista de despliegue": "deployment", "despliegue": "deployment",
+             "vista de desarrollo": "development-view"}
+    # Solo cuenta una frase que trata la vista como existente; si dice por qué falta ("se define en
+    # la iteración 3", "todavía no", "no aplica"), está bien.
+    excuse = re.compile(r"se define|se definir|todav[ií]a|a[uú]n no|no aplica|m[aá]s adelante|falta", re.I)
+    flagged = set()
+    for sentence in re.split(r"(?<=[.!?])\s+|\n", text):
+        low = sentence.lower()
+        for phrase, stem in named.items():
+            if stem in flagged or phrase not in low or excuse.search(sentence):
+                continue
+            if not (list(it_diag.glob(stem + "*")) or list(views_dir.glob(stem + "*"))):
+                flagged.add(stem)
+                revisar("it-%d.md trata «%s» como existente y no hay ningún %s* en la iteración ni en views/: "
+                        "se crea o se dice por qué falta" % (n, phrase, stem))
+    pending = re.compile(r"(se confirma|por confirmar|confirmar al construir|por medir|al construir)", re.I)
+    step7 = section(text, r"Paso 7")
+    for line in step7.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) >= 4 and ID_RE.search(cells[2] if len(cells) > 2 else "") and pending.search(cells[-1]):
+            revisar("paso 7: %s está «Completamente abordado» con la medida pendiente («%s»); queda «Parcialmente abordado»"
+                    % (ID_RE.search(cells[2]).group(0), pending.search(cells[-1]).group(0)))
+
+    # 8. Vistas al día (regla del plugin): un ADR de la iteración cambiado después de la última
+    #    vista generada puede no estar reflejado en las cajas ni en las flechas.
+    specs = list((Path(path).parent / "diagrams").glob("*.spec.json"))
+    if specs:
+        last_view = max(s.stat().st_mtime for s in specs)
+        for a in sorted(adr_ids(text) & existing_adrs):
+            if (adr_dir / ("%s.md" % a)).stat().st_mtime > last_view + 1:
+                revisar("%s cambió después de la última vista generada: recorrer las vistas (cajas y flechas) "
+                        "contra lo que decide" % a)
     return finish()
 
 

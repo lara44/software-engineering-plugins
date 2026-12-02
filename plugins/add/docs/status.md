@@ -1,0 +1,62 @@
+# Estado del plugin add
+
+Versión: **2.15.0** (2026-12-01). Este archivo dice qué tiene el plugin, qué se atendió y qué queda abierto. El detalle de cada hallazgo está en `backlog.md`.
+
+## Cómo se trabaja
+
+1. Lo que se nota al usar el plugin (tesis, sistema existente o banco de pruebas) se anota en `backlog.md` con su número.
+2. Se arregla de inmediato solo un vacío o una contradicción segura de las reglas, o lo que bloquea el trabajo.
+3. Lo demás se arregla en lotes. Cada lote pasa por el banco de pruebas y sale como una sola versión, con zip, diff y el número en los dos `plugin.json` y en el marketplace.
+4. Ninguna regla con un comando o un número sale sin haberla ejecutado.
+5. Cada regla vive en un solo lugar; las demás skills apuntan a ese lugar.
+
+## Dónde vive cada cosa (desde la 2.15.0)
+
+| Tema | Único lugar |
+|------|-------------|
+| Cómo se responde: forma, escritura, qué se pregunta, "Necesito que decidas", ejemplos y revisión antes de enviar | `skills/start/references/responses.md` |
+| Exportar a PNG, `check_drawio.py`, revisión del PNG y ciclos de corrección | `skills/start/references/diagrams.md`, "Renderizar y revisar" |
+| Marcas NEW, CHANGED y REMOVED de un sistema existente | `skills/start/references/diagrams.md`, "Sistema existente" |
+| Reglas de cada tipo de diagrama C4 | `skills/c4/references/` (`context.md`, `components.md`, `use-cases.md`, `sequence.md`); contenedores, en `c4/SKILL.md` |
+| Drivers de un sistema existente | `skills/drivers/references/existing-system.md` |
+| Iteración de entendimiento de un sistema existente | `skills/design/references/existing-system.md` |
+
+## Lo atendido, por etapa
+
+| Versiones | Qué se atendió |
+|-----------|----------------|
+| 2.6 – 2.9 | Pasos de ADD uno a la vez; forma de cada respuesta; costo por turno (fuentes convertidas una vez, sesión nueva por iteración, documentos armados por script) |
+| 2.10 – 2.12 | Revisión automática del método (`check_add.py`); secuencias con tabla de métodos; diagramas en inglés y documentos en español; rutas de los scripts limitadas al proyecto |
+| 2.13 | Sistema existente: iteración de entendimiento, ADR heredados, lo existente como drivers, reconstrucción de diagramas, marcas NEW/CHANGED/REMOVED, lectura del código en su lugar |
+| 2.14 | Costos con fuente, decisiones condicionadas, vistas que no pueden faltar; un spec por diagrama con varias páginas; exportación corregida |
+| 2.15 | Consolidación: cada regla en un solo lugar y `c4` por tipo de diagrama (ver "Medición de la 2.15.0"). Imágenes del documento solo en PNG a escala 2, con aviso si quedan por debajo de 200 ppp (el SVG de la 2.14.4 se veía borroso). Los dos documentos se generan siempre juntos. Cierre: backlog 41, 65, 69, 76, 78 y 83. Vista de componentes solo con el detalle de los módulos principales |
+
+De 90 entradas del backlog, 80 están atendidas.
+
+## Abiertos
+
+| # | Qué | Tipo | Propuesta |
+|---|-----|------|-----------|
+| 2 | Texto entre comandos antes del estado (reincide) | Forma | Medir con el banco si la regla en `responses.md` basta; si no, revisarla en `check_add.py` |
+| 3 | "Queda para la iteración N" omitió un driver | Método | Ver si reincide |
+| 11 | `ddd` 0.2.0 sin probar | Otro plugin | Fuera de este plugin |
+| 17 | Retomar sin bloque de estado | Forma | Esperar: no ha reincidido desde la 2.8 |
+| 19 | Hechos del dominio propuestos como supuestos | Método | Revisar en una corrida |
+| 23, 24 | Detalle en dos formas; falta la línea de las dos recomendaciones | Forma | La regla existe; medir con el banco |
+| 45, 47 | Complejidad de `build_json.py` y `check_add.py` (Sonar) | Código | Refactorizar en un lote aparte, con el banco como control |
+| 63 | Dijo que revisó las herramientas sin que faltara nada | Forma | La 2.15.0 quitó la regla que lo contradecía; verificar |
+
+Atendidos en el cierre de la 2.15.0, por verificar con el banco: 41, 65, 69, 76, 78, 83 y 90.
+
+## Medición de la 2.15.0
+
+Texto que el modelo carga (bytes), comparado con la 2.14.5:
+
+| | 2.14.5 | 2.15.0 |
+|-|--------|--------|
+| Los ocho `SKILL.md` | 192.705 | 167.241 (−13 %) |
+| Sesión de diseño | ~125 KB | ~122 KB (−2 %) |
+| Secciones 1 y 2, sistema nuevo | ~94 KB | ~91 KB (−4 %) |
+| Diagrama de contenedores | ~91 KB | ~81 KB (−11 %) |
+
+En una sesión de diseño casi no baja porque las reglas que salieron de `start` se cargan igual desde `responses.md`. Lo que se ganó ahí es una sola versión de cada regla. El costo mayor sigue siendo el número de herramientas por turno y el largo de la conversación.

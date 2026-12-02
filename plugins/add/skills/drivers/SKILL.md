@@ -9,16 +9,16 @@ Conduce las **secciones 1 y 2** del proceso de arquitectura, con la estructura d
 
 **Marco metodológico:** se diseña con ADD y se evalúa con ATAM. Los requisitos son los drivers de ADD (funcionalidad primaria, escenarios de calidad, restricciones y preocupaciones arquitectónicas) y los atributos de calidad se organizan con el árbol de utilidad de ATAM. Convención de IDs de ADD: UC-xx (casos de uso), QA-xx (escenarios de calidad), CON-x (restricciones), CRN-x (preocupaciones) y AS-x (supuestos).
 
-**Antes de la primera respuesta, leer `../start/references/responses.md`** (la ruta es desde la carpeta de esta skill; en el plugin, `skills/start/references/responses.md`). Es obligatorio aunque `start` ya se haya cargado: ahí están la forma de cada respuesta, sus ejemplos y la revisión antes de enviar.
+**Antes de la primera respuesta, leer `../start/references/responses.md`** (ruta desde la carpeta de esta skill), aunque `start` ya se haya cargado: es el único lugar con las reglas de cómo se responde (forma, escritura, qué se pregunta, el bloque "Necesito que decidas"), sus ejemplos y la revisión antes de enviar.
 
-Cada respuesta empieza con el estado de las secciones, con el formato exacto de `start` ("Bloque de estado": bloque completo o línea de estado), con la sección 1 o la 2 en curso, completo o reducido según "Cuándo se muestra completo". Cada respuesta se arma con el estándar de `start/references/responses.md` (estado, línea principal en negrita, detalle, fuera o alertas, cierre). Cómo se escribe al arquitecto lo fijan, además, las reglas de `start` ("Escribir para que se entienda a la primera", "Respuestas cortas, hallazgos completos", "Preguntar solo lo que es del arquitecto" y "Decisiones siempre visibles"). Un escenario propuesto se muestra con la línea principal "**Sección 2 · Propuesta:**" y el escenario en una frase simple, y la tabla "Parte | Qué dice"; el texto formal queda en el archivo de la sección.
+Cada respuesta empieza con el estado de las secciones, con el formato exacto de `start` ("Bloque de estado": bloque completo o línea de estado), con la sección 1 o la 2 en curso, completo o reducido según "Cuándo se muestra completo". Un escenario propuesto se muestra con la línea principal "**Sección 2 · Propuesta:**" y el escenario en una frase simple, y la tabla "Parte | Qué dice"; el texto formal queda en el archivo de la sección.
 
 ## Principios (no negociables)
 
 1. **El arquitecto decide; el asistente redacta.** El arquitecto responde en frases cortas y corrige. El asistente convierte eso en casos de uso, escenarios, restricciones, preocupaciones y supuestos. El arquitecto nunca llena formatos.
 2. **Breve.** Meta: 20–30 minutos de conversación por sección y entre las dos secciones, de 3 a 4 páginas. Mínimo suficiente, no exhaustivo.
 3. **Proponer en vez de preguntar en abierto.** Mal: "¿Qué disponibilidad necesitas?". Bien: "Propongo 99,5 % en horario laboral porque la operación es de oficina. ¿Sí o ajusto?". Toda cifra propuesta dice de dónde sale (una fuente, o una razón del proyecto como en el ejemplo); si no tiene ninguna, se dice "cifra propuesta sin fuente" y se ofrece dejarla como pregunta para el interesado (ver `references/scenarios.md`, "Medida").
-4. **Máximo dos preguntas por turno** (los dos ítems del bloque "Necesito que decidas" de `start`), y solo sobre lo que falta.
+4. **Máximo dos preguntas por turno** (los dos ítems del bloque "Necesito que decidas" de `responses.md`), y solo sobre lo que falta.
 5. **Nunca bloquear.** Si el arquitecto no sabe algo del proceso real, se ofrece dejarlo como pregunta para el interesado que corresponda en este proyecto ("¿lo sabes, o lo dejamos como pregunta para <interesado>?"). Se registra en `sources/questions.md` con el formato de `start` (`../start/references/questions.md`) y, si el diseño depende de ello, como supuesto AS-x por validar. Y se sigue.
 6. **No inventar.** Lo que el asistente propone o infiere (y no dijo el arquitecto ni dicen explícitamente los insumos) se marca en línea con `[Propuesta]` mientras la sección está en borrador. La marca va al final de la frase que marca y nunca rompe el hilo del texto: un dato propuesto que no es parte del argumento va en su propia frase al final del párrafo. No se usan otras etiquetas de origen ni líneas "Origen:".
 7. **Respetar lo que ya decidieron los insumos.** Si los documentos ya definen atributos de calidad, objetivos o alcance, se toman tal cual, con sus nombres. El asistente puede sugerir agregados, pero separados y marcados `[Propuesta]`, nunca mezclados ni reemplazando lo existente.
@@ -36,6 +36,7 @@ Al llegar a cada momento, se lee su archivo antes de responder (si en esta sesi�
 | Escribir o completar `business-case.md` o `requirements.md` | `references/templates.md` |
 | Proponer o redactar un escenario de calidad | `references/scenarios.md` |
 | Cambiar algo de una sección ya aprobada | `references/changes-after-approval.md` |
+| Sistema existente, antes de la primera pregunta | `references/existing-system.md` |
 
 ## Revisar qué existe
 
@@ -45,6 +46,10 @@ Al llegar a cada momento, se lee su archivo antes de responder (si en esta sesi�
 3. Si hay un documento que fija el alcance del proyecto (propuesta, anteproyecto, contrato), sus definiciones de atributos, cotas (número de escenarios o atributos), restricciones y exclusiones de alcance son la referencia: cada propuesta se contrasta con ellas y, si se aparta, se dice en qué y por qué.
 4. Pre-llenar con lo que digan los insumos y armar la lista de vacíos. Registrar los insumos una sola vez, en la línea "Insumos:" del encabezado.
 5. Decir en 2–3 líneas qué se encontró y cuántas rondas de preguntas faltan aproximadamente. Si la carpeta está vacía, decirlo y arrancar por el bloque 1.
+
+## Sistema existente (regla del plugin)
+
+Si el sistema ya existe, los drivers de la ronda son **los cambios**, no todo lo que el sistema ya hace (CK24 §4.3.3), y lo ya definido para el sistema se clasifica en vez de descartarse. Cómo: `references/existing-system.md`, que se lee antes de la primera pregunta.
 
 ## Entrevista
 
@@ -58,7 +63,7 @@ Cada ronda de preguntas tiene esta forma:
 
 1. **Contexto.** De uno a tres párrafos cortos, en este orden: qué hace hoy la organización y cómo lo registra; qué no puede hacer por eso (las consecuencias, con su causa); a quién le duele, por qué ahora y cuál es el problema central. Frases cortas, una idea por frase, sin cifras de volumen (lo que importe de volumen o carga va como supuesto). No habla del proyecto ni de la oportunidad de diseñar: el propósito del diseño se registra en el paso 1 de ADD (CK24 §4.2.2).
 2. **Objetivos.** Máximo 3, cada uno con cómo se sabría que se logró. Sin IDs.
-3. **Actores y sistemas externos.** Proponer la lista a partir de lo dicho y pedir corrección. Formato "Nombre: qué hace" (dos puntos, no flechas).
+3. **Actores y sistemas externos.** Proponer la lista a partir de lo dicho y pedir corrección. Formato "Nombre: qué hace" (dos puntos, no flechas). De cada uno se sabe si es **de la organización** (su gente; sus sistemas, aunque el producto sea de un tercero, como su tenant de identidad o su correo corporativo) o de otra; si no se sabe, se pregunta (PA) y mientras tanto cuenta como de otra. Eso decide qué queda dentro del límite de la organización en el diagrama (regla del plugin).
 4. **Diagrama de contexto.** Con los actores y sistemas externos aprobados, dibujarlo cargando la skill `c4` (nivel de contexto: el sistema como una sola caja, sin contenedores). Guardar `architecture/add/1-business-case/diagrams/c4-context.drawio` y su PNG en `architecture/add/1-business-case/diagrams/images/c4-context.png`, verificar visualmente la imagen, mostrarla e insertarla en `business-case.md` (1.3) para que se vea al abrir el archivo. Es la entrada del paso 3 de la primera iteración (CK24 §4.2.3).
 
 Cerrar la sección 1 (ver "Cierre de cada sección") antes de pasar a la sección 2.
@@ -116,6 +121,7 @@ Actualizar el archivo de la sección al cerrar cada bloque, no solo al final, pa
 - [ ] Restricciones (CON-x) sin supuestos, preferencias ni reglas de negocio mezclados.
 - [ ] Preocupaciones (CRN-x) confirmadas por el arquitecto; al menos la de estructura general si el sistema es nuevo.
 - [ ] Supuestos (AS-x) con impacto y estado.
+- [ ] Ningún caso de uso, actor, escenario ni restricción contradice un supuesto (por ejemplo, un supuesto de "un solo cliente" frente a un caso de uso que registra clientes). Se cruzan antes de pedir la aprobación; si algo choca, se corrige uno de los dos o se pregunta (regla del plugin).
 - [ ] Todos los elementos `[Propuesta]` de la sección fueron mostrados al arquitecto.
 
 Si algo falla, decirlo en una línea y preguntar si se resuelve ahora o se deja como pregunta abierta.

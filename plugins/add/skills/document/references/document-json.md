@@ -60,6 +60,7 @@ Referencia de `document`. Leer antes de escribir `architecture/add/5-documents/s
     "decision": "…", "consecuencias": ["…"],
     "estado": "Aprobado", "fecha": "2026-11-03", "decidio": "…", "evidencia": "…"
   }],
+  "adrs_heredados": [["ADR-006", "<decisión>", "<evidencia>", "<contexto: drivers que atiende o «Sin driver»>"]],
   "tacticas": [["Fiabilidad", "Reintento", "QA-05", "ADR-004"]],
   "trazabilidad": [["QA-05", "Reintento en el registro de pedidos", "Módulo Pedidos", "Componentes"]],
   "validacion": {
@@ -83,3 +84,6 @@ De dónde sale cada clave:
 - `trazabilidad`: una fila por driver vigente (casos de uso, escenarios, restricciones y preocupaciones): [driver, decisiones, elementos, vistas], tomada de las tablas de los pasos 4 a 6 de las iteraciones cerradas; un driver sin decisión aparece con "—".
 - `validacion`: `architecture/add/4-analysis/validation.md`, si está aprobado; si no, se omite.
 - `pendientes`: filas de `kanban.md` de la última ronda que no están en "Completamente abordado" ni "Descartado"; si no hay, se omite.
+
+- `diagrama` de cualquier vista (regla del plugin): una ruta de imagen o, si la vista tiene varias páginas, una lista `[{"imagen": "<ruta>", "titulo": "Página 1: <qué muestra>"}]`; cada página va a ancho completo con su título debajo, en el orden de la lista.
+- `adrs_heredados` (regla del plugin): solo en un sistema existente, los ADR con estado "heredado". Lo arma `build_json.py`; si no hay, la clave no aparece.

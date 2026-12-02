@@ -116,15 +116,31 @@ function makeKit(baseDir) {
   // Linea de fuente: cursiva gris pequena debajo de un bloque.
   const source = (text) => new Paragraph({ spacing: { before: 40, after: 200 }, children: [new TextRun({ text: `Fuente: ${text}`, italics: true, size: 16, color: '595959' })] });
   function image(file, maxW, maxH, caption) {
+    // Una vista de varias páginas (regla del plugin): lista de {imagen, titulo}; cada página
+    // va a ancho completo con su título debajo. Sin el límite de altura de la vista: puede
+    // ocupar toda la hoja (menos su título), y si no cabe donde va, Word la pasa a la siguiente.
+    if (Array.isArray(file)) {
+      const fullH = PAGE_H - 2 * MARGIN - 900;
+      return file.flatMap((pg, i) => {
+        const one = typeof pg === 'string' ? { imagen: pg } : pg;
+        const out = image(one.imagen, maxW, Math.max(maxH, fullH), one.titulo || `Página ${i + 1}`);
+        return Array.isArray(out) ? out : [out];
+      });
+    }
     const f = rel(file);
     if (!fs.existsSync(f)) { console.error(`AVISO: falta la imagen ${file}; se omite.`); return p(`[Falta la imagen: ${file}]`); }
     const d = pngSize(f);
     let w = d.width * 15, hh = d.height * 15;
     const s = Math.min(maxW / w, maxH / hh, 1);
     w *= s; hh *= s;
+    // Solo PNG (regla del plugin): el SVG de draw.io lleva cada texto como imagen y Word lo
+    // dibuja borroso. Por debajo de 200 ppp en la hoja se avisa para reexportar a escala 2.
+    const ppp = Math.round(d.width / (w / 1440));
+    if (ppp < 200) console.error(`AVISO: ${file} queda a ${ppp} ppp en la hoja; reexportarlo a escala 2 (drawio -x -f png -s 2).`);
+    const run = new ImageRun({ type: 'png', data: fs.readFileSync(f), transformation: { width: w / 15, height: hh / 15 } });
     const img = new Paragraph({
       alignment: AlignmentType.CENTER, spacing: { after: caption ? 80 : 300 }, keepNext: !!caption,
-      children: [new ImageRun({ type: 'png', data: fs.readFileSync(f), transformation: { width: w / 15, height: hh / 15 } })],
+      children: [run],
     });
     if (!caption) return img;
     return [img, new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 300 }, children: [new TextRun({ text: caption, italics: true, size: 17, color: '595959' })] })];

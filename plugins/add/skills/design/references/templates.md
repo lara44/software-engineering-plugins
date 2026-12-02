@@ -242,6 +242,27 @@ Evidencia: <drivers, visita, formato del cliente, PA-xx respondida>
 
 Reglas: mínimo 2 alternativas, cada una con descripción, ventajas y desventajas; la elegida marcada "(elegida)"; campos en este orden. Un ADR aprobado no se reescribe: solo cambia su línea de estado cuando otro lo reemplaza.
 
+**ADR heredado** (sistema existente, iteración 1; regla del plugin). Registra una decisión que el sistema ya tiene. No lleva alternativas: la decisión es anterior al proceso y no se inventa una comparación.
+
+```markdown
+# ADR-xxx — <Título de la decisión>
+Estado: heredado (AAAA-MM-DD) | reemplazado por ADR-yyy (AAAA-MM-DD)
+Fecha: AAAA-MM-DD · Iteración: <ronda.iteración de entendimiento>
+Decidió: sistema existente (<quién, si se sabe>)
+Evidencia: <documento y sección, diagrama, archivo de código o configuración donde se ve>
+
+## Contexto
+<Qué drivers atiende hoy, citando sus IDs. Si no atiende ninguno: "Sin driver" (se revisa en el paso 1, "Decisiones sin driver").>
+
+## Decisión
+<Qué está decidido en el sistema, en una o dos frases.>
+
+## Consecuencias
+<Qué restringe para los cambios de esta ronda.>
+```
+
+Un ADR heredado se cambia como cualquier otro: un ADR nuevo, con alternativas, lo reemplaza en la iteración que atiende el driver que lo exige.
+
 ## Cómo se escribe cada paso
 
 `step-1.md`, `it-N.md` y los ADR terminan en los documentos, así que se escriben como el caso FCAPS (CK16 §4.3.2 a §4.3.4):

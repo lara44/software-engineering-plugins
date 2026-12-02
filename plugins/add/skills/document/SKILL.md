@@ -7,13 +7,13 @@ description: "Usar para generar el documento de arquitectura en Word (.docx) con
 
 Genera `Architecture-Document-v<versión>.docx`: **el diseño vigente** (contexto, requisitos, decisiones, vistas, ADR vigentes, validación y pendientes), a partir de los archivos del proceso. Esta skill no decide nada nuevo: solo toma lo aprobado o cerrado, y de las decisiones, solo las vigentes.
 
-El registro de cómo se llegó al diseño (las iteraciones) es otro documento, `ADD-Design-Record-v<versión>.docx`, y lo genera la skill `record` con la misma versión. Cuando se piden "los documentos", el orquestador carga las dos.
+El registro de cómo se llegó al diseño (las iteraciones) es otro documento, `ADD-Design-Record-v<versión>.docx`, y lo genera la skill `record` con la misma versión. **Los dos documentos se generan siempre juntos y con la misma versión (regla del plugin):** aunque se pida solo el documento de arquitectura, al terminar esta skill se carga `record` y se genera el registro con la misma versión, en el mismo turno, antes de responder. Nunca queda en la raíz de `architecture/add/5-documents/` un documento sin su registro.
 
 Esta skill también define el estilo común (portada, títulos, tablas, fichas, tabla de contenido), que `record` reutiliza desde `scripts/doc_style.js`.
 
-**Antes de la primera respuesta, leer `../start/references/responses.md`** (la ruta es desde la carpeta de esta skill; en el plugin, `skills/start/references/responses.md`). Es obligatorio aunque `start` ya se haya cargado: ahí están la forma de cada respuesta, sus ejemplos y la revisión antes de enviar.
+**Antes de la primera respuesta, leer `../start/references/responses.md`** (ruta desde la carpeta de esta skill), aunque `start` ya se haya cargado: es el único lugar con las reglas de cómo se responde (forma, escritura, qué se pregunta, el bloque "Necesito que decidas"), sus ejemplos y la revisión antes de enviar.
 
-Cada respuesta empieza con la línea de estado de `start` ("Bloque de estado"), con la sección 5 en curso; el bloque completo solo si el arquitecto lo pide. Cada respuesta se arma con el estándar de `start/references/responses.md` (estado, línea principal en negrita, detalle, fuera o alertas, cierre). Al generar, la línea principal es "**Listo:**" con lo que se generó.
+Cada respuesta empieza con la línea de estado de `start` ("Bloque de estado"), con la sección 5 en curso; el bloque completo solo si el arquitecto lo pide. Al generar, la línea principal es "**Listo:**" con lo que se generó.
 
 Si piden otro formato (PDF, Google Docs) o un documento distinto (un ADR suelto, un caso narrativo), esta skill no aplica.
 
@@ -33,6 +33,8 @@ node <carpeta-de-esta-skill>/scripts/make_cover.js architecture/add/5-documents/
 python3 <carpeta-de-esta-skill>/scripts/build_json.py document
 node <carpeta-de-esta-skill>/scripts/gen_doc.js architecture/add/5-documents/source/document.json architecture/add/5-documents/
 ```
+
+Si el generador imprime "AVISO: … ppp en la hoja", esa imagen se reexporta a escala 2 y se genera otra vez antes de entregar (regla del plugin).
 
 ```
 document/
@@ -113,10 +115,11 @@ Las rutas de imágenes son relativas al JSON (por ejemplo, `../../3-design-proce
 1. Revisar las herramientas.
 2. Calcular la versión y las filas nuevas de control (ver "Versión y control del documento"). Si hay una iteración abierta, decir en una línea que no entra.
 3. Si no existe `cover.json`, pedir los datos de portada una vez y generar la portada.
-4. Verificar que existan los PNG de todas las vistas que se van a usar. Si falta uno, convertir su `.drawio` (`drawio -x -f png -s 2 -o <images>/<nombre>.png <nombre>.drawio`); si no se puede, decirlo y seguir sin esa imagen, marcada como pendiente.
+4. Verificar que existan los PNG de todas las vistas que se van a usar. Si falta uno, convertir su `.drawio` a PNG como dice `../start/references/diagrams.md`, "Renderizar y revisar"; si no se puede, decirlo y seguir sin esa imagen, marcada como pendiente.
 5. Archivar las versiones anteriores: mover cada `Architecture-Document-v<X>` y `ADD-Design-Record-v<X>` (Word y PDF) que haya en la raíz de `architecture/add/5-documents/` a `architecture/add/5-documents/previous-versions/v<X>/`, una subcarpeta por versión con los documentos de esa versión. Se mueven sin pedir aprobación; nunca se borran ni se sobrescriben. En la raíz de `architecture/add/5-documents/` queda solo la versión que se genera. Nada más de `architecture/add/5-documents/` se mueve.
 6. Escribir en `document-notes.json` solo la redacción que cambió desde la versión anterior (con el formato de esas claves en `references/document-json.md`) y la fila nueva del control (`"control_nueva": ["<versión>", "<fecha>", "<autores>", "<cambios>"]`). No se copia a mano nada de los archivos del proceso. Correr `build_json.py document` y generar el Word.
-7. Verificar (abajo), actualizar "Último documento generado" en `status.md` y devolver la versión y las rutas. El resumen para el arquitecto: versión, qué incluye y qué quedó pendiente, en máximo cinco líneas.
+7. Cargar `record` y generar el registro de diseño ADD con la misma versión (ver arriba). Si falla, se dice en la respuesta como alerta y no se da por terminado.
+8. Verificar (abajo), actualizar "Último documento generado" en `status.md` y devolver la versión y las rutas. El resumen para el arquitecto: versión, qué incluye y qué quedó pendiente, en máximo cinco líneas.
 
 Si falla un generador, decir el error en una línea, no cambiar `status.md` y ofrecer reintentar.
 
