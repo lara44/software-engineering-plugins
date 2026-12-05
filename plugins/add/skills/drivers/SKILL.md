@@ -35,7 +35,7 @@ Al llegar a cada momento, se lee su archivo antes de responder (si en esta sesi�
 | Primera lectura de fuentes | `../start/references/sources.md` |
 | Escribir o completar `business-case.md` o `requirements.md` | `references/templates.md` |
 | Proponer o redactar un escenario de calidad | `references/scenarios.md` |
-| Cambiar algo de una sección ya aprobada | `references/changes-after-approval.md` |
+| Cambiar algo de una sección ya aprobada | `../start/references/changes-after-approval.md`, "Cambiar una sección aprobada" |
 | Sistema existente, antes de la primera pregunta | `references/existing-system.md` |
 
 ## Revisar qué existe
@@ -102,7 +102,7 @@ Actualizar el archivo de la sección al cerrar cada bloque, no solo al final, pa
 ## Criterio de cierre
 
 **Sección 1:**
-- [ ] Contexto en un párrafo; objetivos (máx. 3, con medida).
+- [ ] Contexto en uno a tres párrafos cortos; objetivos (máx. 3, con medida).
 - [ ] Actores y sistemas externos definidos.
 - [ ] Diagrama de contexto con exactamente esos actores y sistemas externos, verificado visualmente.
 - [ ] Todos los elementos `[Propuesta]` de la sección fueron mostrados al arquitecto.
@@ -138,7 +138,7 @@ Si algo falla, decirlo en una línea y preguntar si se resuelve ahora o se deja 
 
 ## Cambios después de la aprobación
 
-Si algo cambia en una sección ya aprobada (una respuesta de un interesado, una revisión, un requisito nuevo), **leer `references/changes-after-approval.md`** antes de responder. Lo que no cambia: la sección vuelve a borrador hasta que el arquitecto la apruebe de nuevo.
+Si algo cambia en una sección ya aprobada (una respuesta de un interesado, una revisión, un requisito nuevo), **leer `../start/references/changes-after-approval.md`** ("Cambiar una sección aprobada") antes de responder. Lo que no cambia: la sección vuelve a borrador hasta que el arquitecto la apruebe de nuevo.
 
 ## Fuentes
 

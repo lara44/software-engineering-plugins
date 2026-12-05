@@ -181,8 +181,8 @@ Dentro de `architecture/add/` hay una carpeta por sección, en el orden de los c
 ```
 <proyecto>/
 ├── sources/                 ← fuentes del proyecto: anteproyecto, caracterizaciones, actas, entrevistas, formatos reales
-├── .source-text/            ← texto de las fuentes, derivado (ver "Leer las fuentes"); se regenera, no se edita
 │   └── questions.md         ← lo que hay que confirmar con los interesados (todas las secciones y plugins)
+├── .source-text/            ← texto de las fuentes, derivado (ver "Leer las fuentes"); se regenera, no se edita
 ├── domain/                  ← modelado del dominio (otro plugin); solo se lee
 └── architecture/
     └── add/

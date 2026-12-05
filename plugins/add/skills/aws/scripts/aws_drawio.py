@@ -12,6 +12,7 @@ from xml.sax.saxutils import quoteattr
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "start", "scripts"))
 
 import status_marks  # regla del plugin: marcas de sistema existente
+import edge_refs  # regla del plugin: flechas hacia elementos que existen
 
 EDGE_COLOR = "#666666"
 
@@ -280,6 +281,13 @@ def build(spec):
 if __name__ == "__main__":
     with open(sys.argv[1], encoding="utf-8") as f:
         spec = json.load(f)
+    xml = status_marks.apply(build(spec), spec)
+    bad = edge_refs.dangling(xml)
+    if bad:
+        print("ERROR: el spec tiene flechas hacia elementos que no existen; no se escribió el .drawio.")
+        for b in bad:
+            print("  -", b)
+        sys.exit(1)
     with open(sys.argv[2], "w", encoding="utf-8") as f:
-        f.write(status_marks.apply(build(spec), spec))
+        f.write(xml)
     print("OK ->", sys.argv[2])

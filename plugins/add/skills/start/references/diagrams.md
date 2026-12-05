@@ -42,6 +42,8 @@ Vale para `c4`, `data` y `aws`, y para las imágenes del documento. Es el único
 
 Las herramientas se verifican una vez por sesión, antes del primer dibujo. Nunca se instala sin permiso ni se bloquea el paso por una herramienta.
 
+**Si el generador dice "ERROR: … flechas hacia elementos que no existen"**, no escribió el `.drawio`: se corrige en el `spec.json` el `from` o el `to` que nombra (casi siempre un id mal escrito) y se genera otra vez (regla del plugin).
+
 **Revisar.**
 1. Antes de renderizar, correr `python3 <carpeta de start>/scripts/check_drawio.py <archivo>.drawio` (cajas encimadas, texto que no cabe, flechas que cruzan cajas, etiquetas encimadas, aire de más y cajas del mismo tipo con tamaños distintos) y corregir en el `spec.json` los avisos reales; así el render llega casi limpio.
 2. Revisar el PNG una sola vez: si la herramienta permite subagentes, con el subagente `diagram-checker` del plugin (se le pasa la ruta del PNG y los avisos de `check_drawio.py`; devuelve solo la lista de problemas de dibujo y la imagen no se queda en la conversación); si no, mirándolo directamente. Anotar todos los problemas que se vean (texto desbordado o cortado, etiquetas encimadas, flechas que atraviesan cajas, cruces).

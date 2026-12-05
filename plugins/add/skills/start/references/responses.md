@@ -63,9 +63,10 @@ Antes de enviar cualquier respuesta, se revisa esta lista y se corrige lo que fa
 6. ¿Hay algo que **pertenece a un paso posterior** (conceptos de diseño, partes resultantes, tecnologías) o un driver que **no está en la hoja de ruta ni en lo que el tablero aprobado asignó a esta iteración** dentro de la propuesta? Se saca a una alerta o se quita. Si viene del tablero, se dice su fuente en una línea.
 7. ¿El cierre es uno de los de "Cierres", y no hay ninguna línea después de él?
 8. ¿El bloque "Necesito que decidas" tiene dos ítems? Entonces cierra con su línea: "Si respondes «sí», tomo las dos recomendaciones." si los dos son decisiones, o "Respóndeme cada ítem; para el N, «apruebo» o lo que quieras cambiar." si uno es una aprobación.
-9. ¿La respuesta abre con "Listo:" y termina pidiendo algo? Entonces es una propuesta: se cambia la etiqueta y el cierre. ¿Dice "apruebas" fuera de los cinco puntos de aprobación? Se cambia por una pregunta de decisión.
+9. ¿La respuesta abre con "Listo:" y termina pidiendo algo? Entonces es una propuesta: se cambia la etiqueta y el cierre. ¿Dice "apruebas" fuera de los cuatro puntos de aprobación? Se cambia por una pregunta de decisión.
 10. ¿Todo el texto para el arquitecto está en español, salvo los nombres de los diagramas y del código? Se traduce lo demás.
-11. ¿Se leyó el archivo de "Lecturas obligatorias" que corresponde a este momento (en esta sesión)? Si no, se lee y se revisa la respuesta contra él antes de enviarla.
+11. ¿Se entiende **qué se decide y por qué está en la mesa** sin haber leído las respuestas anteriores? Si el problema no es evidente (una propuesta del tablero, una pregunta abierta), después de la línea principal va una línea de contexto, antes de la tabla: qué es y cómo se resuelve hoy. Lo ya hecho en el turno (un ADR registrado) va en "Lo que hice", no mezclado con la decisión (regla del plugin).
+12. ¿Se leyó el archivo de "Lecturas obligatorias" que corresponde a este momento (en esta sesión)? Si no, se lee y se revisa la respuesta contra él antes de enviarla.
 
 ## Al retomar
 
@@ -81,7 +82,7 @@ Cuando la respuesta muestra el bloque completo por retomar, el resumen del proye
 | Cierre del paso 1 | **Paso 1 listo para aprobar:** propósito, drivers e iteraciones previstas, en una frase | "Necesito que decidas" (aprobación) |
 | Abrir una iteración (pasos 2 y 3) | **Pasos 2 y 3 · Propuesta:** el objetivo de la iteración | "Si te parece, sigo…" |
 | Propuesta de un paso (5 o 6) | **Paso N · Propuesta:** qué se propone | "Si te parece, sigo…" |
-| Decisión con alternativas (paso 4) | **Paso 4 · Recomiendo:** la alternativa y su razón en pocas palabras | "Necesito que decidas" |
+| Decisión con alternativas (paso 4) | **Paso 4 · <qué se decide>: <de dónde sale: driver, pregunta o tablero>. Recomiendo:** la alternativa y su razón en pocas palabras (regla del plugin: el problema va antes de la recomendación) | "Necesito que decidas" |
 | Cierre de iteración (paso 7) | **Iteración N lista para cerrar:** lo que se logró, en una frase | "Necesito que decidas" (cierre y documentos) |
 | Retomar | **Vamos en:** sección, iteración y paso, y lo que sigue | "Necesito que decidas" o "Si te parece, sigo…" |
 | Hallazgo o problema | **Encontré:** qué no cuadra | "Necesito que decidas" (qué hacer) |
@@ -91,7 +92,7 @@ Cuando la respuesta muestra el bloque completo por retomar, el resumen del proye
 
 **"Listo" solo informa.** Una respuesta que abre con "**Listo:**" no pide ninguna decisión. Si al entregar algo hay que decidir (por ejemplo, si un diagrama queda así o se ajusta), la respuesta es una propuesta: abre con "**Paso N · Propuesta:**" o "**Sección N · Propuesta:**" y cierra con "Necesito que decidas".
 
-**"Apruebas" solo en los cinco puntos de aprobación** (fin de las secciones 1 y 2, paso 1, cierre de cada iteración y fin de la sección 4). Dentro de una sección o de un paso, cada parte se confirma como decisión: "¿Quedan estos diez casos de uso?", no "¿Apruebas los diez casos de uso?".
+**"Apruebas" solo en los cuatro puntos de aprobación** (fin de las secciones 1 y 2, paso 1 y cierre de cada iteración). Dentro de una sección o de un paso, cada parte se confirma como decisión: "¿Quedan estos diez casos de uso?", no "¿Apruebas los diez casos de uso?".
 
 Si una respuesta no encaja en ningún tipo, se usa la etiqueta más cercana; nunca se omite la línea principal.
 
@@ -136,7 +137,7 @@ Los ejemplos son ilustrativos: los nombres y los IDs cambian en cada proyecto. L
 ### Pregunta del paso 1
 
 ```
-ADD 3.0 · 3. Proceso de diseño · ronda 1 · Paso 1: Revisar entradas
+ADD 3.0 · 3. Proceso de diseño · Paso 1: Revisar entradas
 ```
 
 **Paso 1 · Prioridades: propongo prioridad alta para las tres restricciones que fijan la plataforma y el plazo.**
@@ -148,7 +149,7 @@ ADD 3.0 · 3. Proceso de diseño · ronda 1 · Paso 1: Revisar entradas
 | CON-4 Acceso desde el navegador | Media | Ya lo cumple cualquier aplicación web |
 
 **Necesito que decidas:**
-1. **¿Apruebas estas prioridades?**
+1. **¿Quedan estas prioridades?**
    Recomiendo sí, por lo de arriba.
 
 ### Cierre del paso 1
@@ -183,7 +184,7 @@ ADD 3.0 · Proceso de diseño
         [ ] Paso 5: Instanciar elementos, asignar responsabilidades e interfaces
         [ ] Paso 6: Bocetar vistas y registrar decisiones
         [ ] Paso 7: Analizar el diseño y revisar el objetivo
-  [ ] 4. Análisis
+  [–] 4. Análisis · no disponible en esta versión
   [ ] 5. Documentos
 ```
 
@@ -218,7 +219,7 @@ Alerta: CRN-7 Mantenimiento por el equipo apareció en la última reunión y no 
 ADD 3.0 · Iteración 2 de 6 · Paso 4 de 7: elegir conceptos de diseño
 ```
 
-**Paso 4 · Recomiendo: monolito modular, porque cumple CRN-2 Equipo pequeño sin el costo de operar varios servicios.**
+**Paso 4 · Estructura del servidor: la pide CRN-1 Estructura general. Recomiendo: monolito modular, porque cumple CRN-2 Equipo pequeño sin el costo de operar varios servicios.**
 
 | Alternativa | A favor | En contra |
 |-------------|---------|-----------|
@@ -265,12 +266,8 @@ Si te parece, sigo con el paso 6; si quieres cambiar algo, dímelo.
 Drivers completos: 4 de 29 · de prioridad alta: 3 de 22.
 
 **Necesito que decidas:**
-1. **¿Cierro la iteración 2?**
-   Recomiendo sí, porque cumple el objetivo.
-2. **¿Genero los documentos ahora?**
-   Recomiendo esperar a la iteración 3, porque cambia la vista de despliegue.
-
-Respóndeme cada ítem; para el 1, «apruebo» o lo que quieras cambiar.
+1. **¿Apruebas el cierre de la iteración 2?**
+   Recomiendo aprobar, porque cumple el objetivo.
 
 ### Hallazgo
 

@@ -1,6 +1,6 @@
 # Estado del plugin add
 
-Versión: **2.15.0** (2026-12-01). Este archivo dice qué tiene el plugin, qué se atendió y qué queda abierto. El detalle de cada hallazgo está en `backlog.md`.
+Versión publicada: **2.15.0** (2026-12-01). En prueba: **2.15.1**, que junta el próximo lote y se publica cuando esté completo. Este archivo dice qué tiene el plugin, qué se atendió y qué queda abierto. El detalle de cada hallazgo está en `backlog.md`.
 
 ## Cómo se trabaja
 
@@ -19,6 +19,8 @@ Versión: **2.15.0** (2026-12-01). Este archivo dice qué tiene el plugin, qué 
 | Marcas NEW, CHANGED y REMOVED de un sistema existente | `skills/start/references/diagrams.md`, "Sistema existente" |
 | Reglas de cada tipo de diagrama C4 | `skills/c4/references/` (`context.md`, `components.md`, `use-cases.md`, `sequence.md`); contenedores, en `c4/SKILL.md` |
 | Drivers de un sistema existente | `skills/drivers/references/existing-system.md` |
+| Cambios después de aprobar (diseño y secciones 1 y 2) | `skills/start/references/changes-after-approval.md` |
+| Flechas hacia elementos que existen | `skills/start/scripts/edge_refs.py` (lo usan los generadores y `check_drawio.py`) |
 | Iteración de entendimiento de un sistema existente | `skills/design/references/existing-system.md` |
 
 ## Lo atendido, por etapa
@@ -29,9 +31,10 @@ Versión: **2.15.0** (2026-12-01). Este archivo dice qué tiene el plugin, qué 
 | 2.10 – 2.12 | Revisión automática del método (`check_add.py`); secuencias con tabla de métodos; diagramas en inglés y documentos en español; rutas de los scripts limitadas al proyecto |
 | 2.13 | Sistema existente: iteración de entendimiento, ADR heredados, lo existente como drivers, reconstrucción de diagramas, marcas NEW/CHANGED/REMOVED, lectura del código en su lugar |
 | 2.14 | Costos con fuente, decisiones condicionadas, vistas que no pueden faltar; un spec por diagrama con varias páginas; exportación corregida |
+| 2.15.1 (en prueba) | Línea principal del paso 4 con el problema (91); ejemplos y reglas sin contradicciones (92, 93); flechas hacia elementos que no existen (94); razones del paso 4 con su fuente (95); cambio de requisito aparte (96) |
 | 2.15 | Consolidación: cada regla en un solo lugar y `c4` por tipo de diagrama (ver "Medición de la 2.15.0"). Imágenes del documento solo en PNG a escala 2, con aviso si quedan por debajo de 200 ppp (el SVG de la 2.14.4 se veía borroso). Los dos documentos se generan siempre juntos. Cierre: backlog 41, 65, 69, 76, 78 y 83. Vista de componentes solo con el detalle de los módulos principales |
 
-De 90 entradas del backlog, 80 están atendidas.
+De 101 entradas del backlog, 86 están atendidas.
 
 ## Abiertos
 
@@ -45,8 +48,13 @@ De 90 entradas del backlog, 80 están atendidas.
 | 23, 24 | Detalle en dos formas; falta la línea de las dos recomendaciones | Forma | La regla existe; medir con el banco |
 | 45, 47 | Complejidad de `build_json.py` y `check_add.py` (Sonar) | Código | Refactorizar en un lote aparte, con el banco como control |
 | 63 | Dijo que revisó las herramientas sin que faltara nada | Forma | La 2.15.0 quitó la regla que lo contradecía; verificar |
+| 97 | Revisión automática de la forma de cada respuesta | Forma | 2.16 |
+| 98 | Reglas 73 a 81 de una sola corrida | Método | 2.16: segunda corrida del banco |
+| 99 | Posible sesgo de alojamiento y seguridad en el paso 4 | Método | Verlo primero en una corrida |
+| 100 | Sección 4: análisis estilo ATAM | Método | 2.16 o después |
+| 101 | Layout automático de diagramas | Diagramas | Al final |
 
-Atendidos en el cierre de la 2.15.0, por verificar con el banco: 41, 65, 69, 76, 78, 83 y 90.
+Atendidos, por verificar con el banco: 41, 65, 69, 76, 78, 83 y 90 (2.15.0); 91, 95 y 96 (2.15.1).
 
 ## Medición de la 2.15.0
 
