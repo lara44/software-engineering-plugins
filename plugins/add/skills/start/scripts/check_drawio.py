@@ -22,6 +22,8 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 
+import edge_refs  # regla del plugin: flechas hacia elementos que existen
+
 
 def style_of(cell):
     out = {}
@@ -314,6 +316,8 @@ def check(path):
     for name, cells in pages(path):
         found = check_page(cells)
         problems += [f"[{name}] {p}" if many else p for p in found]
+    with open(path, encoding="utf-8") as f:
+        problems += ["Flecha hacia un elemento que no existe: " + d for d in edge_refs.dangling(f.read())]
     return problems
 
 

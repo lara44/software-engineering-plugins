@@ -114,7 +114,7 @@ Reglas del formato:
 - Las secciones siguen el orden de los casos de estudio del libro: 1. Caso de negocio; 2. Requisitos del sistema (casos de uso, escenarios de calidad, restricciones, preocupaciones), cada una en su archivo. Los supuestos van al final de la sección 2.
 - Cada archivo tiene su propia línea `Estado:` y su propia tabla "Cambios después de la aprobación".
 - IDs de ADD: UC-xx, QA-xx, CON-x, CRN-x, AS-x. Los objetivos no llevan ID.
-- Contexto: un párrafo, sin etiquetas ("Problema:") ni cifras de volumen. Listas con "Nombre: descripción", nunca flechas.
+- Contexto: uno a tres párrafos cortos, sin etiquetas ("Problema:") ni cifras de volumen. Listas con "Nombre: descripción", nunca flechas.
 - Casos de uso en lenguaje de negocio, sin términos técnicos, en tres columnas (ID, Caso de uso, Descripción): el actor va dentro de la descripción. Sin marcar primarios: eso se hace en el paso 1 de ADD.
 - Árbol de utilidad: atributo y refinamiento se escriben una sola vez, en la primera fila de su grupo (en Word se combinan verticalmente); la norma va junto al atributo; dentro de cada atributo, (A, A) primero; la columna Escenario lleva la frase completa.
 - Restricciones y preocupaciones en dos columnas (ID, texto), sin columna de tipo.
