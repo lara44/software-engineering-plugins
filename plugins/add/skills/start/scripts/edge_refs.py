@@ -7,6 +7,7 @@ el .drawio, y `check_drawio.py` al revisar uno hecho o editado a mano.
 """
 import html
 import re
+import sys
 import xml.etree.ElementTree as ET
 
 
@@ -39,3 +40,13 @@ def dangling(xml_text):
                 if ref is not None and ref not in ids:
                     out.append(f"{'[' + name + '] ' if many else ''}flecha «{text}» ({eid}): {word} «{ref}» no existe")
     return out
+
+
+def abort_if_dangling(xml_text):
+    """Para los generadores: si hay flechas rotas, lo dice y termina sin escribir el .drawio."""
+    bad = dangling(xml_text)
+    if bad:
+        print("ERROR: el spec tiene flechas hacia elementos que no existen; no se escribió el .drawio.")
+        for b in bad:
+            print("  -", b)
+        sys.exit(1)

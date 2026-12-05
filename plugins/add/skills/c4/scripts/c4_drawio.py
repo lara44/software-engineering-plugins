@@ -317,12 +317,7 @@ if __name__ == "__main__":
     with open(sys.argv[1], encoding="utf-8") as f:
         spec = json.load(f)
     xml = build_file(spec)
-    bad = edge_refs.dangling(xml)
-    if bad:
-        print("ERROR: el spec tiene flechas hacia elementos que no existen; no se escribió el .drawio.")
-        for b in bad:
-            print("  -", b)
-        sys.exit(1)
+    edge_refs.abort_if_dangling(xml)
     with open(sys.argv[2], "w", encoding="utf-8") as f:
         f.write(xml)
     n = len(spec.get("pages") or [spec])
