@@ -7,13 +7,23 @@ Uso, desde la raíz del proyecto:
     python3 check_add.py estado    # status.md frente a los encabezados de it-N.md + IDs citados
     python3 check_add.py paso2     # + drivers asignados a la iteración en curso que faltan en su paso 2
     python3 check_add.py cierre    # + tabla del paso 7 frente al tablero, decisiones sin driver, ADR citados
-Opción: --root architecture/add (por defecto).
+    python3 check_add.py paso4 --foto   # antes de la revisión de diseño: guarda las decisiones del paso 4
+    python3 check_add.py paso4          # después: no se perdió ninguna; fuente citada; algo que un ADR
+                                        # anterior descartó; citas del libro; supuestos con su pregunta
+    python3 check_add.py paso5 --foto   # igual para los pasos 5 y 6
+    python3 check_add.py paso5          # + responsabilidad o formato en dos elementos; relación sin forma
+                                        # de comunicación
+Opciones: --root architecture/add (por defecto); --it N (solo para el banco de pruebas: revisa
+otra iteración en modo de solo lectura, sin foto).
 
 Salida: una línea por aviso, "ERROR …" (hay que corregirlo) o "REVISAR …" (el plugin decide si
 se corrige o se explica al arquitecto). Sin avisos imprime "OK". Código de salida 1 si hay ERROR.
 """
 import argparse
+import difflib
+import json
 import os
+import unicodedata
 import re
 import sys
 from pathlib import Path
@@ -89,6 +99,27 @@ def table_rows(text):
     return rows
 
 
+def named_table(text, first_col_re):
+    """Filas de las tablas cuyo encabezado empieza con una columna que cumple first_col_re."""
+    rows, take = [], False
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        s = line.strip()
+        if not s.startswith("|"):
+            take = False
+            continue
+        if re.match(r"^\|[\s:|-]+\|$", s):
+            continue
+        nxt = lines[i + 1].strip() if i + 1 < len(lines) else ""
+        cells = [c.strip() for c in s.strip("|").split("|")]
+        if re.match(r"^\|[\s:|-]+\|$", nxt):  # encabezado
+            take = bool(re.match(first_col_re, cells[0], re.I))
+            continue
+        if take:
+            rows.append(cells)
+    return rows
+
+
 def header(text):
     m = re.search(r"<!--\s*estado(.*?)-->", text, re.S)
     data = {}
@@ -129,8 +160,10 @@ def adr_ids(text):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("modo", choices=["estado", "paso2", "cierre"])
+    ap.add_argument("modo", choices=["estado", "paso2", "cierre", "paso4", "paso5"])
     ap.add_argument("--root", default="architecture/add")
+    ap.add_argument("--it", type=int, help=argparse.SUPPRESS)  # solo banco de pruebas; solo lectura
+    ap.add_argument("--foto", action="store_true", help="paso4/paso5: guardar la foto antes de la revisión")
     args = ap.parse_args()
     root = Path(args.root)
     if inside(root) is None:
@@ -212,6 +245,47 @@ def main():
 
     if args.modo == "estado":
         return finish()
+    if args.modo in ("paso4", "paso5"):
+        if args.it is not None and args.foto:
+            error("--foto no se usa con --it: --it es de solo lectura")
+            return finish()
+        n = args.it if args.it is not None else en_curso
+        if n not in its:
+            error("no hay iteración %s para revisar" % (n if n is not None else "en curso"))
+            return finish()
+        path, text, _ = its[n]
+        snap = Path(path).parent / (".review-%s.json" % args.modo)
+        if args.foto:
+            if inside(snap) is None:
+                error("la foto quedaría fuera de la carpeta del proyecto")
+                return finish()
+            snap.write_text(json.dumps(snapshot(args.modo, text), ensure_ascii=False, indent=1), encoding="utf-8")
+            print("OK foto guardada: %s" % snap)
+            return 0
+        if args.it is None:  # flujo normal: se compara con la foto y se consume
+            if snap.is_file() and inside(snap):
+                before = json.loads(snap.read_text(encoding="utf-8"))
+                now = snapshot(args.modo, text)
+                for k in before:
+                    for item in before[k]:
+                        if item not in now.get(k, []):
+                            error("después de la revisión falta %s «%s»; nunca se borra: se marca pendiente de decisión"
+                                  % (k, item[:70]))
+                snap.unlink()
+            else:
+                revisar("no hay foto previa (%s --foto): no se puede comprobar que la revisión no borró filas"
+                        % args.modo)
+        for i in sorted(set(ID_RE.findall(text)) | set(AS_RE.findall(text))):
+            if i not in known:
+                error("%s cita %s, que no está en requirements.md ni en el tablero" % (path.name, i))
+        if args.modo == "paso4":
+            check_paso4(n, text, adr_dir, existing_adrs)
+        else:
+            check_paso5(n, text)
+        cited = "\n".join([text] + [read(adr_dir / ("%s.md" % a)) for a in sorted(adr_ids(text) & existing_adrs)])
+        check_citations(path.name, cited)
+        check_assumptions(path.name, text)
+        return finish()
     if not current:
         error("no hay iteración en curso para revisar (status.md e it-N.md)")
         return finish()
@@ -281,6 +355,17 @@ def main():
                 if st != "No abordado":
                     revisar("%s queda «%s» en una iteración de entendimiento; entender no aborda drivers" % (d, st))
 
+    # 4b. Lo "pendiente de decisión" bloquea el cierre de sus drivers (regla del plugin).
+    for titulo in ("Paso 4", "Paso 5", "Paso 6"):
+        for row in table_rows(section(text, titulo)):
+            joined = " ".join(row)
+            if re.search(r"pendiente de decisi[oó]n", joined, re.I):
+                for d in sorted(set(ID_RE.findall(joined))):
+                    if table.get(d) == "Completamente abordado":
+                        error("%s está «Completamente abordado» y la fila «%s» del %s sigue pendiente de decisión"
+                              % (d, row[0][:60], titulo.lower()))
+    check_assumptions(path.name, text)
+
     # 5. Cada decisión de los pasos 4 y 5 cita al menos un driver.
     for titulo in ("Paso 4", "Paso 5"):
         for row in table_rows(section(text, titulo)):
@@ -344,6 +429,136 @@ def main():
                 revisar("%s cambió después de la última vista generada: recorrer las vistas (cajas y flechas) "
                         "contra lo que decide" % a)
     return finish()
+
+
+# --- Revisión de los pasos 4 y 5 (regla del plugin; la parte de juicio la hace el agente
+#     design-reviewer). Todo sale como REVISAR: son señales para mirar, no fallas seguras.
+
+SOURCE_RE = re.compile(r"\b(?:" + ID + r"|AS-\d+|ADR-\d{3}|PA-\d+)\b|sources/", re.I)
+CODE_RE = re.compile(r"\b[A-Z]{2,}(?:-[A-Z0-9]+)+\b")  # FT-ADM-006 y parecidos
+NOT_CODES = re.compile(r"^(?:UC|QA|CON|CRN|AS|ADR|PA)-")
+COMM_RE = re.compile(r"s[ií]ncron|as[ií]ncron|https?|rest|grpc|cola|evento|mensaje|llamad|sql|consult|"
+                     r"en proceso|in-process|interfaz|api|sdk|webhook|archivo|lee|escrib|publica|suscrib|"
+                     r"invoca|llama|socket|smtp|correo|sftp|jdbc|orm|biblioteca|import|oidc|oauth|saml|"
+                     r"jwks|token|dns|alias|federa|obtiene|env[ií]a|recibe|carga|redirig|tcp|udp|ssh|s3|"
+                     r"mismo proceso", re.I)
+STOP = set("el la los las de del y o a en un una por para con que se al su sus lo como sin es".split())
+
+
+def norm(s):
+    s = unicodedata.normalize("NFKD", s.lower())
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    return " ".join(w for w in re.findall(r"[a-z0-9-]+", s) if w not in STOP)
+
+
+PLUGIN_ROOT = Path(__file__).resolve().parents[3]
+CITE_RE = re.compile(r"\b(CK(?:16|24))\s+§\s?([\d.]+(?:(?:\s*(?:,|y|a|–|-)\s*§?\s?)[\d.]+)*)")
+
+
+def citations(text):
+    out = set()
+    for book, nums in CITE_RE.findall(text):
+        for num in re.findall(r"\d+(?:\.\d+)*", nums):
+            out.add("%s §%s" % (book, num.rstrip(".")))
+    return out
+
+
+def check_citations(name, text):
+    """Toda cita del libro en los archivos del proyecto tiene que estar en el texto del plugin."""
+    known_cites = set()
+    for p in list(PLUGIN_ROOT.glob("skills/**/*.md")) + list(PLUGIN_ROOT.glob("agents/*.md")):
+        known_cites |= citations(p.read_text(encoding="utf-8"))
+    for c in sorted(citations(text) - known_cites):
+        revisar("%s (o un ADR que cita) cita «%s», que no está en el texto del plugin: verificar la sección" % (name, c))
+
+
+def check_assumptions(name, text):
+    """Cada «Supuesto:» cita su pregunta abierta (PA-x) o un supuesto aprobado (AS-x)."""
+    for line in text.splitlines():
+        for cell in line.split("|"):
+            if re.search(r"\bSupuesto:", cell) and not re.search(r"\b(?:PA|AS)-\d+\b", cell):
+                revisar("%s: «%s» no cita su pregunta abierta (PA-x) ni un supuesto aprobado (AS-x)"
+                        % (name, cell.strip()[:80]))
+
+
+def snapshot(modo, text):
+    """Lo que la revisión de diseño no puede borrar."""
+    if modo == "paso4":
+        return {"la decisión": [norm(r[0]) for r in table_rows(section(text, r"Paso 4")) if len(r) >= 2 and r[0]]}
+    elems = [norm(re.sub(r"\s*\(.*?\)", "", r[0])) for r in named_table(section(text, r"Paso 6"), r"Elemento")
+             if len(r) >= 2 and r[0]]
+    assign = [norm(r[0]) for r in table_rows(section(text, r"Paso 5")) if len(r) >= 2 and r[0]]
+    return {"el elemento": elems, "la asignación": assign}
+
+
+def check_paso4(n, text, adr_dir, existing_adrs):
+    rows = [r for r in table_rows(section(text, r"Paso 4")) if len(r) >= 2 and r[0]]
+    if not rows:
+        revisar("it-%d.md no tiene decisiones en la tabla del paso 4" % n)
+        return
+    # Alternativas descartadas de los ADR vigentes: (ADR, título normalizado).
+    discarded = []
+    for a in sorted(existing_adrs):
+        adr = read(adr_dir / ("%s.md" % a))
+        estado = re.search(r"^Estado:\s*(.*)$", adr, re.M)
+        if estado and estado.group(1).lower().startswith(("reemplazado", "heredado")):
+            continue
+        for title in re.findall(r"^###\s+(?:\d+\.\s*)?(.+)$", section(adr, r"Alternativas"), re.M):
+            if "(elegida)" in title.lower():
+                continue
+            t = norm(title)
+            if len(t.split()) >= 2:
+                discarded.append((a, t, title.strip()))
+    for row in rows:
+        decision, why = row[0], " ".join(row[1:])
+        if not SOURCE_RE.search(why):
+            revisar("paso 4 de it-%d.md: «%s» no cita fuente (driver, ADR, supuesto, pregunta o sources/)"
+                    % (n, decision[:70]))
+        d = norm(decision)
+        own = adr_ids(" ".join(row))
+        if re.search(r"reemplaza", " ".join(row), re.I):
+            continue
+        for a, t, title in discarded:
+            if a not in own and t in d:
+                revisar("paso 4 de it-%d.md: «%s» elige algo que %s descartó («%s»); "
+                        "si lo reemplaza, decirlo" % (n, decision[:60], a, title))
+
+
+def check_paso5(n, text):
+    resp = {}  # elemento -> lista de responsabilidades
+    for row in table_rows(section(text, r"Paso 5")):
+        if len(row) >= 2 and row[0] and not SOURCE_RE.search(" ".join(row[1:])):
+            revisar("paso 5 de it-%d.md: «%s» no cita fuente (driver, ADR, supuesto o pregunta)" % (n, row[0][:70]))
+    for row in named_table(section(text, r"Paso 6"), r"Elemento"):
+        if len(row) < 2 or not row[0]:
+            continue
+        key = re.sub(r"\s*\(.*?\)", "", row[0]).strip()
+        resp.setdefault(key, []).extend(c.strip() for c in re.split(r"[;.]\s+", row[1]) if c.strip())
+    # Un mismo formato o código en dos elementos.
+    owners = {}
+    for el, items in resp.items():
+        for code in set(CODE_RE.findall(" ".join(items))):
+            if not NOT_CODES.match(code):
+                owners.setdefault(code, set()).add(el)
+    flagged_pairs = set()
+    for code, els in sorted(owners.items()):
+        if len(els) > 1:
+            flagged_pairs.update((a, b) for a in els for b in els if a != b)
+            revisar("pasos 5 y 6 de it-%d.md: %s aparece en las responsabilidades de %s; "
+                    "¿una responsabilidad repetida?" % (n, code, " y ".join(sorted(els))))
+    # La misma responsabilidad, casi con las mismas palabras, en dos elementos.
+    flat = [(el, c, norm(c)) for el, items in resp.items() for c in items if len(norm(c).split()) >= 4]
+    seen = set()
+    for i, (e1, c1, n1) in enumerate(flat):
+        for e2, c2, n2 in flat[i + 1:]:
+            if e1 != e2 and (e1, e2) not in flagged_pairs and (e1, e2, n1) not in seen and difflib.SequenceMatcher(None, n1, n2).ratio() >= 0.85:
+                seen.add((e1, e2, n1))
+                revisar("pasos 5 y 6 de it-%d.md: «%s» (%s) y «%s» (%s) parecen la misma responsabilidad"
+                        % (n, c1[:50], e1, c2[:50], e2))
+    # Relaciones sin forma de comunicación (CK24 §4.5.3).
+    for cells in named_table(section(text, r"Paso 6"), r"Relaci"):
+        if len(cells) >= 2 and cells[0] and not COMM_RE.search(cells[1]):
+            revisar("paso 6 de it-%d.md: la relación «%s» no dice cómo se comunican" % (n, cells[0][:60]))
 
 
 def finish():
