@@ -1,6 +1,6 @@
 # Estado del plugin add
 
-Versión publicada: **2.15.0** (2026-12-01). En prueba: **2.15.1**, que junta el próximo lote y se publica cuando esté completo. Este archivo dice qué tiene el plugin, qué se atendió y qué queda abierto. El detalle de cada hallazgo está en `backlog.md`.
+Versión publicada: **2.15.1** (2026-12-04). En prueba: **2.16.0**, revisor de diseño en los pasos 4 y 5; se publica solo si cumple el protocolo de medición del banco. Este archivo dice qué tiene el plugin, qué se atendió y qué queda abierto. El detalle de cada hallazgo está en `backlog.md`.
 
 ## Cómo se trabaja
 
@@ -20,6 +20,7 @@ Versión publicada: **2.15.0** (2026-12-01). En prueba: **2.15.1**, que junta el
 | Reglas de cada tipo de diagrama C4 | `skills/c4/references/` (`context.md`, `components.md`, `use-cases.md`, `sequence.md`); contenedores, en `c4/SKILL.md` |
 | Drivers de un sistema existente | `skills/drivers/references/existing-system.md` |
 | Cambios después de aprobar (diseño y secciones 1 y 2) | `skills/start/references/changes-after-approval.md` |
+| Revisión de diseño de los pasos 4 y 5 | `skills/design/SKILL.md`, "Revisión de diseño en los pasos 4 y 5"; `agents/design-reviewer.md`; `check_add.py paso4`/`paso5` |
 | Flechas hacia elementos que existen | `skills/start/scripts/edge_refs.py` (lo usan los generadores y `check_drawio.py`) |
 | Iteración de entendimiento de un sistema existente | `skills/design/references/existing-system.md` |
 
@@ -31,10 +32,11 @@ Versión publicada: **2.15.0** (2026-12-01). En prueba: **2.15.1**, que junta el
 | 2.10 – 2.12 | Revisión automática del método (`check_add.py`); secuencias con tabla de métodos; diagramas en inglés y documentos en español; rutas de los scripts limitadas al proyecto |
 | 2.13 | Sistema existente: iteración de entendimiento, ADR heredados, lo existente como drivers, reconstrucción de diagramas, marcas NEW/CHANGED/REMOVED, lectura del código en su lugar |
 | 2.14 | Costos con fuente, decisiones condicionadas, vistas que no pueden faltar; un spec por diagrama con varias páginas; exportación corregida |
-| 2.15.1 (en prueba) | Línea principal del paso 4 con el problema (91); ejemplos y reglas sin contradicciones (92, 93); flechas hacia elementos que no existen (94); razones del paso 4 con su fuente (95); cambio de requisito aparte (96) |
+| 2.15.1 | Línea principal del paso 4 con el problema (91); ejemplos y reglas sin contradicciones (92, 93); flechas hacia elementos que no existen (94); razones del paso 4 con su fuente (95); cambio de requisito aparte (96) |
+| 2.16.0 (en prueba) | Revisor de diseño en los pasos 4 y 5: agente `design-reviewer` y `check_add paso4`/`paso5` (103) |
 | 2.15 | Consolidación: cada regla en un solo lugar y `c4` por tipo de diagrama (ver "Medición de la 2.15.0"). Imágenes del documento solo en PNG a escala 2, con aviso si quedan por debajo de 200 ppp (el SVG de la 2.14.4 se veía borroso). Los dos documentos se generan siempre juntos. Cierre: backlog 41, 65, 69, 76, 78 y 83. Vista de componentes solo con el detalle de los módulos principales |
 
-De 101 entradas del backlog, 86 están atendidas.
+De 104 entradas del backlog, 87 están atendidas; la 103 está en prueba.
 
 ## Abiertos
 

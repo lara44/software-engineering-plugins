@@ -103,6 +103,8 @@ Cada una de las tres partes se confirma como decisión ("¿Quedan estas priorida
 
 ### Paso 4: elegir los conceptos de diseño (CK24 §4.4; CK16 §4.3.2.3)
 
+Antes de mostrar cada decisión con alternativas, y después de registrarla, va la "Revisión de diseño en los pasos 4 y 5".
+
 Conceptos: arquitecturas de referencia, patrones, tácticas, patrones de despliegue y componentes o tecnologías externas.
 
 Antes de proponer, en la iteración de estructura general: revisar los casos de uso y las "Notas para el diseño (para el proceso de diseño)" de `requirements.md` para listar todos los elementos que la estructura necesita aunque su detalle llegue después (por ejemplo, un almacén para los archivos adjuntos, un archivo que se exporta, un sistema externo), y proponerlos como decisiones de esta iteración. Así ninguna vista sale incompleta.
@@ -139,6 +141,8 @@ Reglas:
 - Las restricciones normativas se revisan obligación por obligación, no solo por tema.
 
 ### Paso 5: instanciar elementos, asignar responsabilidades y definir interfaces (CK24 §4.5 y §4.6; CK16 §4.3.2.4)
+
+Antes de mostrar la propuesta, y después de registrarla, va la "Revisión de diseño en los pasos 4 y 5".
 
 - El asistente propone cómo se concretan los conceptos del paso 4 en este sistema: qué elementos se crean, qué responsabilidades tiene cada uno y cómo se relacionan. El arquitecto confirma o ajusta. Se registran en la tabla "Decisiones de instanciación | Fundamentación" de `it-N.md`.
 - **Cómo se instancia depende del tipo de concepto** (CK24 §4.5.1): una arquitectura de referencia se personaliza (se agregan o quitan elementos); un patrón se adapta (cuántos elementos, con qué responsabilidad y cómo se conectan); un patrón de despliegue fija réplicas, balanceo, ubicación y los recursos del proveedor de nube; una táctica necesita otro concepto que la haga realidad (un patrón, un componente externo o una solución propia), y se dice cuál; un framework se asocia a un módulo o se configura.
@@ -193,6 +197,30 @@ Si en el paso 6 o en el recorrido del paso 7 falta algo que no se decidió (un s
 1. Decirlo en una línea: qué falta y en qué vista o paso apareció.
 2. Volver al paso 4 de la **misma iteración**, decidir con su método y continuar desde ahí. La iteración sigue abierta, así que no es un cambio después de aprobar.
 3. Si lo que falta es un driver, decirlo: se agrega con `drivers` y entra al tablero.
+
+## Revisión de diseño en los pasos 4 y 5 (regla del plugin)
+
+El libro recomienda que el diseño lo revise alguien distinto del autor (CK24 §4.2.7). El plugin adelanta esa revisión a los pasos 4 y 5, donde nacen los errores; no reemplaza el análisis del paso 7.
+
+**Orden**, cada vez que se va a mostrar una decisión con alternativas del paso 4 o la propuesta del paso 5:
+1. Escribirla en `it-N.md` y correr `python3 <carpeta de start>/scripts/check_add.py paso4 --foto` (o `paso5 --foto`). La foto guarda lo que la revisión no puede borrar.
+2. Pasarle al agente `design-reviewer` del plugin el texto de la propuesta, los IDs de los drivers con su nombre corto, un índice de los ADR (id, título, decisión, alternativas descartadas) y las decisiones ya tomadas en la iteración. Nada de archivos completos. Devuelve hasta 5 hallazgos, cada uno con su tipo. **Sin agentes** (por ejemplo, en Copilot CLI): la skill lee `../../agents/design-reviewer.md` (ruta desde la carpeta de esta skill; en el plugin, `agents/design-reviewer.md`) y se hace ella misma esas preguntas. Si no encuentra el archivo, lo dice en una línea; nunca sigue como si hubiera revisado.
+3. Aplicar los hallazgos en `it-N.md` (tabla de abajo) y correr `check_add.py paso4` (o `paso5`). Compara con la foto: si falta una decisión, un elemento o una asignación, es ERROR y se repone. También avisa de fuentes que faltan, algo que un ADR descartó, responsabilidades en dos elementos, relaciones sin forma de comunicación, citas del libro que no están en el plugin y supuestos sin su pregunta.
+4. Mostrar la propuesta. **La tabla del chat se copia de `it-N.md`**, no se redacta aparte.
+
+**Qué se hace con cada tipo de hallazgo:**
+
+| Tipo | Qué hace la skill |
+|------|-------------------|
+| Forma | Lo corrige sola y lo dice en "Lo que hice" |
+| Sin fuente | Pone la fuente si existe; si no, escribe "Supuesto: … (PA-x)" en la misma fila, con su pregunta abierta en `sources/questions.md` (se agrega si no existe). No borra la fila |
+| Duplicado, Escondida, Alternativa | No lo resuelve. Si es un concepto de diseño nuevo, vuelve al paso 4 (abajo); si no, la fila queda "pendiente de decisión" y se le pregunta al arquitecto |
+| Choque | Siempre al arquitecto, nunca se corrige solo |
+
+- **Nunca se borran filas** ni se quita lo que la respuesta ya decía (lo registrado, lo que quedó completo). Lo que falta por decidir queda en su fila como "pendiente de decisión". Una fila pendiente impide marcar su driver como "Completamente abordado" al cierre (`check_add.py cierre`).
+- **Máximo dos preguntas** en "Necesito que decidas". Si los hallazgos dejan más decisiones, se muestran las dos más importantes y el resto va al backlog del tablero (`kanban.md`) como "pendiente de decisión", con una línea en la respuesta.
+- **Volver al paso 4.** Si en el paso 5 aparece un concepto de diseño nuevo (por ejemplo, un componente compartido), se vuelve al paso 4 dentro de la misma iteración: el encabezado de `it-N.md` vuelve a `step: 4`, `status.md` también, y el paso 4 anota "Retorno desde el paso 5: <motivo>", con sus alternativas, costos y ADR. Una sola vuelta por iteración: un segundo concepto nuevo queda "pendiente para la iteración siguiente" en el backlog del tablero.
+- **En "Lo que hice"**, una línea: "El revisor encontró N; corregí X; te dejo Y para decidir". Si encontró 0, no se menciona.
 
 ## Revisar una decisión de una iteración cerrada
 
