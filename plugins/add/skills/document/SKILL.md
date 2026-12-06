@@ -35,6 +35,9 @@ node <carpeta-de-esta-skill>/scripts/gen_doc.js architecture/add/5-documents/sou
 ```
 
 Si el generador imprime "AVISO: … ppp en la hoja", esa imagen se reexporta a escala 2 y se genera otra vez antes de entregar (regla del plugin).
+Si imprime "AVISO: … salió cortada de draw.io", esa imagen se reexporta a escala 1 (o se parte el diagrama) y se genera otra vez; un Word con una imagen cortada no se entrega (regla del plugin).
+Si imprime "AVISO: el comentario de la versión … tiene N palabras", ese comentario se deja en una línea en `document.json` y se genera otra vez (cambio de presentación).
+Si imprime "AVISO: el texto para el Word nombra «…»", esa frase se reescribe sin la ruta en el archivo de donde sale (las notas del documento o el archivo del proceso) y se genera otra vez: el Word no lleva rutas de archivos ni carpetas (regla del plugin).
 
 ```
 document/
@@ -53,7 +56,7 @@ document/
 - `doc_style.js`: el estilo común (fuente, títulos, tablas, fichas, imágenes, portada, tabla de contenido en dos pasadas). Lo usan `gen_doc.js` y el generador de `record`; un cambio de estilo aquí cambia los dos documentos.
 - `gen_doc.js`: todo el documento a partir de su JSON, con el estilo de `doc_style.js`: fuente Calibri de 11 pt con interlineado 1,15 (fijados en el estilo, para que Word y LibreOffice muestren lo mismo; donde no está Calibri, LibreOffice usa Carlito, que tiene sus mismas medidas), encabezados con espacio antes y después, párrafos justificados, tablas con encabezado negro y líneas grises finas, fichas de escenario y de ADR, tabla de contenido numerada en dos pasadas e imágenes con su tamaño real. Requieren la librería `docx`, LibreOffice (`soffice`) y poppler (`pdftotext`).
 - Las imágenes se leen directamente de los PNG del proyecto (`architecture/add/1-business-case/diagrams/images/`, `architecture/add/2-requirements/diagrams/images/`, `architecture/add/3-design-process/views/images/` y `architecture/add/3-design-process/.../diagrams/images/`), con rutas relativas al JSON. No se copian.
-- El Word se nombra con la versión de la última fila de `control`. Las versiones anteriores no se borran ni se sobrescriben.
+- El Word se nombra con la versión de la última fila de `control`. Las versiones anteriores no se borran ni se sobrescriben; la única excepción es regenerar la **misma** versión por presentación, que reemplaza sus propios archivos (el contenido es el mismo).
 
 **No se modifican por proyecto.** Si el arquitecto pide un ajuste de estilo, se propone como cambio a los scripts del plugin.
 
@@ -69,15 +72,20 @@ Antes de instalar, buscar si ya están: en Mac, LibreOffice suele estar en `/App
 
 **Versión:** `<ronda>.<última iteración cerrada>`, tomada de `architecture/add/status.md` y de los encabezados de las iteraciones. Si `status.md` tiene "Número mayor de la ronda 1: M" (proyecto migrado con documentos anteriores), el número mayor es `M + ronda − 1`.
 - Antes de cerrar la primera iteración de la ronda: `<ronda>.0` (por ejemplo, 1.0 con solo las secciones 1 y 2 y el paso 1).
-- Si esa versión ya existe en `architecture/add/5-documents/` y desde entonces hubo correcciones sin iteración nueva, se agrega un tercer número (1.5.1, 1.5.2).
+- Si esa versión ya existe en `architecture/add/5-documents/` y desde entonces hubo correcciones **de contenido** sin iteración nueva, se agrega un tercer número (1.5.1, 1.5.2). Si solo cambió la presentación, se regenera la misma versión (ver "Solo cambios de contenido").
 - Si la versión ya existe y no cambió nada, decirlo y no generar.
 
 **Control del documento:** es el mismo en los dos documentos (`record` lo copia de `document.json`). Se conservan todas las filas anteriores (de `architecture/add/5-documents/source/document.json`, si existe) y se agrega una por versión nueva. El comentario no se le pide al arquitecto: sale de los archivos.
-- Una iteración cerrada: "Iteración N: <objetivo>. ADR nuevos: <IDs>. Vistas: <las que cambiaron>."
-- Varias iteraciones cerradas desde la última versión: una fila con todas.
+- **Una línea por fila** (regla del plugin): hasta 15 palabras; el detalle está en el registro de diseño. `build_json.py` avisa las filas más largas.
+- Una iteración cerrada: "Iteración N: <objetivo en pocas palabras>."
+- Varias iteraciones cerradas desde la última versión: una fila con todas ("Iteraciones 2 y 3: <objetivos en pocas palabras>.").
 - La primera versión de una ronda nueva: "Ronda R: <qué la abrió>."
-- Una corrección: lo que se corrigió, tomado de "Cambios después de la aprobación" de `business-case.md` o `requirements.md`, o de lo que pidió el arquitecto.
-- "Cambiado por": los autores de `cover.json` ("Por"), salvo que el arquitecto diga otra cosa.
+- Una corrección **de contenido** (agrega, quita o cambia información: un requisito, una tabla a la que le faltaban drivers): qué se corrigió, en una línea ("Requisitos ajustados al anteproyecto v5.").
+- **Qué no agrega fila** (regla del plugin): un cambio solo de presentación (formato, estilo, mover cajas, una etiqueta, reexportar un diagrama, regenerar por una versión nueva del plugin). Se regeneran los archivos de la versión actual. Este es el único lugar de esta regla; las demás skills apuntan aquí.
+- Sin columna de autores: los autores van en la portada (`cover.json`, "Por"). La cuarta posición de cada fila (`["<versión>", "<fecha>", "<autores>", "<comentario>"]`) se conserva en el JSON, pero no va al Word.
+- **Versiones anteriores a ADD** (proyecto migrado, con "Número mayor de la ronda 1: M" en `status.md`): una sola fila "1.0–<última>" con la fecha de la última y el comentario "Versiones anteriores al proceso con ADD."
+- Acortar los comentarios de filas ya existentes o juntar las versiones anteriores a ADD es un cambio de presentación: no agrega fila ni número.
+- **Solo cambios de contenido** (regla del plugin). Regenerar por formato, imágenes o una versión nueva del plugin, sin cambiar el diseño ni los requisitos, no agrega fila ni número: se regeneran los archivos de la versión actual. El control nunca nombra el plugin ni su versión.
 
 **Idioma (regla del plugin).** El texto va en español; los diagramas, en inglés (`../start/references/diagrams.md`, "Idioma de los diagramas"). Cada elemento se nombra en el texto con su nombre en inglés, el mismo del diagrama, y la primera vez con su nombre en español entre paréntesis, como en la tabla "Elemento | Responsabilidad" de la iteración. No se inventan traducciones.
 
@@ -116,7 +124,7 @@ Las rutas de imágenes son relativas al JSON (por ejemplo, `../../3-design-proce
 2. Calcular la versión y las filas nuevas de control (ver "Versión y control del documento"). Si hay una iteración abierta, decir en una línea que no entra.
 3. Si no existe `cover.json`, pedir los datos de portada una vez y generar la portada.
 4. Verificar que existan los PNG de todas las vistas que se van a usar. Si falta uno, convertir su `.drawio` a PNG como dice `../start/references/diagrams.md`, "Renderizar y revisar"; si no se puede, decirlo y seguir sin esa imagen, marcada como pendiente.
-5. Archivar las versiones anteriores: mover cada `Architecture-Document-v<X>` y `ADD-Design-Record-v<X>` (Word y PDF) que haya en la raíz de `architecture/add/5-documents/` a `architecture/add/5-documents/previous-versions/v<X>/`, una subcarpeta por versión con los documentos de esa versión. Se mueven sin pedir aprobación; nunca se borran ni se sobrescriben. En la raíz de `architecture/add/5-documents/` queda solo la versión que se genera. Nada más de `architecture/add/5-documents/` se mueve.
+5. Archivar las versiones anteriores (no la que se regenera por presentación): mover cada `Architecture-Document-v<X>` y `ADD-Design-Record-v<X>` (Word y PDF) que haya en la raíz de `architecture/add/5-documents/` a `architecture/add/5-documents/previous-versions/v<X>/`, una subcarpeta por versión con los documentos de esa versión. Se mueven sin pedir aprobación; nunca se borran ni se sobrescriben. En la raíz de `architecture/add/5-documents/` queda solo la versión que se genera. Nada más de `architecture/add/5-documents/` se mueve.
 6. Escribir en `document-notes.json` solo la redacción que cambió desde la versión anterior (con el formato de esas claves en `references/document-json.md`) y la fila nueva del control (`"control_nueva": ["<versión>", "<fecha>", "<autores>", "<cambios>"]`). No se copia a mano nada de los archivos del proceso. Correr `build_json.py document` y generar el Word.
 7. Cargar `record` y generar el registro de diseño ADD con la misma versión (ver arriba). Si falla, se dice en la respuesta como alerta y no se da por terminado.
 8. Verificar (abajo), actualizar "Último documento generado" en `status.md` y devolver la versión y las rutas. El resumen para el arquitecto: versión, qué incluye y qué quedó pendiente, en máximo cinco líneas.

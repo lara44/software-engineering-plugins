@@ -1,6 +1,6 @@
 # Estado del plugin add
 
-Versión publicada: **2.15.1** (2026-12-04). En prueba: **2.16.0**, revisor de diseño en los pasos 4 y 5; se publica solo si cumple el protocolo de medición del banco. Este archivo dice qué tiene el plugin, qué se atendió y qué queda abierto. El detalle de cada hallazgo está en `backlog.md`.
+Versión publicada: **2.16.0** (2026-12-05; el agente revisor sin medición formal). En prueba: **2.17.1**, registro conciso. Este archivo dice qué tiene el plugin, qué se atendió y qué queda abierto. El detalle de cada hallazgo está en `backlog.md`.
 
 ## Cómo se trabaja
 
@@ -19,7 +19,9 @@ Versión publicada: **2.15.1** (2026-12-04). En prueba: **2.16.0**, revisor de d
 | Marcas NEW, CHANGED y REMOVED de un sistema existente | `skills/start/references/diagrams.md`, "Sistema existente" |
 | Reglas de cada tipo de diagrama C4 | `skills/c4/references/` (`context.md`, `components.md`, `use-cases.md`, `sequence.md`); contenedores, en `c4/SKILL.md` |
 | Drivers de un sistema existente | `skills/drivers/references/existing-system.md` |
-| Cambios después de aprobar (diseño y secciones 1 y 2) | `skills/start/references/changes-after-approval.md` |
+| Cambios después de aprobar (diseño y secciones 1 y 2), con las excepciones a «lo cerrado no se edita» | `skills/start/references/changes-after-approval.md` |
+| Qué agrega fila al control del documento | `skills/document/SKILL.md`, "Versión y control del documento" (desde la 2.17.1) |
+| Bitácora: historia de cada iteración y del paso 1 | `round-R/it-N/log.md` y `round-R/log.md` del proyecto; reglas en `skills/design/SKILL.md`, "Bitácora" |
 | Revisión de diseño de los pasos 4 y 5 | `skills/design/SKILL.md`, "Revisión de diseño en los pasos 4 y 5"; `agents/design-reviewer.md`; `check_add.py paso4`/`paso5` |
 | Flechas hacia elementos que existen | `skills/start/scripts/edge_refs.py` (lo usan los generadores y `check_drawio.py`) |
 | Iteración de entendimiento de un sistema existente | `skills/design/references/existing-system.md` |
@@ -33,10 +35,12 @@ Versión publicada: **2.15.1** (2026-12-04). En prueba: **2.16.0**, revisor de d
 | 2.13 | Sistema existente: iteración de entendimiento, ADR heredados, lo existente como drivers, reconstrucción de diagramas, marcas NEW/CHANGED/REMOVED, lectura del código en su lugar |
 | 2.14 | Costos con fuente, decisiones condicionadas, vistas que no pueden faltar; un spec por diagrama con varias páginas; exportación corregida |
 | 2.15.1 | Línea principal del paso 4 con el problema (91); ejemplos y reglas sin contradicciones (92, 93); flechas hacia elementos que no existen (94); razones del paso 4 con su fuente (95); cambio de requisito aparte (96) |
-| 2.16.0 (en prueba) | Revisor de diseño en los pasos 4 y 5: agente `design-reviewer` y `check_add paso4`/`paso5` (103) |
+| 2.17.0 | Registro conciso: bitácora aparte que no va al Word, pasos con el tamaño del libro, Word sin rutas, control del documento solo con contenido, regla 0 al actualizar (105 a 110) |
+| 2.17.1 (en prueba) | Cada vista completa una sola vez en el registro, con una línea corta de qué cambió; control del documento en una línea por fila y sin columna de autores; aviso de imagen cortada por draw.io; la presentación no agrega fila al control; las fotos de iteraciones cerradas no se limpian; límite de la decisión en los pasos 4 y 5, y el cierre vuelve a revisarlos; ventana de corrección de la última iteración cerrada (111 a 117, 120 a 126) |
+| 2.16.0 | Revisor de diseño en los pasos 4 y 5: agente `design-reviewer` y `check_add paso4`/`paso5` (103) |
 | 2.15 | Consolidación: cada regla en un solo lugar y `c4` por tipo de diagrama (ver "Medición de la 2.15.0"). Imágenes del documento solo en PNG a escala 2, con aviso si quedan por debajo de 200 ppp (el SVG de la 2.14.4 se veía borroso). Los dos documentos se generan siempre juntos. Cierre: backlog 41, 65, 69, 76, 78 y 83. Vista de componentes solo con el detalle de los módulos principales |
 
-De 104 entradas del backlog, 87 están atendidas; la 103 está en prueba.
+De 127 entradas del backlog, 105 están atendidas; la 103 (revisor) está publicada sin medición formal.
 
 ## Abiertos
 
@@ -55,6 +59,10 @@ De 104 entradas del backlog, 87 están atendidas; la 103 está en prueba.
 | 99 | Posible sesgo de alojamiento y seguridad en el paso 4 | Método | Verlo primero en una corrida |
 | 100 | Sección 4: análisis estilo ATAM | Método | 2.16 o después |
 | 101 | Layout automático de diagramas | Diagramas | Al final |
+| 104 | Revisión a pedido de una iteración cerrada | Método | Próximo lote |
+| 114 | Caso de uso repartido entre dos módulos al proponer los principales | Método | Vigilar |
+| 118 | Legibilidad de los diagramas en el documento (letra de 2 a 3 pt) | Diagramas | Lote: aviso bajo 7 pt, lienzos verticales, partir diagramas, sin compresión de Word |
+| 119 | Columnas del paso 7 | Documentos | Estrechar las de estado |
 
 Atendidos, por verificar con el banco: 41, 65, 69, 76, 78, 83 y 90 (2.15.0); 91, 95 y 96 (2.15.1).
 

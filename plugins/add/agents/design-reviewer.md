@@ -15,7 +15,7 @@ El texto de la propuesta tal como se va a mostrar, los IDs de los drivers con su
 
 | Tipo | Qué es, en una línea |
 |------|----------------------|
-| Forma | Algo que no es un elemento está en la tabla de elementos, o una fila no dice de qué driver o ADR sale |
+| Forma | Algo que no es un elemento está en la tabla de elementos; una fila del paso 5 no es un elemento, una responsabilidad, una relación ni la asignación a un nodo de despliegue (por ejemplo, «Pruebas»); o una fila no dice de qué driver o ADR sale |
 | Sin fuente | Una razón o un hecho del dominio no dice de dónde sale (driver, ADR, entrevista, visita, pregunta respondida), o un efecto no confirmado se usa a favor de una sola alternativa |
 | Duplicado | La misma responsabilidad, o el mismo formato o dato, queda en dos elementos; o un elemento junta cosas que no van juntas |
 | Escondida | La propuesta da por decidido algo que nadie decidió, o mete un concepto de diseño nuevo que corresponde al paso 4 |

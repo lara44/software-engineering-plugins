@@ -21,6 +21,9 @@ se corrige o se explica al arquitecto). Sin avisos imprime "OK". Código de sali
 """
 import argparse
 import difflib
+import hashlib
+import html
+import xml.etree.ElementTree as ET
 import json
 import os
 import unicodedata
@@ -160,10 +163,11 @@ def adr_ids(text):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("modo", choices=["estado", "paso2", "cierre", "paso4", "paso5"])
+    ap.add_argument("modo", choices=["estado", "paso2", "cierre", "paso4", "paso5", "ventana"])
     ap.add_argument("--root", default="architecture/add")
     ap.add_argument("--it", type=int, help=argparse.SUPPRESS)  # solo banco de pruebas; solo lectura
-    ap.add_argument("--foto", action="store_true", help="paso4/paso5: guardar la foto antes de la revisión")
+    ap.add_argument("--foto", action="store_true", help="paso4/paso5/ventana: guardar la foto antes de cambiar")
+    ap.add_argument("--fotos", action="store_true", help="ventana: qué fotos de diagramas se pueden reemplazar por la vista vigente")
     args = ap.parse_args()
     root = Path(args.root)
     if inside(root) is None:
@@ -229,6 +233,11 @@ def main():
     if len(abiertas) > 1:
         error("hay más de una iteración abierta: %s" % ", ".join("it-%d" % n for n in abiertas))
 
+    # Ventana de corrección (regla del plugin, 2.17.1): solo la última iteración cerrada de la ronda,
+    # mientras no se abra la siguiente; un script compara antes y después.
+    if args.modo == "ventana":
+        return window(args, its, abiertas, cerradas, adr_dir, existing_adrs, root)
+
     # 2. IDs citados que no existen (paso 1, tablero e iteración en curso).
     current = its.get(en_curso)
     scope = {"step-1.md": step1, "kanban.md": kanban}
@@ -242,6 +251,14 @@ def main():
         if name in ("step-1.md", "kanban.md"):  # los de la iteración en curso se revisan al cierre
             for a in sorted(adr_ids(text) - existing_adrs):
                 error("%s cita %s y no existe adr/%s.md" % (name, a, a))
+
+    # 2b. Historia dentro de los archivos del diseño: va en la bitácora (regla del plugin, 2.17).
+    files = [("step-1.md", step1)] + [(its[k][0].name, its[k][1]) for k in sorted(its)]
+    for name, text in files:
+        found = history(text)
+        if found:
+            revisar("%s tiene historia que va en la bitácora (log.md), no en el diseño: «%s»%s"
+                    % (name, found[0][:80], " y %d más" % (len(found) - 1) if len(found) > 1 else ""))
 
     if args.modo == "estado":
         return finish()
@@ -323,6 +340,10 @@ def main():
                             % (row[0][:60], d, n, d))
 
     if args.modo == "paso2":
+        objetivo = next((l for l in paso2.splitlines() if l.strip() and not l.lstrip().startswith(("-", "|", "#"))), "")
+        if len(objetivo.split()) > 45:
+            revisar("el objetivo del paso 2 tiene %d palabras; el libro lo dice en una o dos frases (unas 45)"
+                    % len(objetivo.split()))
         return finish()
 
     # 4. Cierre: tabla del paso 7 frente al tablero.
@@ -428,6 +449,11 @@ def main():
             if (adr_dir / ("%s.md" % a)).stat().st_mtime > last_view + 1:
                 revisar("%s cambió después de la última vista generada: recorrer las vistas (cajas y flechas) "
                         "contra lo que decide" % a)
+    # 10. Al cierre se vuelven a correr las revisiones de los pasos 4 y 5 (regla del plugin, 2.17.1):
+    #     una iteración que empezó antes de que existieran, o que siguió con avisos, no se cierra sin verlos.
+    if not understanding:
+        check_paso4(n, text, adr_dir, existing_adrs)
+        check_paso5(n, text)
     return finish()
 
 
@@ -451,7 +477,8 @@ def norm(s):
     return " ".join(w for w in re.findall(r"[a-z0-9-]+", s) if w not in STOP)
 
 
-PLUGIN_ROOT = Path(__file__).resolve().parents[3]
+_here = Path(__file__).resolve()
+PLUGIN_ROOT = _here.parents[3] if len(_here.parents) > 3 else None  # skills/start/scripts/ -> raíz
 CITE_RE = re.compile(r"\b(CK(?:16|24))\s+§\s?([\d.]+(?:(?:\s*(?:,|y|a|–|-)\s*§?\s?)[\d.]+)*)")
 
 
@@ -465,6 +492,9 @@ def citations(text):
 
 def check_citations(name, text):
     """Toda cita del libro en los archivos del proyecto tiene que estar en el texto del plugin."""
+    if PLUGIN_ROOT is None or not (PLUGIN_ROOT / "skills").is_dir():
+        revisar("no se encontró la carpeta del plugin: no se revisaron las citas del libro")
+        return
     known_cites = set()
     for p in list(PLUGIN_ROOT.glob("skills/**/*.md")) + list(PLUGIN_ROOT.glob("agents/*.md")):
         known_cites |= citations(p.read_text(encoding="utf-8"))
@@ -481,6 +511,145 @@ def check_assumptions(name, text):
                         % (name, cell.strip()[:80]))
 
 
+def window_signature(text):
+    """Lo que una corrección de forma no puede cambiar: drivers, supuestos, ADR, elementos y el paso 7."""
+    elems = [norm(re.sub(r"\s*\(.*?\)", "", r[0])) for r in named_table(section(text, r"Paso 6"), r"Elemento")
+             if len(r) >= 2 and r[0]]
+    paso7 = [" | ".join(norm(c) for c in r) for r in table_rows(section(text, r"Paso 7"))]
+    # Elementos que el paso 5 nombra al inicio de cada fila ("Elemento: …"); juntar filas está bien,
+    # que un elemento desaparezca del paso 5 no.
+    p5 = {norm(re.sub(r"\s*\(.*?\)", "", r[0].split(":")[0])) for r in table_rows(section(text, r"Paso 5"))
+          if len(r) >= 2 and ":" in r[0]}
+    return {"el driver": sorted(set(ID_RE.findall(text))), "el supuesto": sorted(set(AS_RE.findall(text))),
+            "la pregunta abierta": sorted(set(re.findall(r"\b(PA-\d+)\b", text))),
+            "el ADR": sorted(adr_ids(text)), "el elemento": sorted(set(elems)), "el elemento del paso 5": sorted(p5),
+            "la fila del paso 7": paso7}
+
+
+def _drawio_text(v):
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", v or ""))).strip()
+
+
+def support_modules(drawio):
+    """Módulos de soporte cerrados en una vista (regla 0): cajas cuyo tipo dice «support»."""
+    out = set()
+    for c in ET.parse(drawio).getroot().iter("mxCell"):
+        if (c.get("id") or "").endswith("_title") and "support" in (c.get("value") or "").lower():
+            b = re.search(r"<b>(.*?)</b>", html.unescape(c.get("value") or ""), re.S)
+            if b:
+                out.add(_drawio_text(b.group(1)))
+    return out
+
+
+def module_components(drawio, module):
+    """Componentes dibujados dentro del grupo «<módulo> · …» en cualquier página de un .drawio."""
+    found = set()
+    for d in ET.parse(drawio).getroot().iter("diagram"):
+        cells = list(d.iter("mxCell"))
+        geo = {}
+        for c in cells:
+            g = c.find("mxGeometry")
+            if c.get("vertex") and g is not None and c.get("parent") == "1":
+                geo[c.get("id")] = tuple(float(g.get(k, 0)) for k in ("x", "y", "width", "height"))
+        groups = [geo[c.get("id")] for c in cells if c.get("id") in geo
+                  and _drawio_text(c.get("value")).lower().startswith(module.lower() + " ·")]
+        for c in cells:
+            if not (c.get("id") or "").endswith("_title"):
+                continue
+            box = geo.get(c.get("parent"))
+            b = re.search(r"<b>(.*?)</b>", html.unescape(c.get("value") or ""), re.S)
+            if box and b and any(gx <= box[0] and gy <= box[1] and box[0] + box[2] <= gx + gw and box[1] + box[3] <= gy + gh
+                                 for gx, gy, gw, gh in groups):
+                found.add(_drawio_text(b.group(1)))
+    return found
+
+
+def window_photos(n, its, root):
+    """Una foto de la última iteración cerrada se puede reemplazar por la vista vigente solo si esa
+    iteración no diseñó por dentro los módulos que la vista vigente cierra (regla del plugin, 2.17.1)."""
+    views = root / "3-design-process" / "views"
+    photo_dir = Path(its[n][0]).parent / "diagrams"
+    for view in sorted(views.glob("*.drawio")):
+        photo = photo_dir / view.name
+        if not photo.is_file():
+            continue
+        prev = next((Path(its[k][0]).parent / "diagrams" / view.name for k in sorted(its, reverse=True)
+                     if k < n and (Path(its[k][0]).parent / "diagrams" / view.name).is_file()), None)
+        bad = []
+        for m in sorted(support_modules(view)):
+            now = module_components(photo, m)
+            before = module_components(prev, m) if prev else set()
+            if now != before:
+                bad.append("%s (%s)" % (m, ", ".join(sorted(now ^ before))[:120]))
+        if bad:
+            error("la foto %s de it-%d diseña por dentro %s, que la vista vigente cierra: esa foto se queda"
+                  % (view.name, n, "; ".join(bad)))
+        else:
+            print("OK %s: it-%d no cambió por dentro los módulos que la vista vigente cierra; la foto se puede "
+                  "reemplazar por la vista vigente" % (view.name, n))
+
+
+def window(args, its, abiertas, cerradas, adr_dir, existing_adrs, root):
+    if abiertas:
+        error("la ventana de corrección se cerró: it-%d está abierta. Una corrección ahora va en una iteración nueva"
+              % abiertas[0])
+        return finish()
+    if not cerradas:
+        error("no hay una iteración cerrada en la ronda en curso: la ventana solo vale para la última")
+        return finish()
+    n = max(cerradas)
+    later = [k for k in its if k > n]
+    if later:
+        error("la ventana de corrección se cerró: existe it-%d después de it-%d" % (later[0], n))
+        return finish()
+    if args.fotos:
+        window_photos(n, its, root)
+        return finish()
+    path, text, _ = its[n]
+    snap = Path(path).parent / ".window.json"
+    if inside(snap) is None:
+        error("la foto quedaría fuera de la carpeta del proyecto")
+        return finish()
+    adr_files = lambda: {a: hashlib.sha1(read(adr_dir / ("%s.md" % a)).encode("utf-8")).hexdigest()
+                         for a in sorted(existing_adrs)}
+    if args.foto:
+        sig = window_signature(text)
+        sig["_adr_files"] = adr_files()
+        snap.write_text(json.dumps(sig, ensure_ascii=False, indent=1), encoding="utf-8")
+        print("OK foto de it-%d.md guardada: %s" % (n, snap))
+        return 0
+    if not snap.is_file():
+        error("falta la foto: correr «check_add.py ventana --foto» antes de corregir it-%d.md" % n)
+        return finish()
+    before = json.loads(snap.read_text(encoding="utf-8"))
+    now = window_signature(text)
+    for k in now:
+        if k not in before:
+            error("la foto de la ventana es de una versión anterior del plugin (no guarda %s): correr de nuevo "
+                  "«check_add.py ventana --foto» antes de corregir" % k)
+            return finish()
+    files_before, files_now = before.pop("_adr_files", {}), adr_files()
+    for a, h in files_before.items():
+        if files_now.get(a) != h:
+            error("el archivo de %s cambió; un ADR aprobado no se edita en una corrección de forma" % a)
+    for k in before:
+        if k == "la fila del paso 7":
+            if before[k] != now[k]:
+                error("la tabla del paso 7 de it-%d.md cambió; una corrección de forma no la toca" % n)
+            continue
+        for item in before[k]:
+            if item not in now[k]:
+                error("en it-%d.md ya no está %s «%s»" % (n, k, item[:70]))
+        for item in now[k]:
+            if item not in before[k]:
+                error("en it-%d.md apareció %s «%s»; una corrección de forma no agrega" % (n, k, item[:70]))
+    check_paso4(n, text, adr_dir, existing_adrs)
+    check_paso5(n, text)
+    if not any(a.startswith("ERROR") for a in avisos):
+        snap.unlink()
+    return finish()
+
+
 def snapshot(modo, text):
     """Lo que la revisión de diseño no puede borrar."""
     if modo == "paso4":
@@ -491,8 +660,41 @@ def snapshot(modo, text):
     return {"el elemento": elems, "la asignación": assign}
 
 
+HISTORY_RE = re.compile(
+    r"Cambio a la hoja de ruta|Ajuste de (?:los )?drivers|Renumeraci[oó]n|[Dd]ecisi[oó]n del arquitecto|"
+    r"aprobad[ao]s? por el arquitecto|Retorno desde el paso|"
+    r"\((?:\d{1,2} (?:ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)[a-z]* \d{4}|\d{4}-\d{2}-\d{2})\)")
+COUNT_RE = re.compile(r"\b(?:\d+|dos|tres|cuatro|cinco|seis|siete|ocho) elementos\b", re.I)
+CAMEL_RE = re.compile(r"\b[a-z]+(?:[A-Z][a-z0-9]+)+\b")  # getWriteOffPdf sí; vCPU, iOS no
+
+
+def history(text):
+    """Líneas del diseño que cuentan historia (fechas de cambios, quién decidió, renumeraciones)."""
+    out = []
+    for line in text.splitlines():
+        s = line.strip()
+        if not s or s.startswith(("<!--", "**En curso", "**Cerrada", "**Borrador", "**Aprobado")) or s.endswith("-->"):
+            continue
+        if HISTORY_RE.search(s):
+            out.append(re.sub(r"\s+", " ", s.strip("|- ")))
+    return out
+
+
 def check_paso4(n, text, adr_dir, existing_adrs):
+    paso3 = section(text, r"Paso 3")
+    if COUNT_RE.search(paso3) and len(re.findall(r"\b[A-ZÁÉÍÓÚ][\wáéíóúñ]+", paso3)) < 3:
+        revisar("el paso 3 de it-%d.md dice cuántos elementos se refinan pero no los nombra" % n)
     rows = [r for r in table_rows(section(text, r"Paso 4")) if len(r) >= 2 and r[0]]
+    for r in rows:
+        dw = len(re.sub(r"<[^>]+>", " ", r[0]).split())
+        if dw > 30:
+            revisar("paso 4 de it-%d.md: la decisión «%s…» tiene %d palabras; es una frase que nombra el concepto "
+                    "(unas 30)" % (n, r[0][:50], dw))
+        why = re.split(r"Alternativas descartadas|No se consideraron", " ".join(r[1:]))[0]
+        words = len(re.sub(r"<[^>]+>", " ", why).split())
+        if words > 100:
+            revisar("paso 4 de it-%d.md: la fundamentación de «%s» tiene %d palabras; el libro usa de dos a "
+                    "cuatro frases" % (n, r[0][:50], words))
     if not rows:
         revisar("it-%d.md no tiene decisiones en la tabla del paso 4" % n)
         return
@@ -525,6 +727,19 @@ def check_paso4(n, text, adr_dir, existing_adrs):
 
 
 def check_paso5(n, text):
+    rows5 = [r for r in table_rows(section(text, r"Paso 5")) if len(r) >= 2 and r[0]]
+    if len(rows5) > 12:
+        revisar("el paso 5 de it-%d.md tiene %d filas; el libro usa pocas, en nivel de arquitectura: "
+                "¿hay diseño detallado?" % (n, len(rows5)))
+    for r in rows5:
+        dw = len(re.sub(r"<[^>]+>", " ", r[0]).split())
+        if dw > 30:
+            revisar("paso 5 de it-%d.md: la decisión «%s…» tiene %d palabras; es un elemento, una responsabilidad "
+                    "o una relación (unas 30)" % (n, r[0][:50], dw))
+    camel = sorted({w for r in rows5 for w in CAMEL_RE.findall(" ".join(r))})
+    if camel:
+        revisar("el paso 5 de it-%d.md nombra métodos o identificadores de código (%s): van en las interfaces "
+                "del paso 6" % (n, ", ".join(camel[:5])))
     resp = {}  # elemento -> lista de responsabilidades
     for row in table_rows(section(text, r"Paso 5")):
         if len(row) >= 2 and row[0] and not SOURCE_RE.search(" ".join(row[1:])):

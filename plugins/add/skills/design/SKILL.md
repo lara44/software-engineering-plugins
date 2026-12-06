@@ -43,7 +43,7 @@ Al llegar a cada momento, se lee su archivo antes de responder (si en esta sesi�
 
 - **Lee:** `architecture/add/1-business-case/business-case.md`, `architecture/add/2-requirements/requirements.md`, `architecture/add/3-design-process/` (incluidas `adr/` y `views/`), `sources/` (con `sources/questions.md`) y, si existe, `domain/` (el modelo de dominio de otro plugin, solo lectura).
 - **Escribe:** `architecture/add/status.md`, `architecture/add/3-design-process/` (rondas, iteraciones con su `analysis/`, `adr/`, y `views/` solo al cerrar una iteración), `sources/questions.md`.
-- **No toca nunca:** `business-case.md` ni `requirements.md` (si un driver tiene que cambiar, se dice y se cambia con `drivers`), las iteraciones cerradas y sus fotos, el contenido de un ADR aprobado (solo su línea de estado cuando otro lo reemplaza), `architecture/add/5-documents/`.
+- **No toca nunca:** `business-case.md` ni `requirements.md` (si un driver tiene que cambiar, se dice y se cambia con `drivers`), las iteraciones cerradas y sus fotos (salvo las excepciones de `start/references/changes-after-approval.md`), el contenido de un ADR aprobado (solo su línea de estado cuando otro lo reemplaza), `architecture/add/5-documents/`.
 - **Devuelve al orquestador:** ronda, iteración, paso, drivers que avanzaron y, al cerrar, un resumen de máximo cinco líneas.
 
 Los formatos de todos los archivos están en `references/templates.md`; la correspondencia decisión → vista → skill de estilo y la verificación visual, en `references/views.md`. Leerlos antes de escribir el archivo o dibujar la vista correspondiente.
@@ -70,7 +70,7 @@ Cada una de las tres partes se confirma como decisión ("¿Quedan estas priorida
 
 ## Iteraciones (pasos 2 a 7)
 
-**Drivers sin prioridad.** Si el tablero viene de una versión anterior y tiene drivers sin prioridad ("—"), antes de abrir la iteración se proponen sus prioridades con su razón, se aprueban como cambio del paso 1 (en `step-1.md`, con fecha) y se actualiza el tablero con su línea de avance.
+**Drivers sin prioridad.** Si el tablero viene de una versión anterior y tiene drivers sin prioridad ("—"), antes de abrir la iteración se proponen sus prioridades con su razón, se aprueban como cambio del paso 1 (el valor nuevo en `step-1.md`; la fecha y el motivo en `round-R/log.md`) y se actualiza el tablero con su línea de avance.
 
 **Abrir una iteración** solo si el paso 1 de la ronda está aprobado y no hay otra abierta: crear `architecture/add/3-design-process/round-R/it-N/it-N.md` con su encabezado (`status: abierta`, `step: 2`, en el formato de "Encabezado de `step-1.md` e `it-N.md`" de `references/templates.md`: comentario oculto y líneas de estado, decisiones y pasos, nunca YAML), actualizar `status.md` y empezar el paso 2. Cada paso se escribe en su sección de `it-N.md` antes de pasar al siguiente, y el encabezado (`step` y las líneas visibles) se actualiza.
 
@@ -80,8 +80,8 @@ Cada una de las tres partes se confirma como decisión ("¿Quedan estas priorida
 - **El objetivo dice qué se busca lograr, no cómo ni con qué resultado.** Se usa el objetivo de la hoja de ruta ("Identificar estructuras para la funcionalidad primaria"); no se le agregan los pasos del método ni lo que resultará (el modelo de dominio, los objetos del dominio, cómo se reparten en módulos).
 - **Los drivers propuestos son los ya aprobados para esta iteración:** los de la hoja de ruta de `step-1.md` y los que el tablero aprobado al cerrar una iteración anterior le asignó (la columna de notas de cada driver en `kanban.md` y la columna "Se atiende en" del backlog, cuando nombran esta iteración). Antes de proponer, se revisan las dos fuentes.
   - **Revisión automática (regla del plugin).** Después de escribir el paso 2 en `it-N.md` y antes de mostrarlo, correr desde la raíz del proyecto `python3 <carpeta de start>/scripts/check_add.py paso2`. Cada `ERROR` se corrige antes de responder. Cada `REVISAR` se resuelve así: si el driver sí entra, se agrega al paso 2; si no, se muestra como alerta con su razón en una línea. El script no decide nada; si no corre, se sigue con la revisión manual y se dice en una línea.
-  - Los que vienen del tablero se dicen como hecho, en una línea de la respuesta ("Del cierre de la iteración 1 entran en parte: QA-11 Registro de una recepción, CON-2 Equipo y plazo y CRN-5 Costo de operación"), no en "Lo que hice", y se anotan en `it-N.md` como cambio a la hoja de ruta con su fuente.
-  - Si el asistente cree que debería entrar otro que no está en ninguna de las dos fuentes (una preocupación nueva, un escenario relacionado), no lo mezcla en la propuesta: lo muestra como alerta, con la razón en una línea, y lo pregunta en el bloque "Necesito que decidas". Solo entra si el arquitecto lo aprueba; entonces se anota como cambio a la hoja de ruta en `it-N.md`.
+  - Los que vienen del tablero se dicen como hecho, en una línea de la respuesta ("Del cierre de la iteración 1 entran en parte: QA-11 Registro de una recepción, CON-2 Equipo y plazo y CRN-5 Costo de operación"), no en "Lo que hice", y se anotan en la bitácora (`it-N/log.md`) como cambio a la hoja de ruta con su fuente; en `it-N.md` solo aparecen en la lista de drivers del paso 2, con "(solo <qué parte>)" si entran en parte.
+  - Si el asistente cree que debería entrar otro que no está en ninguna de las dos fuentes (una preocupación nueva, un escenario relacionado), no lo mezcla en la propuesta: lo muestra como alerta, con la razón en una línea, y lo pregunta en el bloque "Necesito que decidas". Solo entra si el arquitecto lo aprueba; entonces va a la lista del paso 2 y el cambio a la hoja de ruta se anota en `it-N/log.md`.
   - Si el paso 2 cambió después de escribirse (se agregaron o quitaron drivers), la respuesta muestra la línea "Drivers:" debajo de la tabla del paso 3, aunque se esté retomando, para que el arquitecto vea el objetivo completo antes de confirmar.
 - Lista los drivers de la iteración agrupados por tipo: funcionalidad primaria, escenarios de calidad, restricciones y preocupaciones, solo con su ID y su nombre corto (CK16 §4.3.3.1). Si un driver entra solo en parte, se dice en pocas palabras qué parte.
 - **Tamaño del objetivo** (CK24 §4.2.2): ni trivial ni sobredimensionado. Si el objetivo junta drivers que no se relacionan o que piden decisiones de niveles distintos, el asistente lo advierte y propone partirlo; si es tan pequeño que no produce una decisión de diseño, propone juntarlo con otro.
@@ -142,7 +142,7 @@ Reglas:
 
 ### Paso 5: instanciar elementos, asignar responsabilidades y definir interfaces (CK24 §4.5 y §4.6; CK16 §4.3.2.4)
 
-Antes de mostrar la propuesta, y después de registrarla, va la "Revisión de diseño en los pasos 4 y 5".
+Antes de mostrar la propuesta, y después de registrarla, va la "Revisión de diseño en los pasos 4 y 5". La tabla se escribe en nivel de arquitectura (`references/templates.md`, "Cómo se escribe cada paso").
 
 - El asistente propone cómo se concretan los conceptos del paso 4 en este sistema: qué elementos se crean, qué responsabilidades tiene cada uno y cómo se relacionan. El arquitecto confirma o ajusta. Se registran en la tabla "Decisiones de instanciación | Fundamentación" de `it-N.md`.
 - **Cómo se instancia depende del tipo de concepto** (CK24 §4.5.1): una arquitectura de referencia se personaliza (se agregan o quitan elementos); un patrón se adapta (cuántos elementos, con qué responsabilidad y cómo se conectan); un patrón de despliegue fija réplicas, balanceo, ubicación y los recursos del proveedor de nube; una táctica necesita otro concepto que la haga realidad (un patrón, un componente externo o una solución propia), y se dice cuál; un framework se asocia a un módulo o se configura.
@@ -154,7 +154,7 @@ Antes de mostrar la propuesta, y después de registrarla, va la "Revisión de di
 
 ### Paso 6: bocetar vistas y registrar las decisiones (CK24 §4.7; CK16 §4.3.2.5)
 
-1. Decir qué vistas cambian por las decisiones de los pasos 4 y 5 y cuáles no (correspondencia en `references/views.md`). Si ninguna cambia, decirlo y no dibujar. Si cambia la vista de componentes, proponer antes qué módulos son principales y confirmarlo con el arquitecto (regla 0 de `c4/references/components.md`).
+1. Decir qué vistas cambian por las decisiones de los pasos 4 y 5 y cuáles no (correspondencia en `references/views.md`). Si ninguna cambia, decirlo y no dibujar. Si cambia la vista de componentes, proponer antes qué módulos son principales y confirmarlo con el arquitecto (regla 0 de `c4/references/components.md`). Vale también al **actualizar** la vista vigente: si detalla módulos de soporte, se rehace con la regla 0, no se conserva su estructura anterior, y se dice en una línea.
 2. Por cada vista que cambia: copiar la vigente de `architecture/add/3-design-process/views/` (si existe), con su `<nombre>.spec.json`, a `architecture/add/3-design-process/round-R/it-N/diagrams/`, trabajarla ahí con su skill de estilo, verificarla visualmente y mostrarla. El arquitecto pide ajustes hasta quedar conforme. **No se copia nada a `views/` en este paso.**
 3. Completar en `it-N.md`: la lista de vistas con su imagen, la tabla "Elemento | Responsabilidad" (CK24 figura 4.6), con cada elemento como `NombreEnInglés (nombre en español)` (regla del plugin: los diagramas van en inglés y esta tabla es la que fija el nombre de cada elemento) y, si hay relaciones nuevas, la tabla "Relación | Descripción".
 4. **Interfaces** identificadas en el paso 5 (CK16 §4.3.3.5): para los casos de uso primarios de la iteración, un diagrama de secuencia cuyos mensajes entre elementos son operaciones (reglas en `c4/references/sequence.md`) y, debajo, la tabla "Nombre del método | Descripción" agrupada por elemento, con las operaciones que salen de esa secuencia y su descripción en lenguaje natural. **Escrituras en dos almacenes (regla del plugin):** si una secuencia escribe en dos almacenes distintos (por ejemplo, la base de datos y el almacenamiento de archivos), se revisa qué queda huérfano o inconsistente si falla la segunda escritura. Si el diseño no lo resuelve (orden de las escrituras, compensación o limpieza), va como alerta en la respuesta, con la decisión para el arquitecto.
@@ -170,7 +170,7 @@ Antes de mostrar la propuesta, y después de registrarla, va la "Revisión de di
 
 ## Cerrar la iteración
 
-1. Verificar el criterio de cierre (abajo) y correr `python3 <carpeta de start>/scripts/check_add.py cierre` (regla del plugin): revisa la tabla del paso 7 contra `kanban.md`, que cada decisión de los pasos 4 y 5 cite un driver, que existan los ADR citados, que ningún driver quede "Completamente abordado" con la medida pendiente, que no se trate como existente una vista que no existe y que las vistas sean posteriores a los ADR de la iteración. Cada `ERROR` se corrige antes de pedir la aprobación; cada `REVISAR` se corrige o se dice en el resumen.
+1. Verificar el criterio de cierre (abajo) y correr `python3 <carpeta de start>/scripts/check_add.py cierre` (regla del plugin): revisa la tabla del paso 7 contra `kanban.md`, que cada decisión de los pasos 4 y 5 cite un driver, que existan los ADR citados, que ningún driver quede "Completamente abordado" con la medida pendiente, que no se trate como existente una vista que no existe y que las vistas sean posteriores a los ADR de la iteración. También vuelve a correr las revisiones de los pasos 4 y 5 (tamaño de la decisión y de la fundamentación, número de filas del paso 5, nombres de métodos, fuentes). Cada `ERROR` se corrige antes de pedir la aprobación. Cada `REVISAR` de los pasos 4 y 5 **bloquea el cierre** (regla del plugin): se corrige, o el arquitecto lo acepta en una línea que se anota en la bitácora de la iteración (`log.md`). Los demás `REVISAR` se corrigen o se dicen en el resumen.
    **Vistas al día (regla del plugin).** Antes de pedir la aprobación, recorrer cada vista de `it-N/diagrams/` contra lo que cambió en la iteración: las operaciones del paso 5, los ADR y los ajustes de revisiones. Se revisan las cajas (nombre y descripción) y no solo las flechas, y también `development-view.md`. Lo que no cuadre se corrige en su `spec.json` y se regenera. El resultado va en una línea del resumen ("Vistas al día: revisé las 6 vistas y 7 secuencias; corregí X" o "sin cambios"). Los avisos de `check_drawio` que queden se dicen, no se callan.
 2. Mostrar el resumen de máximo cinco líneas: objetivo, decisiones con sus ADR, vistas que cambiaron, drivers que avanzaron, y preguntas abiertas que la afectan.
 3. Pedir aprobación explícita. Solo cuenta un "apruebo" o equivalente claro.
@@ -198,6 +198,14 @@ Si en el paso 6 o en el recorrido del paso 7 falta algo que no se decidió (un s
 2. Volver al paso 4 de la **misma iteración**, decidir con su método y continuar desde ahí. La iteración sigue abierta, así que no es un cambio después de aprobar.
 3. Si lo que falta es un driver, decirlo: se agrega con `drivers` y entra al tablero.
 
+## Bitácora (regla del plugin)
+
+Cada iteración tiene dos archivos: `it-N.md`, con el diseño tal como está (es lo que va al Word y lo que el arquitecto lee), y `it-N/log.md`, con su historia. El paso 1 de la ronda tiene la suya en `round-R/log.md`.
+- **Va en la bitácora:** cambios a la hoja de ruta, drivers que entran en parte, ajustes y renumeraciones de drivers, prioridades aprobadas con su fecha, retornos al paso 4, correcciones, y quién decidió cada cosa y cuándo. Formato en `references/templates.md`.
+- **Va en `it-N.md` y `step-1.md`:** solo el valor vigente ("QA-07 (solo la captura)"), nunca "antes era…", fechas de cambios ni "decisión del arquitecto".
+- Al retomar, basta `status.md` e `it-N.md`; la bitácora se lee solo cuando hace falta saber por qué cambió algo.
+- **Proyectos anteriores a la 2.17.** Si `check_add.py estado` avisa que un archivo "tiene historia que va en la bitácora", se propone en la primera respuesta de la sesión, con una sola aprobación: pasar cada párrafo de historia de `step-1.md` y de cada `it-N.md` a su `log.md`, como líneas fechadas, dejando en el diseño solo el valor vigente. Vale también para iteraciones cerradas, porque cambia el formato, no el diseño: ninguna decisión, driver ni estado cambia. En la misma propuesta, quitar del control del documento las filas que solo cambiaron la presentación o que nombran el plugin. Después se regeneran los dos documentos con la misma versión.
+
 ## Revisión de diseño en los pasos 4 y 5 (regla del plugin)
 
 El libro recomienda que el diseño lo revise alguien distinto del autor (CK24 §4.2.7). El plugin adelanta esa revisión a los pasos 4 y 5, donde nacen los errores; no reemplaza el análisis del paso 7.
@@ -219,12 +227,12 @@ El libro recomienda que el diseño lo revise alguien distinto del autor (CK24 §
 
 - **Nunca se borran filas** ni se quita lo que la respuesta ya decía (lo registrado, lo que quedó completo). Lo que falta por decidir queda en su fila como "pendiente de decisión". Una fila pendiente impide marcar su driver como "Completamente abordado" al cierre (`check_add.py cierre`).
 - **Máximo dos preguntas** en "Necesito que decidas". Si los hallazgos dejan más decisiones, se muestran las dos más importantes y el resto va al backlog del tablero (`kanban.md`) como "pendiente de decisión", con una línea en la respuesta.
-- **Volver al paso 4.** Si en el paso 5 aparece un concepto de diseño nuevo (por ejemplo, un componente compartido), se vuelve al paso 4 dentro de la misma iteración: el encabezado de `it-N.md` vuelve a `step: 4`, `status.md` también, y el paso 4 anota "Retorno desde el paso 5: <motivo>", con sus alternativas, costos y ADR. Una sola vuelta por iteración: un segundo concepto nuevo queda "pendiente para la iteración siguiente" en el backlog del tablero.
+- **Volver al paso 4.** Si en el paso 5 aparece un concepto de diseño nuevo (por ejemplo, un componente compartido), se vuelve al paso 4 dentro de la misma iteración: el encabezado de `it-N.md` vuelve a `step: 4`, `status.md` también, y `it-N/log.md` anota "Retorno desde el paso 5: <motivo>"; el paso 4 suma la decisión con sus alternativas, costos y ADR. Una sola vuelta por iteración: un segundo concepto nuevo queda "pendiente para la iteración siguiente" en el backlog del tablero.
 - **En "Lo que hice"**, una línea: "El revisor encontró N; corregí X; te dejo Y para decidir". Si encontró 0, no se menciona.
 
 ## Revisar una decisión de una iteración cerrada
 
-Una iteración cerrada no se edita. Para cambiar una de sus decisiones se abre una **iteración nueva** cuyo objetivo es revisarla:
+Una iteración cerrada no se edita (salvo las excepciones de `start/references/changes-after-approval.md`). Para cambiar una de sus decisiones se abre una **iteración nueva** cuyo objetivo es revisarla:
 - El paso 2 nombra la decisión, la iteración de origen y el motivo.
 - El ADR nuevo dice "Reemplaza a ADR-00x"; en el ADR anterior solo cambia su línea de estado a "Reemplazado por ADR-00y (AAAA-MM-DD)".
 - Los drivers afectados vuelven a "Parcialmente abordado" en el tablero hasta que la nueva iteración los complete.

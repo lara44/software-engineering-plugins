@@ -19,10 +19,13 @@ Uso (desde la raíz del proyecto):
 - Solo usa la biblioteca estándar.
 """
 import glob
+import hashlib
+import html
 import json
 import os
 import re
 import sys
+import xml.etree.ElementTree as ET
 
 BR = r"<br\s*/?>"  # salto de línea dentro de una celda
 
@@ -32,6 +35,7 @@ REL = "../.."  # de 5-documents/source/ a architecture/add/
 
 DOC_NOTES_KEYS = ["introduccion", "decisiones", "vistas", "tacticas", "trazabilidad", "validacion"]
 REC_NOTES_KEYS = ["introduccion", "evolucion", "referencias"]
+CONTROL_WORDS = 15  # comentario del control: una línea (regla del plugin, 2.17.1)
 
 
 # ------------------------------------------------------------------ markdown
@@ -67,8 +71,36 @@ def clean(s):
     s = re.sub(r"\x00(\d+)\x00", lambda m: codes[int(m.group(1))], s)
     s = s.replace("\\|", "|")
     s = re.sub(r"\[Propuesta\]\s*", "", s)
-    # Enlace de Markdown: en Word va el texto con la ruta entre paréntesis (backlog 83).
-    s = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", r"\1 (\2)", s)
+    # Enlace de Markdown: en el Word va solo el texto; las rutas de archivos no van (regla del plugin, 2.17).
+    s = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", r"\1", s)
+    s = strip_paths(s)
+    return s.strip()
+
+
+PATH_RE = re.compile(r"(?<![\w:/])(?:[\w.-]+/)*[\w.-]+\.(?:md|json|drawio|png|svg|py|js|yaml|yml|txt|csv)\b")
+
+
+PATH_WARNINGS = set()  # carpetas nombradas en texto que va al Word: el modelo reescribe la frase
+DIR_RE = re.compile(r"(?<![\w:/])(?:\.source-text|sources|architecture|diagrams|analysis|views|adr|domain|"
+                    r"previous-versions|previous-design|round-\d+|it-\d+)/(?:[\w.-]+/?)*")
+
+
+def strip_paths(s):
+    """Quita rutas de archivo del texto que va al Word, solo donde quitarlas no rompe la frase:
+    todo el contenido de un paréntesis, o lo que sigue a "Etiqueta:". Si la ruta está a mitad de
+    frase, o es una carpeta, no se toca: se avisa para que el modelo reescriba la frase."""
+    if "://" in s:
+        return s
+    s = re.sub(r"(:\s*)`?" + PATH_RE.pattern + r"`?\s*\(\s*`?" + PATH_RE.pattern + r"`?\s*\)\s*\(([^()]*)\)",
+               r"\1\2", s)                                                  # "Vista: a.md (d/a.md) (A, B)" -> "Vista: A, B"
+    s = re.sub(r"\(\s*`?" + PATH_RE.pattern + r"`?\s*\)", "", s)           # "(diagrams/x.md)"
+    s = re.sub(r"(:\s*)`?" + PATH_RE.pattern + r"`?(?=\s*(?:[.;,]|\(|$))", r"\1", s)  # "Recorrido: a/b.md."
+    for m in PATH_RE.findall(s) + DIR_RE.findall(s):
+        PATH_WARNINGS.add(m)
+    s = re.sub(r"\(\s*\)", "", s)
+    s = re.sub(r"[ \t]+([,;:]|\.(?=\s|$))", r"\1", s)
+    s = re.sub(r":\s*([.;,])", r"\1", s)                       # "Recorrido: ." -> "Recorrido."
+    s = re.sub(r"[ \t]{2,}", " ", s)
     return s.strip()
 
 
@@ -393,7 +425,8 @@ def iteration(path):
     p6 = {"texto": paragraphs(b)}
     seqs, views = [], []
     for alt, src in images(b):
-        entry = {"imagen": rel_image(path, src)}
+        entry = {"imagen": rel_image(path, src),
+                 "_png": os.path.normpath(os.path.join(os.path.dirname(path), src))}
         if os.path.basename(src).startswith("seq-"):
             entry["titulo"] = alt or "Secuencia"
             seqs.append(entry)
@@ -455,11 +488,114 @@ def iteration(path):
     for p in paras[1:]:
         low = p.lower()
         if low.startswith("recorrido"):
-            p7["recorrido"] = clean(p.split(":", 1)[1] if ":" in p else p)
+            # Se quita solo la etiqueta del inicio ("Recorrido del modelo de datos:"), no lo que va hasta
+            # el primer ":" del texto: "(H-1: …)" también lleva dos puntos.
+            c = clean(p)  # primero los enlaces a texto: "([recorrido](analysis/…))" → "(recorrido)"
+            m = re.match(r"\s*\**\s*recorrido(?:\s+del\s+modelo\s+de\s+datos)?\s*(?:\([^)]*\))?\s*\**"
+                         r"\s*[:.\u2014-]?\s*\**\s*", c, re.I)
+            p7["recorrido"] = c[m.end():] if m else c
         elif low.startswith("revisión") or low.startswith("revision"):
             p7["revision"] = p.split(":", 1)[1].strip() if ":" in p else p
     it["paso7"] = p7
     return it
+
+
+# ------------------------------------------------------------------ vistas repetidas
+def _text(v):
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", v or ""))).strip()
+
+
+def structure(png):
+    """Estructura de una vista, para saber si cambió (regla del plugin, 2.17.1).
+    Se lee del .drawio que está junto a la imagen (diagrams/images/x.png → diagrams/x.drawio;
+    x-2.png es la página 2). En un diagrama C4, los elementos son las cajas con nombre
+    (celdas <id>_title) y las relaciones, sus flechas; las descripciones no cuentan. En los
+    demás diagramas (secuencias, datos, AWS) solo se compara la huella de cajas y flechas,
+    sin lista de cambios. Sin .drawio, la huella del PNG."""
+    stem = os.path.splitext(os.path.basename(png))[0]
+    base = os.path.dirname(os.path.dirname(png))
+    page = None
+    drawio = os.path.join(base, stem + ".drawio")
+    m = re.match(r"(.+)-(\d+)$", stem)
+    if not os.path.exists(drawio) and m:
+        drawio, page = os.path.join(base, m.group(1) + ".drawio"), int(m.group(2))
+    if not os.path.exists(drawio):
+        if not os.path.exists(png):
+            return None
+        return {"huella": hashlib.sha1(open(png, "rb").read()).hexdigest()}
+    try:
+        diagrams = list(ET.parse(drawio).getroot().iter("diagram"))
+    except ET.ParseError:
+        return None
+    if page and len(diagrams) >= page:
+        diagrams = [diagrams[page - 1]]
+    cells = [c for d in diagrams for c in d.iter("mxCell")]
+    names = {}
+    for c in cells:
+        i = c.get("id") or ""
+        if i.endswith("_title"):
+            b = re.search(r"<b>(.*?)</b>", c.get("value") or "", re.S)
+            names[c.get("parent")] = _text(b.group(1) if b else c.get("value"))
+    edges = sorted((c.get("source") or "", c.get("target") or "", _text(c.get("value")) if not names else "")
+                   for c in cells if c.get("edge"))
+    if not names:
+        boxes = sorted(_text(c.get("value")) for c in cells if c.get("vertex"))
+        return {"huella": hashlib.sha1(json.dumps([boxes, edges]).encode()).hexdigest()}
+    rels = sorted({(names.get(s, s), names.get(t, t)) for s, t, _ in edges})
+    return {"elementos": sorted(set(names.values())), "relaciones": rels}
+
+
+def _changes(old, new):
+    """Una línea corta: hasta 4 nombres; si cambian más, solo cuántos."""
+    if "elementos" not in old or "elementos" not in new:
+        return ""
+    add = [e for e in new["elementos"] if e not in old["elementos"]]
+    rem = [e for e in old["elementos"] if e not in new["elementos"]]
+    if len(add) + len(rem) > 4:
+        parts = []
+        if add:
+            parts.append(f"agrega {len(add)} elementos")
+        if rem:
+            parts.append(f"quita {len(rem)}" + ("" if add else " elementos"))
+        return " y ".join(parts)
+    nrel = set(map(tuple, new["relaciones"])) != set(map(tuple, old["relaciones"]))
+    parts = []
+    if add:
+        parts.append("agrega " + ", ".join(add))
+    if rem:
+        parts.append("quita " + ", ".join(rem))
+    if nrel:
+        parts.append("ajusta sus relaciones" if parts else "cambia las relaciones entre sus elementos")
+    return "; ".join(parts)
+
+
+def once_per_view(rondas):
+    """Cada vista va completa una sola vez en el registro (regla del plugin, 2.17.1): en la iteración
+    que la crea. En las siguientes vuelve completa solo si cambia su estructura (elementos o
+    relaciones), con una línea de qué cambió; si no, queda una línea en su lugar."""
+    seen = {}
+    for rnd in rondas:
+        for it in rnd["iteraciones"]:
+            p6 = it.get("paso6", {})
+            for key in ("vistas", "secuencias"):
+                out = []
+                for e in p6.get(key, []):
+                    png = e.pop("_png", None)
+                    vid = os.path.splitext(os.path.basename(png or e["imagen"]))[0]
+                    sig = structure(png) if png else None
+                    title = re.sub(r"\s*·\s*iteración \d+$", "", e.get("titulo", "Vista"))
+                    if vid in seen and sig is not None and sig == seen[vid][1]:
+                        out.append({"titulo": title, "sin_cambios": f"{title}: igual que en la iteración {seen[vid][0]}."})
+                        continue
+                    if vid in seen and sig is not None:
+                        ch = _changes(seen[vid][1], sig)
+                        e["cambios"] = f"Cambios frente a la iteración {seen[vid][0]}: {ch}." if ch else \
+                            f"Cambia frente a la iteración {seen[vid][0]}."
+                    seen[vid] = (it["numero"], sig)
+                    out.append(e)
+                if out:
+                    p6[key] = out
+    return rondas
 
 
 def closed_iterations(round_dir):
@@ -723,10 +859,28 @@ def build_record(notes_path):
             rnd["paso1"] = p1
         rnd["iteraciones"] = [iteration(p) for p in closed_iterations(d)]
         rec["rondas"].append(rnd)
+    once_per_view(rec["rondas"])
     for k in ("evolucion", "referencias"):
         if k in notes or k in prev:
             rec[k] = notes.get(k, prev.get(k))
     return out_path, rec
+
+
+IMAGE_KEYS = ("portada", "imagen", "diagrama", "logo")
+
+
+def scrub(node, key=""):
+    """Último paso antes de escribir el JSON: ningún texto del Word lleva rutas (regla del plugin, 2.17).
+    Las claves de imágenes se respetan: son rutas que el generador necesita."""
+    if isinstance(node, dict):
+        return {k: (v if k.startswith(IMAGE_KEYS) else scrub(v, k)) for k, v in node.items()}
+    if isinstance(node, list):
+        return [scrub(v, key) for v in node]
+    if isinstance(node, str) and not key.startswith(IMAGE_KEYS):
+        if re.search(r"\.(?:png|svg|jpe?g)$", node.strip()):
+            return node  # una imagen dentro de una lista ([{imagen, titulo}] o similar)
+        return strip_paths(node)
+    return node
 
 
 def main():
@@ -742,11 +896,19 @@ def main():
         print("Ejecutar desde la raíz del proyecto (no se encontró architecture/add/).")
         return 1
     path, data = (build_document if kind == "document" else build_record)(notes)
+    data = scrub(data)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
     print(f"Listo: {path} ({os.path.getsize(path) // 1024} KB). Redacción tomada "
           f"{'de las notas' if os.path.exists(notes) else 'del JSON anterior'}.")
+    for row in data.get("control", []):
+        words = len(str(row[-1]).split())
+        if words > CONTROL_WORDS:
+            print(f"AVISO: el comentario de la versión {row[0]} en el control tiene {words} palabras; "
+                  f"dejarlo en una línea de hasta {CONTROL_WORDS} (regla del plugin).")
+    for d in sorted(PATH_WARNINGS):
+        print(f"AVISO: el texto para el Word nombra «{d}»; reescribir esa frase sin la ruta (regla del plugin).")
     return 0
 
 

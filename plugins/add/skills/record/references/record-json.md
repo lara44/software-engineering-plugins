@@ -110,6 +110,8 @@ Contenido:
 }
 ```
 
+- `vistas` y `secuencias` de una vista ya mostrada en una iteración anterior (regla del plugin): sin cambios de estructura, `{"titulo", "sin_cambios": "<línea>"}` sin imagen; con cambios, la imagen y `"cambios": "Cambios frente a la iteración N: agrega …; quita …."`. Lo arma `build_json.py`.
+
 De dónde sale cada clave:
 - `caso_negocio` y `requisitos`: `business-case.md` §1 y `requirements.md` §2. Los elementos retirados se incluyen con "(retirado AAAA-MM-DD)" al final del texto.
 - `rondas[].paso1`: `step-1.md` de la ronda (tabla de categorías, tabla de prioridad, criterio, hoja de ruta; desde la ronda 2, su motivo).
