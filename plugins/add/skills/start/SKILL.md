@@ -159,7 +159,7 @@ Cada estado se demuestra con un archivo. El orquestador solo reconoce un estado 
 | Sección 4 | pendiente → aprobado | `Estado:` de `architecture/add/4-analysis/validation.md` | pendiente → aprobado | `analysis` | diseño terminado y aprobación explícita |
 | Documentos | — | archivos `vX` en `architecture/add/5-documents/` y "Último documento generado" en `status.md` | generar | `document` y `record` | no depende de estados; usa solo lo cerrado y aprobado |
 
-Lo cerrado no tiene transiciones de salida: una iteración cerrada, sus fotos y un ADR reemplazado no vuelven a ningún estado anterior.
+Lo cerrado no tiene transiciones de salida: una iteración cerrada, sus fotos y un ADR reemplazado no vuelven a ningún estado anterior. La ventana de corrección de la última iteración cerrada (`references/changes-after-approval.md`) corrige su forma sin reabrirla.
 
 ## Contratos de las skills
 
@@ -298,7 +298,7 @@ Cuando se generan los documentos (o se pregunta si se generan), leer `references
 
 ## Cambios después de aprobar
 
-Si el arquitecto pide cambiar algo ya aprobado o cerrado, leer `references/changes-after-approval.md` antes de responder: según qué cambie, es una corrección, una iteración nueva o una ronda nueva. Lo que no cambia: lo cerrado no se edita.
+Si el arquitecto pide cambiar algo ya aprobado o cerrado, leer `references/changes-after-approval.md` antes de responder: según qué cambie, es una corrección, una iteración nueva o una ronda nueva. Lo que no cambia: lo cerrado no se edita, salvo las excepciones de esa referencia.
 
 ## Preguntas abiertas (`sources/questions.md`)
 
@@ -338,7 +338,7 @@ Si el proyecto tiene la estructura de una versión anterior (ver "Ubicar el proy
 - **No se inventa el dominio.** Lo que solo sabe un interesado se registra en `sources/questions.md`; ninguna sección lo deduce ni lo presenta como hecho.
 - **Los archivos del proceso solo se tocan con su skill.** Todo lo que está en `architecture/add/` (caso de negocio, requisitos, rondas, iteraciones, ADR, vistas, validación y documentos) se crea o modifica siempre cargando la skill que le corresponde, también cuando el pedido llega como una revisión. `sources/questions.md` lo escribe la skill de la sección en que surge la pregunta, o el orquestador al preparar la reunión o registrar respuestas, siempre con su formato.
 - **Se trabaja en el proyecto.** Todo borrador (`business-case.md`, `requirements.md`, `step-1.md`, `it-N.md`, diagramas) se escribe en su lugar del proyecto, marcado como borrador o abierto, nunca en una carpeta temporal: el arquitecto debe poder abrirlo en su editor en cualquier momento, y nada se pierde si la sesión se cierra.
-- **Lo cerrado no se edita.** Iteraciones cerradas, sus fotos y los ADR reemplazados se conservan tal como quedaron.
+- **Lo cerrado no se edita.** Iteraciones cerradas, sus fotos y los ADR reemplazados se conservan tal como quedaron, salvo las excepciones de `references/changes-after-approval.md`.
 - **Un paso a la vez.** No adelantar trabajo de pasos ni secciones futuras.
 - **Cómo se responde** (`references/responses.md`): la forma de cada respuesta (estado, línea principal en negrita con la etiqueta de su tipo, detalle, lo que queda fuera o las alertas, y el cierre), cómo se escribe, qué se le pregunta al arquitecto y el bloque "Necesito que decidas". Se lee ese archivo antes de la primera respuesta de la sesión (y cada skill lo lee antes de la suya); antes de escribir una respuesta, se elige su tipo y se sigue su ejemplo, y antes de enviarla se hace su "Revisión antes de enviar".
 - **Método o regla del plugin, sin confundirlos.** Lo que viene de ADD o de los casos de estudio del libro se cita con su fuente; lo que es una regla del plugin (versiones, excepciones, carpetas) se dice como regla del plugin, nunca como "lo que dice el método". En la conversación no se nombra un caso de estudio en particular (el arquitecto no tiene por qué conocerlo): se habla de "los casos de estudio del libro". La cita precisa de una sección (por ejemplo, CK16 §4.3.1) va solo en los documentos.

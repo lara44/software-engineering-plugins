@@ -66,7 +66,12 @@ function body(k) {
   const decRow = (d) => { const r = Array.isArray(d) ? d : [d.decision, d.fundamentacion, d.alternativas]; return [plain(r[0]), r[1], r[2]]; };
   const c = [];
   const W2 = (a) => [a, CONTENT_W - a];
-  const imgs = (list) => arr(list).forEach((v) => c.push(image(v.imagen, CONTENT_W, 9500, v.titulo)));
+  // Una vista ya mostrada y sin cambios de estructura va como una línea (regla del plugin, 2.17.1).
+  const imgs = (list) => arr(list).forEach((v) => {
+    if (v.sin_cambios) { c.push(p(v.sin_cambios)); return; }
+    if (v.cambios) c.push(p(v.cambios));
+    c.push(image(v.imagen, CONTENT_W, 9500, v.titulo));
+  });
 
   c.push(hb(H2, 'Introducción'), ...paras(spec.introduccion));
 
@@ -185,7 +190,7 @@ function body(k) {
         // desde la 2.11.0: cada secuencia con su tabla de mensajes debajo
         seqs6.forEach((q) => {
           imgs([q]);
-          if (arr(q.mensajes).length) c.push(cleanTable([['N.º', 'Mensaje', 'Elemento', 'Método', 'Descripción'], ...q.mensajes], [700, 2200, 1700, 2000, 2760]), blank(120));
+          if (!q.sin_cambios && arr(q.mensajes).length) c.push(cleanTable([['N.º', 'Mensaje', 'Elemento', 'Método', 'Descripción'], ...q.mensajes], [700, 2200, 1700, 2000, 2760]), blank(120));
         });
       } else {
         imgs(seqs6);

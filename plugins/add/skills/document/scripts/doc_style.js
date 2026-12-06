@@ -73,6 +73,45 @@ function pngSize(file) {
   return { width: b.readUInt32BE(16), height: b.readUInt32BE(20) };
 }
 
+// Un PNG que draw.io no terminó de pintar (regla del plugin, 2.17.1): en las páginas muy grandes
+// draw.io exporta la imagen del tamaño correcto pero deja en blanco el final, sin avisar. Un
+// PNG de draw.io no tiene más que un borde pequeño, así que si la última fila o columna con
+// dibujo queda lejos del borde, la imagen salió cortada. Solo PNG de 8 bits sin entrelazar.
+function blankTail(file) {
+  const b = fs.readFileSync(file);
+  const W = b.readUInt32BE(16), H = b.readUInt32BE(20), depth = b[24], type = b[25], inter = b[28];
+  const ch = { 0: 1, 2: 3, 4: 2, 6: 4 }[type];
+  if (depth !== 8 || !ch || inter) return null;
+  const idat = [];
+  for (let o = 8; o < b.length;) {
+    const len = b.readUInt32BE(o), t = b.toString('ascii', o + 4, o + 8);
+    if (t === 'IDAT') idat.push(b.subarray(o + 8, o + 8 + len));
+    o += 12 + len;
+  }
+  const raw = require('zlib').inflateSync(Buffer.concat(idat));
+  const stride = W * ch, cur = Buffer.alloc(stride), prev = Buffer.alloc(stride);
+  let lastRow = -1, lastCol = -1;
+  for (let y = 0; y < H; y++) {
+    const f = raw[y * (stride + 1)], row = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    for (let i = 0; i < stride; i++) {
+      const a = i >= ch ? cur[i - ch] : 0, up = prev[i], c = i >= ch ? prev[i - ch] : 0;
+      let v = row[i];
+      if (f === 1) v += a; else if (f === 2) v += up; else if (f === 3) v += (a + up) >> 1;
+      else if (f === 4) { const q = a + up - c, pa = Math.abs(q - a), pb = Math.abs(q - up), pc = Math.abs(q - c); v += pa <= pb && pa <= pc ? a : pb <= pc ? up : c; }
+      cur[i] = v & 255;
+    }
+    for (let x = 0; x < W; x++) {
+      const o = x * ch;
+      const alpha = ch === 4 ? cur[o + 3] : ch === 2 ? cur[o + 1] : 255;
+      const dark = ch >= 3 ? Math.min(cur[o], cur[o + 1], cur[o + 2]) : cur[o];
+      if (alpha > 0 && dark < 230) { lastRow = y; if (x > lastCol) lastCol = x; }
+    }
+    cur.copy(prev);
+  }
+  if (lastRow < 0) return null;
+  return { bottom: (H - 1 - lastRow) / H, right: (W - 1 - lastCol) / W };
+}
+
 // Nombre del archivo de salida: si el destino es una carpeta, <prefijo>-v<version>.docx
 // con la version de la ultima fila de "control".
 function resolveOut(arg, control, prefix) {
@@ -137,6 +176,8 @@ function makeKit(baseDir) {
     // dibuja borroso. Por debajo de 200 ppp en la hoja se avisa para reexportar a escala 2.
     const ppp = Math.round(d.width / (w / 1440));
     if (ppp < 200) console.error(`AVISO: ${file} queda a ${ppp} ppp en la hoja; reexportarlo a escala 2 (drawio -x -f png -s 2).`);
+    const tail = blankTail(f);
+    if (tail && (tail.bottom > 0.15 || tail.right > 0.15)) console.error(`AVISO: ${file} salió cortada de draw.io (el final está en blanco). Reexportarla a escala 1 (drawio -x -f png -s 1) o partir el diagrama; no entregar el Word así.`);
     const run = new ImageRun({ type: 'png', data: fs.readFileSync(f), transformation: { width: w / 15, height: hh / 15 } });
     const img = new Paragraph({
       alignment: AlignmentType.CENTER, spacing: { after: caption ? 80 : 300 }, keepNext: !!caption,
@@ -263,7 +304,8 @@ function buildDoc({ baseDir, cover, control, controlDefault, buildBody }, pageNu
   const rows = arr(control).length ? control : [controlDefault || ['1.0', '', '', 'Versión inicial.']];
   const front = [
     k.h(H1, 'Control del Documento'),
-    k.cleanTable([['Versión', 'Fecha', 'Cambiado por', 'Comentarios'], ...rows], [1200, 1500, 2760, 3900]),
+    // Sin columna de autores (regla del plugin, 2.17.1): los autores van en la portada ("Por").
+    k.cleanTable([['Versión', 'Fecha', 'Comentarios'], ...rows.map((r) => [r[0], r[1], r.length > 3 ? r[3] : r[2]])], [1200, 1500, 6660]),
     new Paragraph({ children: [new PageBreak()] }),
     k.h(H1, 'Tabla de Contenido'),
     ...k.tocEntries.map(tocP),
@@ -349,4 +391,4 @@ function readerText(v) {
     .replace(/§\s*/g, 'sección ');
 }
 
-module.exports = { generate, resolveOut, arr, readerText, CONTENT_W, H1, H2, H3, H4 };
+module.exports = { generate, resolveOut, arr, readerText, blankTail, CONTENT_W, H1, H2, H3, H4 };

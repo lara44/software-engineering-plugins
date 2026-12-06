@@ -208,6 +208,16 @@ Recorrido del modelo de datos: <`it-N/analysis/walkthrough-<case>.md`, o "No apl
 Revisión: <Se logró el objetivo / qué queda y para qué iteración.>
 ```
 
+## `round-R/it-N/log.md` y `round-R/log.md`: la bitácora (regla del plugin)
+
+```markdown
+# Bitácora de la iteración N        ← en round-R/log.md: "# Bitácora del paso 1 de la ronda R"
+
+- AAAA-MM-DD · <qué cambió, en una frase> · <motivo o fuente> · <quién lo decidió>
+```
+
+Una línea por cambio, la más reciente al final. Ejemplos: "2026-12-02 · Entra QA-07 en parte (solo la captura) · cierre de la iteración 3 · arquitecto"; "2026-12-04 · Retorno desde el paso 5: componente compartido de documentos · hallazgo del revisor · arquitecto". No va al Word.
+
 Rutas de imágenes: relativas al archivo. Las de la iteración apuntan a su propia carpeta `diagrams/images/`, nunca a `architecture/add/3-design-process/views/` (salvo el contexto en la iteración 1, que es entrada, está en `architecture/add/1-business-case/diagrams/` y no se modifica).
 
 ## `architecture/add/3-design-process/adr/ADR-xxx.md`
@@ -265,10 +275,10 @@ Un ADR heredado se cambia como cualquier otro: un ADR nuevo, con alternativas, l
 
 ## Cómo se escribe cada paso
 
-`step-1.md`, `it-N.md` y los ADR terminan en los documentos, así que se escriben como el caso FCAPS (CK16 §4.3.2 a §4.3.4):
-   - Paso 2: el objetivo en una o dos frases y la lista de IDs de los drivers, agrupados por tipo, sin describirlos (ya están en `requirements.md`).
-   - Paso 3: una o dos frases con el elemento a refinar y el tipo de refinamiento.
-   - Paso 4 (CK16 §4.3.2.3): una frase antes de la tabla que dice cómo se eligieron los conceptos (en la primera iteración, según la hoja de ruta). En la tabla, la decisión es una frase en imperativo que nombra el concepto ("Estructure la aplicación servidor como un monolito modular…"), sin negritas. La fundamentación es prosa de dos a cuatro frases que explica el porqué, con los drivers y supuestos entre paréntesis ("…mantiene bajo el costo (CON-2, CRN-5)"), nunca una lista "CON-7: …"; termina con "Ver ADR-xxx" si hay ADR. Después, en la misma celda, "*Alternativas descartadas:*" en cursiva y una viñeta por alternativa, "alternativa: motivo en una frase", aunque sea una sola. Si no hubo alternativas: "No se consideraron otras alternativas, ya que…". El ADR guarda la comparación detallada.
-   - Paso 5 (CK16 §4.3.2.4 y §4.3.3.4): una frase antes de la tabla. Cada fila es una decisión corta (un elemento, una responsabilidad o una relación), con su razón en prosa de una a tres frases y los drivers entre paréntesis; nunca solo una lista de IDs. Una decisión que agrupa muchos elementos se parte en varias filas. Al final: "Los resultados de estas decisiones de instanciación se registran en el siguiente paso" y, en la iteración de estructura general, los sistemas externos con su protocolo.
+`step-1.md`, `it-N.md` y los ADR terminan en los documentos, así que se escriben como el caso FCAPS (CK16 §4.3.2 a §4.3.4): **solo el estado actual del diseño, nunca su historia.** Lo que cambió, cuándo y quién lo decidió va en la bitácora (`log.md`), no en estos archivos (regla del plugin). `check_add.py` avisa si encuentra historia o un paso más largo que el libro.
+   - Paso 2: el objetivo en una o dos frases (máximo unas 45 palabras) y la lista de IDs de los drivers, agrupados por tipo, sin describirlos (ya están en `requirements.md`).
+   - Paso 3: una o dos frases que **nombran** cada elemento a refinar y el tipo de refinamiento ("Se mejoran Inventario, Distribución y la aplicación web"), nunca solo cuántos son.
+   - Paso 4 (CK16 §4.3.2.3): una frase antes de la tabla que dice cómo se eligieron los conceptos (en la primera iteración, según la hoja de ruta). En la tabla, la decisión es una frase en imperativo que nombra el concepto ("Estructure la aplicación servidor como un monolito modular…"), sin negritas, de unas 30 palabras como máximo (regla del plugin; `check_add` avisa). La fundamentación es prosa de dos a cuatro frases (máximo unas 100 palabras, sin contar las alternativas) que explica el porqué, con los drivers y supuestos entre paréntesis ("…mantiene bajo el costo (CON-2, CRN-5)"), nunca una lista "CON-7: …"; termina con "Ver ADR-xxx" si hay ADR. Después, en la misma celda, "*Alternativas descartadas:*" en cursiva y una viñeta por alternativa, "alternativa: motivo en una frase", aunque sea una sola. Si no hubo alternativas: "No se consideraron otras alternativas, ya que…". El ADR guarda la comparación detallada.
+   - Paso 5 (CK16 §4.3.2.4 y §4.3.3.4): una frase antes de la tabla. Cada fila es una decisión corta (un elemento, una responsabilidad, una relación o la asignación de un elemento a un nodo de despliegue; unas 30 palabras como máximo, regla del plugin), con su razón en prosa de una a tres frases y los drivers entre paréntesis; nunca solo una lista de IDs. Una decisión que agrupa muchos elementos se parte en varias filas. **Nivel de arquitectura** (regla del plugin): elementos, responsabilidades y relaciones; sin nombres de métodos (van en las interfaces del paso 6), ni de librerías o componentes de la interfaz, salvo que sean un concepto decidido con ADR. Como en el libro, pocas filas: si pasan de unas 12, probablemente hay diseño detallado. Al final: "Los resultados de estas decisiones de instanciación se registran en el siguiente paso" y, en la iteración de estructura general, los sistemas externos con su protocolo.
    - Pasos 6 y 7: responsabilidades y decisiones en una frase por fila.
    - No se repite en una tabla lo que ya dijo otra, ni se explica cómo se llegó a la decisión (eso queda en la conversación).
