@@ -13,7 +13,7 @@ Si piden un diagrama C4, usar `c4`.
 
 ## Idioma
 
-Todo el texto del diagrama va en inglés (regla del plugin; ver `../start/references/diagrams.md`, "Idioma de los diagramas"): etiquetas de los recursos y de los actores, grupos, notas y etiquetas de las flechas. Los nombres coinciden con la tabla "Elemento | Responsabilidad" de la iteración.
+El texto del diagrama va en español (regla del plugin; ver `../start/references/diagrams.md`, "Idioma"); los servicios de AWS se nombran como se llaman. Los nombres coinciden con la tabla de elementos de la iteración.
 
 ## Generador
 
@@ -220,7 +220,6 @@ Campos:
 
 ## Verificación antes de entregar
 
-- [ ] Todo el texto del diagrama está en inglés.
 - [ ] Todo `parent` y toda flecha apuntan a IDs que existen (parsear con `xml.etree.ElementTree`), y la jerarquía no se aplanó a la raíz.
 - [ ] Reglas de arquitectura: backend en privada, backend y base de datos en subredes distintas, SPA en S3 + CloudFront, actores solo por CloudFront (salvo el login), JWKS del backend al IdP.
 - [ ] Los actores que siguen el mismo camino están en un grupo con una flecha por camino; ningún par de flechas repite origen-tipo y destino.

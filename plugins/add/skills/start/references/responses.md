@@ -44,7 +44,7 @@ Es el único lugar con las reglas de cómo se responde: la forma, cómo se escri
 
 ## Lo que no va en ninguna respuesta
 
-- **Frases en otro idioma.** Las respuestas al arquitecto, los avisos entre herramientas y los mensajes de progreso van siempre en español, aunque los diagramas vayan en inglés (regla del plugin). En inglés solo van los nombres que aparecen en los diagramas o en el código.
+- **Frases en otro idioma.** Las respuestas al arquitecto, los avisos entre herramientas y los mensajes de progreso van siempre en español (regla del plugin). En inglés solo van los nombres del código, y solo en la columna «Nombre en el código».
 - **Lo ya aprobado en un paso anterior.** No se vuelve a mostrar el objetivo, los drivers ni las decisiones que el arquitecto ya confirmó (por ejemplo, al retomar en el paso 3 no se repiten los casos de uso del paso 2). Solo se mencionan si cambiaron, y entonces se dice qué cambió: si cambiaron los drivers del paso 2, va la línea "Drivers:" debajo de la tabla.
 - **Frases que anuncian el detalle.** Nada de "Falta confirmar qué se va a refinar:", "Esta es la propuesta:" o "A continuación…": la tabla o las viñetas van directo después de la línea principal.
 - **Lo que se hará en el paso siguiente.** No se anuncia cómo se trabajará el próximo paso ("en el paso 4 empiezo por…"); se dice cuando llegue. El cierre solo nombra el paso siguiente ("sigo con el paso 4").

@@ -36,7 +36,7 @@ node <carpeta-de-document>/scripts/make_cover.js architecture/add/5-documents/so
 
 Son los del documento de arquitectura: se toman de la tabla `control` de `architecture/add/5-documents/source/document.json`. Si la versión que corresponde (ver `document`, "Versión y control del documento") todavía no está ahí, generar primero el documento de arquitectura con `document`. Así los dos documentos nunca tienen versiones ni historiales distintos.
 
-**Idioma (regla del plugin).** El texto va en español; los diagramas, en inglés (`../start/references/diagrams.md`, "Idioma de los diagramas"). Cada elemento se nombra en el texto con su nombre en inglés, el mismo del diagrama, y la primera vez con su nombre en español entre paréntesis, como en la tabla "Elemento | Responsabilidad" de la iteración. No se inventan traducciones.
+**Idioma (regla del plugin).** Todo en español (`../start/references/diagrams.md`, "Idioma"). Las fotos de las iteraciones anteriores al cambio de idioma se quedan en inglés; la introducción lo dice en una frase («Desde la iteración N, los diagramas van en español»).
 
 ## Estructura y de dónde sale cada parte
 

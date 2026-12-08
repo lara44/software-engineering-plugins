@@ -97,7 +97,7 @@ class Builder:
 
 
 def boundary(b, e):
-    label = f'<b>{t(e["name"])}</b><br>{tag("[" + e.get("type", "Software System") + "]")}'
+    label = f'<b>{t(e["name"])}</b><br>{tag("[" + e.get("type", "Sistema de software") + "]")}'
     style = (f"rounded=0;html=1;whiteSpace=wrap;fillColor=none;dashed=1;dashPattern=8 8;"
              f"strokeColor={C['dash']};strokeWidth=1;align=left;verticalAlign=top;"
              f"spacingLeft=18;spacingTop=16;fontFamily={FONT};fontSize=14;fontColor={C['txt']};")
@@ -109,7 +109,7 @@ def boundary(b, e):
 
 def group(b, e):
     if e.get("name"):
-        label = f'{t(e["name"])}<br>{tag("[Group]")}'
+        label = f'{t(e["name"])}<br>{tag("[Grupo]")}'
     else:
         label = ""
     style = (f"rounded=0;html=1;whiteSpace=wrap;fillColor=none;dashed=1;dashPattern=8 8;"
@@ -124,7 +124,7 @@ def person(b, e):
     # cuerpo), asi los specs existentes no cambian de distribucion ni de ancho.
     w, h = e.get("w", 120), e.get("h", 40)
     x, y = e["x"], e["y"]
-    label = f'<b>{t(e["name"])}</b><br>{tag("[Person]")}'
+    label = f'<b>{t(e["name"])}</b><br>{tag("[Persona]")}'
     b.v(e["id"], label,
         f"shape=mxgraph.c4.person2;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor={C['line']};"
         f"strokeWidth=1;fontFamily={FONT};fontSize=10;fontColor={C['txt']};align=center;"
@@ -146,9 +146,9 @@ def card_min_h(e):
     if e.get("tag"):
         tg = e["tag"]
     elif kind == "external":
-        tg = "[External System]"
+        tg = "[Sistema externo]"
     elif e.get("tech"):
-        tg = f"[Container: {e['tech']}]"
+        tg = f"[Contenedor: {e['tech']}]"
     else:
         tg = ""
     title_w = w - title_x - right_pad
@@ -195,9 +195,9 @@ def card(b, e):
     if e.get("tag"):
         tg = e["tag"]
     elif kind == "external":
-        tg = "[External System]"
+        tg = "[Sistema externo]"
     elif e.get("tech"):
-        tg = f"[Container: {e['tech']}]"
+        tg = f"[Contenedor: {e['tech']}]"
     else:
         tg = ""
 

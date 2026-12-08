@@ -176,7 +176,7 @@ def build(spec):
                 f'strokeColor={stroke};strokeWidth=1;fontFamily={FONT};fontSize=10;fontColor={TXT};align=left;'
                 f'spacingLeft=6;" vertex="1" parent="1"><mxGeometry x="{lx + 6}" y="{ly + 2 + LEG_ROW * i}" '
                 f'width="{lw - 12}" height="{LEG_ROW - 2}" as="geometry"/></mxCell>')
-    name = html.escape("Use cases", quote=True)
+    name = html.escape("Casos de uso", quote=True)
     return (f'<mxfile host="app.diagrams.net"><diagram name="{name}" id="uc-1"><mxGraphModel dx="1400" dy="900" '
             f'grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" '
             f'pageWidth="{pw}" pageHeight="{ph}" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>'

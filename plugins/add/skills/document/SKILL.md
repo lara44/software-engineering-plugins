@@ -87,7 +87,7 @@ Antes de instalar, buscar si ya están: en Mac, LibreOffice suele estar en `/App
 - Acortar los comentarios de filas ya existentes o juntar las versiones anteriores a ADD es un cambio de presentación: no agrega fila ni número.
 - **Solo cambios de contenido** (regla del plugin). Regenerar por formato, imágenes o una versión nueva del plugin, sin cambiar el diseño ni los requisitos, no agrega fila ni número: se regeneran los archivos de la versión actual. El control nunca nombra el plugin ni su versión.
 
-**Idioma (regla del plugin).** El texto va en español; los diagramas, en inglés (`../start/references/diagrams.md`, "Idioma de los diagramas"). Cada elemento se nombra en el texto con su nombre en inglés, el mismo del diagrama, y la primera vez con su nombre en español entre paréntesis, como en la tabla "Elemento | Responsabilidad" de la iteración. No se inventan traducciones.
+**Idioma (regla del plugin).** Todo en español (`../start/references/diagrams.md`, "Idioma"). Los elementos se nombran en español, como en la columna «Elemento» de la tabla de la iteración; el nombre en el código solo va en las tablas. No se inventan traducciones.
 
 ## Documento de arquitectura: de dónde sale cada parte
 
@@ -102,7 +102,8 @@ Antes de instalar, buscar si ya están: en Mac, LibreOffice suele estar en `/App
 | 4. Definición | Contenedores, componentes, información, despliegue, desarrollo | `architecture/add/3-design-process/views/` vigente y `architecture/add/3-design-process/views/development-view.md` |
 | 5. ADRs | Solo los ADR en `Estado: aprobado` | `architecture/add/3-design-process/adr/` (los reemplazados no van; su historia está en el registro) |
 | 6. Validación | Si existe | `architecture/add/4-analysis/validation.md` aprobado |
-| 7. Pendientes del Diseño | Drivers que no están completamente abordados, con su estado y qué falta | `kanban.md` de la última ronda |
+| 7. Pendientes del Diseño | Drivers que no están completamente abordados, con su estado y qué falta; sin las entradas del backlog del tablero que ya están hechas | `kanban.md` de la última ronda |
+| Anexo A. Modelo de datos para el código (regla del plugin, 2.18) | La pestaña en inglés del modelo de datos, si existe `views/images/data-model.en.png` | Automático |
 
 **Decisión vigente:** una decisión de una iteración cerrada que ninguna iteración posterior reemplazó. Para armar la sección 3, recorrer las iteraciones cerradas en orden y, si una revisó una decisión anterior (paso 2 o ADR "Reemplaza a"), quedarse con la nueva.
 

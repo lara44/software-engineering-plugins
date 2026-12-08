@@ -534,7 +534,8 @@ def support_modules(drawio):
     """Módulos de soporte cerrados en una vista (regla 0): cajas cuyo tipo dice «support»."""
     out = set()
     for c in ET.parse(drawio).getroot().iter("mxCell"):
-        if (c.get("id") or "").endswith("_title") and "support" in (c.get("value") or "").lower():
+        v = (c.get("value") or "").lower()
+        if (c.get("id") or "").endswith("_title") and ("support" in v or "soporte" in v):
             b = re.search(r"<b>(.*?)</b>", html.unescape(c.get("value") or ""), re.S)
             if b:
                 out.add(_drawio_text(b.group(1)))
@@ -748,7 +749,9 @@ def check_paso5(n, text):
         if len(row) < 2 or not row[0]:
             continue
         key = re.sub(r"\s*\(.*?\)", "", row[0]).strip()
-        resp.setdefault(key, []).extend(c.strip() for c in re.split(r"[;.]\s+", row[1]) if c.strip())
+        # la responsabilidad es la última columna: "Elemento | Responsabilidad" o, desde la 2.18,
+        # "Elemento | Nombre en el código | Responsabilidad"
+        resp.setdefault(key, []).extend(c.strip() for c in re.split(r"[;.]\s+", row[-1]) if c.strip())
     # Un mismo formato o código en dos elementos.
     owners = {}
     for el, items in resp.items():

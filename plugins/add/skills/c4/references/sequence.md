@@ -28,11 +28,11 @@ python3 <carpeta-de-esta-skill>/scripts/seq_drawio.py spec.json salida.drawio
 }
 ```
 
-**Cómo es una secuencia (como en el libro).** La secuencia sirve para descubrir las interfaces de los elementos: modelando el intercambio en ejecución salen las operaciones de cada uno, que se registran en la tabla "Nombre del método | Descripción" (CK16 §4.3.3.4 y §4.3.3.5).
+**Cómo es una secuencia (como en el libro).** La secuencia sirve para descubrir las interfaces de los elementos: modelando el intercambio en ejecución salen las operaciones de cada uno, que se registran en la tabla "Operación | Nombre en el código | Descripción" (CK16 §4.3.3.4 y §4.3.3.5).
 - **Participantes:** la persona, la aplicación web y los elementos instanciados en la iteración, con los nombres de las vistas C4, más los almacenes. Al nivel en que se diseñó la iteración (en la de funcionalidad primaria, los módulos); no se agregan piezas internas que la iteración no instanció.
-- **Mensajes entre elementos: operaciones**, con el nombre que tendrá en el código y sus parámetros principales (`createLots(lines)`), en inglés como todo el diagrama. Solo los mensajes de la persona van en lenguaje del negocio («Registers the reception»), porque no son operaciones.
+- **Mensajes entre elementos: operaciones**, en español y con sus parámetros principales («Crear lotes(renglones)»), como todo el diagrama. Su nombre en el código (`createLots(lines)`) va solo en la tabla de mensajes, columna «Nombre en el código» (regla del plugin, `../../start/references/diagrams.md`, "Idioma"). Los mensajes de la persona van en lenguaje del negocio («Registra la recepción»), porque no son operaciones.
 - **Respuestas (regla del plugin, notación UML):** toda consulta que devuelve datos lleva su respuesta (`"reply": true`, flecha punteada) con lo que devuelve (`donor`). Las escrituras no la llevan, salvo que el flujo use lo que devuelven.
-- **Debajo, la tabla del libro** (en `design`, paso 6): "Nombre del método | Descripción", agrupada por elemento, con cada operación que aparece en la secuencia. La descripción va en lenguaje natural: es la que explica la operación a quien no lee el diagrama.
+- **Debajo, las tablas** (en `design`, paso 6): la de mensajes ("N.º | Mensaje | Elemento | Nombre en el código | Descripción") y la del libro ("Operación | Nombre en el código | Descripción"), agrupada por elemento, con cada operación que aparece en la secuencia. La descripción va en lenguaje natural: es la que explica la operación a quien no lee el diagrama.
 
 - Los participantes van de izquierda a derecha en el orden del spec; el que inicia, primero. Sus nombres son exactamente los de las vistas C4.
 - El script calcula posiciones, anchos y separación; no se pasan coordenadas. Numera los mensajes.

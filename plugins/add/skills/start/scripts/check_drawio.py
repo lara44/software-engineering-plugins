@@ -318,7 +318,39 @@ def check(path):
         problems += [f"[{name}] {p}" if many else p for p in found]
     with open(path, encoding="utf-8") as f:
         problems += ["Flecha hacia un elemento que no existe: " + d for d in edge_refs.dangling(f.read())]
+    problems += data_model_tabs(pages(path))
     return problems
+
+
+def data_model_tabs(pgs):
+    """Modelo de datos en dos pestañas (regla del plugin, 2.18): la 2 («Data model (code)») debe tener
+    las mismas entidades, relaciones y número de atributos que la 1, todos con nombre, y sin dos
+    atributos con el mismo nombre en una entidad."""
+    if len(pgs) < 2 or pgs[1][0] != "Data model (code)":
+        return []
+    out = []
+    (n1, c1), (n2, c2) = pgs[0], pgs[1]
+    boxes = lambda cells: {i for i, c in cells.items() if c.get("vertex") == "1" and i not in ("0", "1")}
+    edges = lambda cells: sorted((c.get("source"), c.get("target")) for c in cells.values() if c.get("edge") == "1")
+    for i in sorted(boxes(c1) ^ boxes(c2)):
+        out.append(f"Las dos pestañas del modelo de datos no coinciden: «{i}» está solo en «{n1 if i in c1 else n2}»")
+    if edges(c1) != edges(c2):
+        out.append("Las dos pestañas del modelo de datos no tienen las mismas relaciones")
+    for i, c in c2.items():
+        if not i.endswith("_attrs") or i not in c1:
+            continue
+        rows2 = [r for r in re.split(r"<br\s*/?>", html.unescape(c.get("value") or "")) if r.strip()]
+        rows1 = [r for r in re.split(r"<br\s*/?>", html.unescape(c1[i].get("value") or "")) if r.strip()]
+        owner = i[:-len("_attrs")]
+        if len(rows1) != len(rows2):
+            out.append(f"«{owner}» tiene {len(rows1)} atributos en «{n1}» y {len(rows2)} en «{n2}»")
+        names = [re.sub(r"<[^>]+>", "", r).lstrip("+ ").split(":")[0].split("=")[0].strip() for r in rows2]
+        if any(not n for n in names):
+            out.append(f"«{owner}» tiene un atributo sin nombre en «{n2}»")
+        dup = sorted({n for n in names if n and names.count(n) > 1})
+        if dup:
+            out.append(f"«{owner}» repite {', '.join(dup)} en «{n2}»")
+    return out
 
 
 def check_page(cells):
