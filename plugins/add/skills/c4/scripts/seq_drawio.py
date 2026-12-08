@@ -7,8 +7,8 @@ spec.json:
   "title": "UC-03 Confirmar pedido",
   "participants": [
     {"id": "u",   "name": "Salesperson", "kind": "person"},
-    {"id": "web", "name": "Web Application", "tag": "Container"},
-    {"id": "dis", "name": "Orders", "tag": "Component"}
+    {"id": "web", "name": "Aplicación web", "tag": "Contenedor"},
+    {"id": "dis", "name": "Pedidos", "tag": "Componente"}
   ],
   "messages": [
     {"from": "u",   "to": "web", "label": "Confirms the order"},
@@ -118,13 +118,13 @@ def build(spec):
         w = widths[i]
         x = xs[i]
         if p.get("kind") == "person":
-            b.v(f'<b>{t(p["name"])}</b><br><font style="font-size:9px" color="{TAGC}">[Person]</font>',
+            b.v(f'<b>{t(p["name"])}</b><br><font style="font-size:9px" color="{TAGC}">[Persona]</font>',
                 f"shape=mxgraph.c4.person2;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor={LINE};"
                 f"strokeWidth=1;fontFamily={FONT};fontSize=10;fontColor={TXT};align=center;"
                 f"verticalAlign=bottom;spacingBottom=6;spacingLeft=4;spacingRight=4;",
                 x, TOP - 50, w, HEAD_H + 50)
         else:
-            tag = p.get("tag", "Container")
+            tag = p.get("tag", "Contenedor")
             b.v(f'<b style="font-size:13px">{t(p["name"])}</b><br>'
                 f'<font style="font-size:9px" color="{TAGC}">[{t(tag)}]</font>',
                 f"rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor={LINE};"

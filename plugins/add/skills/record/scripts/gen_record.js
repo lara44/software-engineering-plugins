@@ -182,7 +182,13 @@ function body(k) {
       const s6 = it.paso6 || {};
       c.push(label('Paso 6: bocetar vistas y registrar las decisiones'), ...paras(s6.texto));
       imgs(s6.vistas);
-      if (arr(s6.responsabilidades).length) c.push(cleanTable([['Elemento', 'Responsabilidad'], ...s6.responsabilidades], W2(3000)), blank(120));
+      if (arr(s6.responsabilidades).length) {
+        // desde la 2.18, con la columna «Nombre en el código» (regla del plugin)
+        const three = s6.responsabilidades.some((r) => r.length >= 3);
+        c.push(three
+          ? cleanTable([['Elemento', 'Nombre en el código', 'Responsabilidad'], ...s6.responsabilidades], [2300, 2300, CONTENT_W - 4600])
+          : cleanTable([['Elemento', 'Responsabilidad'], ...s6.responsabilidades], W2(3000)), blank(120));
+      }
       if (arr(s6.relaciones).length) c.push(cleanTable([['Relación', 'Descripción'], ...s6.relaciones], W2(3600)), blank(120));
       // Interfaces: se identifican en el paso 5 y se registran en el 6 (CK16 4.3.3.4 y 4.3.3.5).
       const seqs6 = arr(s6.secuencias).length ? s6.secuencias : arr(s5.secuencias);
@@ -190,13 +196,16 @@ function body(k) {
         // desde la 2.11.0: cada secuencia con su tabla de mensajes debajo
         seqs6.forEach((q) => {
           imgs([q]);
-          if (!q.sin_cambios && arr(q.mensajes).length) c.push(cleanTable([['N.º', 'Mensaje', 'Elemento', 'Método', 'Descripción'], ...q.mensajes], [700, 2200, 1700, 2000, 2760]), blank(120));
+          if (!q.sin_cambios && arr(q.mensajes).length) c.push(cleanTable([['N.º', 'Mensaje', 'Elemento', q.codigo ? 'Nombre en el código' : 'Método', 'Descripción'], ...q.mensajes], [700, 2200, 1700, 2000, 2760]), blank(120));
         });
       } else {
         imgs(seqs6);
       }
       arr(arr(s6.interfaces).length ? s6.interfaces : s5.interfaces).forEach((g) => {
-        c.push(cleanTable([['Nombre del método', 'Descripción'], [`Elemento: ${g.elemento}`, ''], ...arr(g.metodos)], W2(3000)), blank(120));
+        const three = arr(g.metodos).some((m) => m.length >= 3);
+        c.push(three
+          ? cleanTable([['Operación', 'Nombre en el código', 'Descripción'], [`Elemento: ${g.elemento}`, '', ''], ...arr(g.metodos)], [2600, 2600, CONTENT_W - 5200])
+          : cleanTable([['Nombre del método', 'Descripción'], [`Elemento: ${g.elemento}`, ''], ...arr(g.metodos)], W2(3000)), blank(120));
       });
       c.push(source(FUENTES.paso6));
 

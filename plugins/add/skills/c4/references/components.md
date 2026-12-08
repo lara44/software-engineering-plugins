@@ -9,7 +9,7 @@ Estas reglas definen qué muestra la vista; el estilo y el espaciado de arriba d
    | Módulo | Cómo aparece |
    |--------|--------------|
    | **Principal:** realiza al menos un caso de uso primario del paso 1 | Con todo su detalle: capas, componentes, contratos y flechas (reglas 1 a 3) |
-   | **De soporte** (catálogos, usuarios, reportes…) | Una caja cerrada, sin interior, y solo si se conecta con un módulo principal, con su flecha y su contrato |
+   | **De soporte** (catálogos, usuarios, reportes…) | Una caja cerrada, sin interior, con `"tag": "[Módulo de soporte, sin detalle]"`, y solo si se conecta con un módulo principal, con su flecha y su contrato |
    | **Sin relación con los principales** | No aparece |
 
    Qué módulos son principales lo propone el asistente a partir de los casos de uso primarios de `step-1.md`, una línea por módulo con su caso de uso, y lo confirma el arquitecto antes de dibujar. Se aplica también al actualizar una vista existente: un spec que detalla módulos de soporte o tiene una página por módulo se rehace con esta regla. El texto de la vista dice que los módulos de soporte no se detallan y que su responsabilidad está en la tabla "Elemento | Responsabilidad".

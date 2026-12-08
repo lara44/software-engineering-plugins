@@ -15,7 +15,7 @@ Para diagramas C4 usar `c4`; para despliegue AWS, `aws`.
 
 ## Idioma
 
-Todo el texto del diagrama va en inglés (regla del plugin; ver `../start/references/diagrams.md`, "Idioma de los diagramas"): entidades, atributos (camelCase, como en el código), enumeraciones y sus valores, contextos, etiquetas de las relaciones, notas y título. Los nombres coinciden con la tabla "Elemento | Responsabilidad" de la iteración.
+Idioma (regla del plugin; ver `../start/references/diagrams.md`, "Idioma"): un solo `.drawio` con dos pestañas generadas desde el mismo spec. La pestaña 1, en español y en texto normal («Fecha de vencimiento»), va a los documentos. La pestaña 2, «Data model (code)», en inglés como en el código: entidades y enumeraciones en PascalCase (`LotReservation`), atributos y valores en camelCase (`expirationDate`). Ver "Dos nombres por entidad" abajo.
 
 ## Generador
 
@@ -55,6 +55,10 @@ Ya trae los estilos y dos correcciones verificadas con el arquitecto: el nombre 
 7. **El .drawio no se edita a mano:** todo cambio va a su `<nombre>.spec.json`, guardado junto al diagrama, y se vuelve a generar, para que la próxima regeneración no lo borre (regla del plugin).
 8. **Flechas que comparten entidad** salen o entran por puntos distintos (`exit`/`entry`), y la etiqueta se mueve con `label_offset` si cae sobre otro texto. Usar `points` solo si el render muestra un cruce.
 
+## Dos nombres por entidad (regla del plugin, 2.18)
+
+Cada texto que cambia de idioma va como `{"es": "…", "en": "…"}`: el título, el nombre de cada contexto, entidad y enumeración, cada atributo y cada valor, y las etiquetas de las relaciones. Lo que es igual en los dos idiomas (tipos como `uuid`, nombres de servicios, IDs) puede ir como texto simple. En inglés, las entidades y enumeraciones en PascalCase (`LotReservation`) y los atributos y valores en camelCase (`expirationDate`), como en el código. Con un solo texto en dos idiomas, el generador dibuja las dos pestañas en las mismas posiciones; cada caja se dimensiona para el nombre más largo de los dos idiomas. Se exporta cada pestaña por separado: la 1 a `data-model.png` (la que va a los documentos y al paso 6) y la 2 a `data-model.en.png` (`../start/references/diagrams.md`, "Renderizar y revisar"). Un spec anterior a la 2.18, sin textos en dos idiomas, sale como antes: una sola pestaña.
+
 ## Formato del spec.json
 
 ```json
@@ -63,7 +67,7 @@ Ya trae los estilos y dos correcciones verificadas con el arquitecto: el nombre 
   "page": [1400, 900],
   "elements": [
     {"id": "hdr", "kind": "header", "x": 20, "y": 10, "w": 700, "h": 90,
-     "title": "Conceptual Data Model of X",
+     "title": {"es": "Modelo de datos de X", "en": "Data model of X"},
      "subtitle": "Conceptual Model Diagram",
      "description": "Descripción corta del diagrama.",
      "meta": "Vista: Información | Modelo: Datos Conceptual | Versión: 1.0 | Fecha: 2026-09-20"},
@@ -110,7 +114,7 @@ Ya trae los estilos y dos correcciones verificadas con el arquitecto: el nombre 
 ## Verificación antes de entregar
 
 - [ ] Cada enumeración está junto a su entidad, unida por una línea `uses` punteada y corta.
-- [ ] Todo el texto del diagrama está en inglés y los nombres coinciden con la tabla "Elemento | Responsabilidad" de la iteración.
+- [ ] Las dos pestañas tienen las mismas entidades, relaciones y atributos (`check_drawio.py` lo revisa).
 - [ ] Todo `parent` y toda flecha apuntan a IDs que existen (parsear con `xml.etree.ElementTree`).
 - [ ] Si las decisiones definen esquemas, cada uno es una caja `schema` con sus Context adentro, y las relaciones entre esquemas siguen dibujadas.
 - [ ] Entidades, enumeraciones, contexts y esquemas dimensionados por contenido.

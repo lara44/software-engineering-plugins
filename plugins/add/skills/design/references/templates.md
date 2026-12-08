@@ -174,9 +174,9 @@ Preocupaciones nuevas: <CRN-x: frase, o "Ninguna">
 Vistas que cambiaron: <lista; o "Ninguna: las decisiones no cambian las vistas">
 ![<Vista>](diagrams/images/<vista>.png)
 
-| Elemento | Responsabilidad |
-|----------|-----------------|
-| <NombreEnInglés> (<nombre en español>) | <Responsabilidad, en español> |
+| Elemento | Nombre en el código | Responsabilidad |
+|----------|---------------------|-----------------|
+| <Nombre en español> | <NameInCode> | <Responsabilidad> |
 
 | Relación | Descripción |
 |----------|-------------|
@@ -185,10 +185,14 @@ Vistas que cambiaron: <lista; o "Ninguna: las decisiones no cambian las vistas">
 <Solo si la iteración define interfaces (no en la de estructura general):>
 ![Secuencia UC-xx](diagrams/images/seq-uc-xx.png)
 
-| Nombre del método | Descripción |
-|-------------------|-------------|
-| **Elemento: <nombre>** | |
-| <operación> | <qué hace, quién la llama> |
+| N.º | Mensaje | Elemento | Nombre en el código | Descripción |
+|-----|---------|----------|---------------------|-------------|
+| <n> | <Mensaje en español, con sus parámetros> | <elemento que lo recibe> | `<operationName(params)>` | <qué hace> |
+
+| Operación | Nombre en el código | Descripción |
+|-----------|---------------------|-------------|
+| **Elemento: <nombre>** | | |
+| <Operación en español> | `<operationName>` | <qué hace, quién la llama> |
 
 ## Paso 7: analizar el diseño y revisar el objetivo
 <Una o dos frases sobre lo que logró la iteración.>

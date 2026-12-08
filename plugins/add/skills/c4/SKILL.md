@@ -25,7 +25,7 @@ Antes de escribir el `spec.json`, se lee la referencia del tipo que se va a dibu
 
 ## Idioma
 
-Todo el texto de los diagramas va en inglés (regla del plugin; ver `../start/references/diagrams.md`, "Idioma de los diagramas"): nombres, descripciones, tecnologías, etiquetas de flechas y títulos. Los nombres de los elementos son los de la tabla "Elemento | Responsabilidad" de la iteración. Los IDs (UC-01…) no cambian.
+El texto de los diagramas va en español (regla del plugin; ver `../start/references/diagrams.md`, "Idioma"). Los nombres de los elementos son los de la tabla de elementos de la iteración.
 
 ## Generador
 
@@ -48,7 +48,7 @@ Ya trae todo el estilo: tipografía, colores, cajas, cilindros, personas, límit
 - **Límites (`boundary`) y grupos (`group`):** sin relleno, borde punteado gris `#B3B3B3`, etiqueta en la esquina.
 - **Flechas:** ortogonales, `#333333`, punta rellena, etiqueta con el protocolo entre corchetes y fondo blanco.
 
-Iconos disponibles en el script: `net` (.NET), `vue`, `sql`, `postgres`, `blob`, `kafka`, `entra`, `policy`, `smtp`, `aws`. Los componentes internos usan `"tag": "[Component]"` sin icono. Endpoints, Application, Domain e Infrastructure son **capas** (grupos), no nombres de componentes.
+Iconos disponibles en el script: `net` (.NET), `vue`, `sql`, `postgres`, `blob`, `kafka`, `entra`, `policy`, `smtp`, `aws`. Los componentes internos usan `"tag": "[Componente]"` sin icono. API, Aplicación, Dominio e Infraestructura son **capas** (grupos), no nombres de componentes.
 
 ## Layout: capas de arriba hacia abajo
 
@@ -86,7 +86,7 @@ Aplica al aire de `group` y `boundary`, no al relleno interno de las cajas. **Ca
 
 **El `group` se ajusta a su contenido.** Su ancho es el de sus cajas (con 30–40 px entre hermanas) más el margen de la tabla; su alto, igual. Solo se ensancha para alinearse con los `group` vecinos de la misma fila o columna, y entonces todos los de esa fila toman el ancho del que más necesita.
 
-**Las cajas no se estiran al ancho del `group`, y las del mismo tipo miden lo mismo.** En una vista, todas las cajas de componente (`[Component]`) tienen el mismo ancho y el mismo alto, y lo mismo las de contenedor (`[Container]`): el tamaño que necesita la más grande de su tipo, por defecto unos 220 × 125 px. Si un texto no cabe, se acorta la descripción o el nombre baja a dos líneas, en vez de agrandar solo esa caja. Las personas, los cilindros y los sistemas externos siguen sus propios tamaños.
+**Las cajas no se estiran al ancho del `group`, y las del mismo tipo miden lo mismo.** En una vista, todas las cajas de componente (`[Componente]`) tienen el mismo ancho y el mismo alto, y lo mismo las de contenedor (`[Contenedor]`): el tamaño que necesita la más grande de su tipo, por defecto unos 220 × 125 px. Si un texto no cabe, se acorta la descripción o el nombre baja a dos líneas, en vez de agrandar solo esa caja. Las personas, los cilindros y los sistemas externos siguen sus propios tamaños.
 
 ## Flechas
 
@@ -108,7 +108,7 @@ Aplica al aire de `group` y `boundary`, no al relleno interno de las cajas. **Ca
   "page": [1100, 1600],
   "elements": [
     {"id": "unico", "kind": "person|boundary|group|container|external|database|queue",
-     "name": "...", "tech": ".NET, Docker", "icon": "net", "tag": "[Component]",
+     "name": "...", "tech": ".NET, Docker", "icon": "net", "tag": "[Componente]",
      "desc": "...", "x": 0, "y": 0, "w": 185, "h": 125}
   ],
   "edges": [
@@ -139,7 +139,7 @@ Aplica al aire de `group` y `boundary`, no al relleno interno de las cajas. **Ca
 - [ ] Toda flecha apunta a IDs que existen (parsear con `xml.etree.ElementTree`).
 - [ ] Capas apiladas de arriba hacia abajo, sin solape, cada una con su `group`, y el `boundary` envolviéndolas.
 - [ ] Los actores con las mismas flechas están en un grupo con una flecha por camino.
-- [ ] Todo el texto del diagrama está en inglés y los nombres coinciden con la tabla "Elemento | Responsabilidad" de la iteración.
+- [ ] Los nombres coinciden con la tabla de elementos de la iteración (columna «Elemento»).
 - [ ] Espaciado dentro de los rangos, ni menos ni más: actor → `boundary` (120–150 px), entre `group` (80–110 px), `group` → cajas (30–40 px a los lados) y los huecos de flechas horizontales etiquetadas.
 - [ ] Cada `group` ajustado a su contenido; cajas del mismo tipo del mismo tamaño. `check_drawio.py` lo revisa ("aire de más" y "cajas de distinto tamaño").
 - [ ] Ninguna caja estirada al ancho de su `group`; cilindros de nombre largo en ~250–260 px.

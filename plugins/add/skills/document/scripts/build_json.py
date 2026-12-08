@@ -438,13 +438,19 @@ def iteration(path):
     for hdr, rows in tables(b):
         h0 = clean(hdr[0]).lower()
         if h0.startswith("elemento"):
-            resp = [[clean(c) for c in r[:2]] for r in rows]
+            # desde la 2.18: Elemento | Nombre en el código | Responsabilidad (regla del plugin)
+            n = 3 if len(hdr) >= 3 and "código" in clean(hdr[1]).lower() else 2
+            resp = [[clean(c) for c in r[:n]] for r in rows]
         elif h0.startswith("relación") or h0.startswith("relacion"):
             rel = [[clean(c) for c in r[:2]] for r in rows]
         elif h0 in ("n.º", "nº", "n.o", "no.", "n°", "#") and len(hdr) >= 5:
-            # tabla de mensajes de una secuencia (desde la 2.11.0): N.º | Mensaje | Elemento | Método | Descripción
-            mensajes.append([[clean(c) for c in r[:5]] for r in rows])
-        elif h0.startswith("nombre del método") or h0.startswith("nombre del metodo") or h0.startswith("método"):
+            # tabla de mensajes de una secuencia (desde la 2.11.0): N.º | Mensaje | Elemento | Método | Descripción;
+            # desde la 2.18 la cuarta columna se llama «Nombre en el código»
+            mensajes.append(([[clean(c) for c in r[:5]] for r in rows], "código" in clean(hdr[3]).lower()))
+        elif (h0.startswith("nombre del método") or h0.startswith("nombre del metodo") or h0.startswith("método")
+              or (h0.startswith("operación") and len(hdr) >= 3)):
+            # "Nombre del método | Descripción" o, desde la 2.18, "Operación | Nombre en el código | Descripción"
+            width = 3 if h0.startswith("operación") else 2
             # Una sola tabla con filas separadoras "| **Elemento: X** | |" (backlog 83): cada
             # separador abre el grupo de ese elemento y no es una fila de método.
             groups, cur = [], None
@@ -458,7 +464,7 @@ def iteration(path):
                 if cur is None:
                     cur = {"elemento": "", "metodos": []}
                     groups.append(cur)
-                cur["metodos"].append([clean(c) for c in r[:2]])
+                cur["metodos"].append([clean(c) for c in r[:width]])
             interfaces.extend(g for g in groups if g["metodos"])
     # el elemento de cada tabla de métodos es el encabezado de nivel 3 o la línea en negrita anterior
     sin_nombre = [m for m in interfaces if not m["elemento"]]
@@ -466,7 +472,9 @@ def iteration(path):
         m["elemento"] = clean(sub)
     # cada tabla de mensajes va con la secuencia que la precede, en orden
     for s_, m in zip(seqs, mensajes):
-        s_["mensajes"] = m
+        s_["mensajes"] = m[0]
+        if m[1]:
+            s_["codigo"] = True
     if seqs:
         p6["secuencias"] = seqs
     if interfaces:
@@ -529,6 +537,8 @@ def structure(png):
         return None
     if page and len(diagrams) >= page:
         diagrams = [diagrams[page - 1]]
+    else:
+        diagrams = diagrams[:1]  # imagen sin número: la primera pestaña (en el modelo de datos, la de español)
     cells = [c for d in diagrams for c in d.iter("mxCell")]
     names = {}
     for c in cells:
@@ -541,16 +551,24 @@ def structure(png):
     if not names:
         boxes = sorted(_text(c.get("value")) for c in cells if c.get("vertex"))
         return {"huella": hashlib.sha1(json.dumps([boxes, edges]).encode()).hexdigest()}
-    rels = sorted({(names.get(s, s), names.get(t, t)) for s, t, _ in edges})
-    return {"elementos": sorted(set(names.values())), "relaciones": rels}
+    # Desde la 2.18 se compara por el id de cada elemento, que no cambia con su nombre ni su idioma;
+    # los nombres solo sirven para escribir la línea de cambios.
+    return {"elementos": sorted(names), "relaciones": sorted({(s, t) for s, t, _ in edges}), "nombres": names}
 
 
 def _changes(old, new):
     """Una línea corta: hasta 4 nombres; si cambian más, solo cuántos."""
     if "elementos" not in old or "elementos" not in new:
         return ""
-    add = [e for e in new["elementos"] if e not in old["elementos"]]
-    rem = [e for e in old["elementos"] if e not in new["elementos"]]
+    on, nn = old.get("nombres", {}), new.get("nombres", {})
+    add = [nn.get(e, e) for e in new["elementos"] if e not in old["elementos"]]
+    rem = [on.get(e, e) for e in old["elementos"] if e not in new["elementos"]]
+    nrel = set(map(tuple, new["relaciones"])) != set(map(tuple, old["relaciones"]))
+    if not add and not rem and not nrel:
+        renamed = [e for e in new["elementos"] if on.get(e) != nn.get(e)]
+        if len(renamed) > len(new["elementos"]) / 2:
+            return "IDIOMA"
+        return "cambia el nombre de " + ", ".join(f"{on.get(e)} (ahora {nn.get(e)})" for e in renamed[:4])
     if len(add) + len(rem) > 4:
         parts = []
         if add:
@@ -558,7 +576,6 @@ def _changes(old, new):
         if rem:
             parts.append(f"quita {len(rem)}" + ("" if add else " elementos"))
         return " y ".join(parts)
-    nrel = set(map(tuple, new["relaciones"])) != set(map(tuple, old["relaciones"]))
     parts = []
     if add:
         parts.append("agrega " + ", ".join(add))
@@ -589,8 +606,11 @@ def once_per_view(rondas):
                         continue
                     if vid in seen and sig is not None:
                         ch = _changes(seen[vid][1], sig)
-                        e["cambios"] = f"Cambios frente a la iteración {seen[vid][0]}: {ch}." if ch else \
-                            f"Cambia frente a la iteración {seen[vid][0]}."
+                        if ch == "IDIOMA":
+                            e["cambios"] = "La vista pasa a español; no cambia su estructura."
+                        else:
+                            e["cambios"] = f"Cambios frente a la iteración {seen[vid][0]}: {ch}." if ch else \
+                                f"Cambia frente a la iteración {seen[vid][0]}."
                     seen[vid] = (it["numero"], sig)
                     out.append(e)
                 if out:
@@ -740,6 +760,11 @@ def kanban_pending():
             text = clean(r[0])
             if not text:
                 continue
+            when = clean(r[i_when]) if i_when is not None and len(r) > i_when else ""
+            # Lo que el tablero ya marca como hecho no es un pendiente (regla del plugin, 2.18);
+            # "Hecho …, salvo …" sí, porque todavía falta algo.
+            if re.match(r"hech[oa]\b", when, re.I) and not re.search(r"\b(salvo|excepto|falta|pendiente)\b", when, re.I):
+                continue
             falta = text.rstrip(".") + "."
             if i_drv is not None and len(r) > i_drv and clean(r[i_drv]):
                 falta += f" Drivers: {clean(r[i_drv]).rstrip('.')}."
@@ -806,6 +831,10 @@ def build_document(notes_path):
         if k in notes or k in prev:
             doc[k] = notes.get(k, prev.get(k))
     doc["pendientes"] = {"drivers": pend}
+    # Modelo de datos para el código (regla del plugin, 2.18): la pestaña en inglés, en un anexo.
+    en = os.path.join(ADD, "3-design-process", "views", "images", "data-model.en.png")
+    if os.path.exists(en):
+        doc["anexo_modelo_codigo"] = os.path.relpath(en, SRC).replace(os.sep, "/")
     return out_path, doc
 
 

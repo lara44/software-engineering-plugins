@@ -6,6 +6,11 @@ captura de pantalla -- no de un .drawio real -- pedir al usuario un archivo real
 para afinar simbolos exactos de las flechas de relacion si algo no calza.
 
 Uso: python3 db_drawio.py spec.json salida.drawio
+
+Idioma (regla del plugin, 2.18): cualquier texto del spec puede ser un string o
+{"es": "...", "en": "..."}. Si el spec tiene textos con los dos idiomas, el .drawio
+sale con dos pestañas en las mismas posiciones: 1 «Modelo de datos» en español y
+2 «Data model (code)» en inglés, como en el código. Si no, una sola pestaña, como antes.
 """
 import html
 import json
@@ -87,8 +92,47 @@ CARDINALITY = {
 }
 
 
+LANG = "es"  # pestaña que se está dibujando
+BIL = False  # el spec tiene textos en dos idiomas
+
+WORDS = {
+    "es": {"Entity": "Entidad", "WeakEntity": "Entidad débil", "Enumeration": "Enumeración",
+           "Context": "Contexto", "Schema": "Esquema", "Description": "Descripción"},
+    "en": {"Entity": "Entity", "WeakEntity": "WeakEntity", "Enumeration": "Enumeration",
+           "Context": "Context", "Schema": "Schema", "Description": "Description"},
+}
+
+
+def L(v):
+    """Texto en el idioma de la pestaña: un string vale para las dos; {"es", "en"} elige."""
+    if isinstance(v, dict):
+        return v.get(LANG) or v.get("es") or v.get("en") or ""
+    return "" if v is None else v
+
+
+def W(word):
+    return WORDS[LANG][word]
+
+
+def bilingual(node):
+    if isinstance(node, dict):
+        if set(node) >= {"es", "en"} and all(isinstance(node[k], str) for k in ("es", "en")):
+            return True
+        return any(bilingual(v) for v in node.values())
+    if isinstance(node, list):
+        return any(bilingual(v) for v in node)
+    return False
+
+
+def longest(v):
+    """Para medir: el texto más largo de los dos idiomas, así las dos pestañas caben en las mismas cajas."""
+    if isinstance(v, dict):
+        return max((str(x) for x in v.values()), key=len, default="")
+    return "" if v is None else str(v)
+
+
 def t(s):
-    return html.escape(str(s), quote=False)
+    return html.escape(str(L(s)), quote=False)
 
 
 def attr(s):
@@ -130,7 +174,7 @@ def header_el(b, e):
     if e.get("subtitle"):
         lines.append(f'<i style="color:#666666">[{t(e["subtitle"])}]</i>')
     if e.get("description"):
-        lines.append(f'<div style="margin-top:6px">Description: {t(e["description"])}</div>')
+        lines.append(f'<div style="margin-top:6px">{W("Description")}: {t(e["description"])}</div>')
     if e.get("meta"):
         lines.append(f'<div style="margin-top:6px;color:#333333">{t(e["meta"])}</div>')
     value = "<br>".join(lines)
@@ -140,10 +184,10 @@ def header_el(b, e):
 def schema_el(b, e):
     body_id = e["id"]
     b.v(body_id, "", SCHEMA_BODY_STYLE, e["x"], e["y"], e["w"], e["h"], e.get("parent", "1"))
-    tab_label = f'«Schema» {t(e.get("name", ""))}'
+    tab_label = f'«{W("Schema")}» {t(e.get("name", ""))}'
     if e.get("note"):
         tab_label += f' <span style="font-weight:normal;color:#FFFFFF;">({t(e["note"])})</span>'
-    plain_len = len(f'«Schema» {e.get("name", "")}') + (len(e["note"]) + 3 if e.get("note") else 0)
+    plain_len = len(f'«Schema» {longest(e.get("name", ""))}') + (len(longest(e["note"])) + 3 if e.get("note") else 0)
     tab_w = int(8.5 * plain_len) + 44
     b.v(f"{body_id}_tab", tab_label, SCHEMA_TAB_STYLE, e["x"] + 8, e["y"] - 13, tab_w, 24, e.get("parent", "1"))
 
@@ -151,7 +195,7 @@ def schema_el(b, e):
 def context_el(b, e):
     body_id = e["id"]
     b.v(body_id, "", CONTEXT_BODY_STYLE, e["x"], e["y"], e["w"], e["h"], e.get("parent", "1"))
-    tab_label = f'«Context» {t(e.get("name", ""))}'
+    tab_label = f'«{W("Context")}» {t(e.get("name", ""))}'
     # Ancho estimado a partir del texto COMPLETO de la pestana (estereotipo +
     # nombre), no solo del nombre -- ese fue el bug real: la formula anterior
     # solo contaba len(name) e ignoraba "«Context» " (10 caracteres), asi que
@@ -159,7 +203,8 @@ def context_el(b, e):
     # (whiteSpace=nowrap no ensancha la caja, solo evita el salto de linea).
     # 8.5px/caracter es una sobreestimacion deliberada para fuente negrita
     # ~12px -- mejor una pestana un poco mas ancha que una recortada.
-    tab_w = int(8.5 * len(tab_label)) + 44
+    word = "Contexto" if BIL else W("Context")  # con dos pestañas, el ancho del idioma más largo
+    tab_w = int(8.5 * len(f'«{word}» {longest(e.get("name", ""))}')) + 44
     b.v(f"{body_id}_tab", tab_label, CONTEXT_TAB_STYLE, e["x"] + 8, e["y"] - 13, tab_w, 24, e.get("parent", "1"))
 
 
@@ -174,7 +219,7 @@ def _class_shell(b, e, stereotype, name):
     # fontColor=#FFFFFF en el style, por no heredar el color en ese contexto.
     # Fijarlo inline evita depender de esa herencia.
     header_value = (
-        f'<span style="color:#FFFFFF">«{t(stereotype)}»</span><br>'
+        f'<span style="color:#FFFFFF">«{t(W(stereotype))}»</span><br>'
         f'<b style="font-size:13px;color:#FFFFFF">{t(name)}</b>'
     )
     b.v(f'{e["id"]}_hdr', header_value, CLASS_HEADER_STYLE, 0, 0, e["w"], start_size, e["id"])
@@ -186,7 +231,7 @@ def entity_el(b, e):
     start_size = _class_shell(b, e, stereotype, e.get("name", ""))
     rows = []
     for a in e.get("attrs", []):
-        text = f'{a["name"]}: {a.get("type", "")}' if a.get("type") else a["name"]
+        text = f'{L(a["name"])}: {L(a.get("type", ""))}' if a.get("type") else L(a["name"])
         text = f'<span style="text-decoration:underline">{t(text)}</span>' if a.get("key") else t(text)
         rows.append(f'+ {text}')
     body_value = "<br>".join(rows)
@@ -241,7 +286,9 @@ KIND_DISPATCH = {
 }
 
 
-def build(spec):
+def build(spec, lang="es"):
+    global LANG, BIL
+    LANG, BIL = lang, bilingual(spec)
     b = Builder()
     els = spec["elements"]
     order = ["header", "schema", "context", "entity", "enum", "note"]
@@ -254,9 +301,13 @@ def build(spec):
     for i, d in enumerate(spec.get("edges", []), 1):
         edge_el(b, i, d)
     pw, ph = spec.get("page", [1600, 1200])
+    if not bilingual(spec):  # spec anterior a la 2.18: una pestaña, como antes
+        title = L(spec.get("title", "Data Model"))
+    else:
+        title = L(spec.get("title", "Modelo de datos")) if lang == "es" else "Data model (code)"
     return (
-        '<mxfile host="app.diagrams.net"><diagram name="' + html.escape(spec.get("title", "Data Model"), quote=True) +
-        '" id="db-1"><mxGraphModel dx="1400" dy="900" grid="0" gridSize="10" guides="1" tooltips="1" '
+        '<mxfile host="app.diagrams.net"><diagram name="' + html.escape(title, quote=True) +
+        f'" id="db-{2 if lang == "en" and bilingual(spec) else 1}"><mxGraphModel dx="1400" dy="900" grid="0" gridSize="10" guides="1" tooltips="1" '
         f'connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="{pw}" pageHeight="{ph}" '
         'math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>'
         + "".join(b.cells) + "</root></mxGraphModel></diagram></mxfile>"
@@ -266,7 +317,15 @@ def build(spec):
 if __name__ == "__main__":
     with open(sys.argv[1], encoding="utf-8") as f:
         spec = json.load(f)
-    xml = status_marks.apply(build(spec), spec)
+    bil = bilingual(spec)
+    # un spec anterior a la 2.18 (sin textos en dos idiomas) sale igual que antes: una pestaña,
+    # con los estereotipos en inglés
+    xml = status_marks.apply(build(spec, "es" if bil else "en"), spec)
+    if bil:
+        # pestaña 2 en inglés, mismas posiciones; se une como otra <diagram> del mismo archivo
+        en = status_marks.apply(build(spec, "en"), spec)
+        second = en[en.index("<diagram "):en.rindex("</diagram>") + len("</diagram>")]
+        xml = xml.replace("</diagram></mxfile>", "</diagram>" + second + "</mxfile>")
     edge_refs.abort_if_dangling(xml)
     with open(sys.argv[2], "w", encoding="utf-8") as f:
         f.write(xml)

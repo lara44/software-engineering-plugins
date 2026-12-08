@@ -135,6 +135,12 @@ function body(k) {
     c.push(...paras(pe.texto || 'Drivers que el diseño todavía no aborda por completo, según el tablero del proceso de diseño a la fecha de esta versión.'));
     c.push(cleanTable([['Driver', 'Estado', 'Qué falta'], ...pe.drivers.map((d) => [d.id, d.estado, d.falta])], [2600, 2000, CONTENT_W - 4600]), blank());
   }
+  // Anexo (regla del plugin, 2.18): el modelo de datos con los nombres del código, en inglés.
+  if (spec.anexo_modelo_codigo) {
+    c.push(hb(H2, 'Anexo A. Modelo de datos para el código'));
+    c.push(p('El mismo modelo de datos de la vista de información, con los nombres que llevan las entidades, los atributos y las enumeraciones en el código. Se genera desde el mismo spec, así que siempre coincide con la vista en español.'));
+    c.push(image(spec.anexo_modelo_codigo, CONTENT_W, 12000, 'Modelo de datos para el código'));
+  }
   return c;
 }
 
