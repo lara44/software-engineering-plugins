@@ -539,7 +539,7 @@ def structure(png):
     if not os.path.exists(drawio):
         if not os.path.exists(png):
             return None
-        return {"huella": hashlib.sha1(open(png, "rb").read()).hexdigest()}
+        return {"huella": hashlib.sha1(open(png, "rb").read(), usedforsecurity=False).hexdigest()}
     try:
         diagrams = list(ET.parse(drawio).getroot().iter("diagram"))
     except ET.ParseError:
@@ -559,7 +559,7 @@ def structure(png):
                    for c in cells if c.get("edge"))
     if not names:
         boxes = sorted(_text(c.get("value")) for c in cells if c.get("vertex"))
-        return {"huella": hashlib.sha1(json.dumps([boxes, edges]).encode()).hexdigest()}
+        return {"huella": hashlib.sha1(json.dumps([boxes, edges]).encode(), usedforsecurity=False).hexdigest()}
     # Desde la 2.18 se compara por el id de cada elemento, que no cambia con su nombre ni su idioma;
     # los nombres solo sirven para escribir la línea de cambios.
     return {"elementos": sorted(names), "relaciones": sorted({(s, t) for s, t, _ in edges}), "nombres": names}

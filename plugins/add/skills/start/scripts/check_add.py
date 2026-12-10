@@ -650,7 +650,7 @@ def window(args, its, abiertas, cerradas, adr_dir, existing_adrs, root):
     if inside(snap) is None:
         error("la foto quedaría fuera de la carpeta del proyecto")
         return finish()
-    adr_files = lambda: {a: hashlib.sha1(read(adr_dir / ("%s.md" % a)).encode("utf-8")).hexdigest()
+    adr_files = lambda: {a: hashlib.sha1(read(adr_dir / ("%s.md" % a)).encode("utf-8"), usedforsecurity=False).hexdigest()
                          for a in sorted(existing_adrs)}
     if args.foto:
         sig = window_signature(text)
