@@ -1,7 +1,7 @@
 {
   "name": "add",
   "description": "Asistente de arquitectura de software con ADD 3.0: caso de negocio, requisitos con árbol de utilidad, diseño por iteraciones con ADR, documento de arquitectura y registro de diseño ADD en Word, más diagramas C4, de secuencia, de despliegue en AWS y de modelo de datos.",
-  "version": "2.18.0",
+  "version": "2.19.0",
   "author": {
     "name": "Luis Rojas"
   }

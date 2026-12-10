@@ -74,6 +74,8 @@ Cada una de las tres partes se confirma como decisión ("¿Quedan estas priorida
 
 **Abrir una iteración** solo si el paso 1 de la ronda está aprobado y no hay otra abierta: crear `architecture/add/3-design-process/round-R/it-N/it-N.md` con su encabezado (`status: abierta`, `step: 2`, en el formato de "Encabezado de `step-1.md` e `it-N.md`" de `references/templates.md`: comentario oculto y líneas de estado, decisiones y pasos, nunca YAML), actualizar `status.md` y empezar el paso 2. Cada paso se escribe en su sección de `it-N.md` antes de pasar al siguiente, y el encabezado (`step` y las líneas visibles) se actualiza.
 
+**Git al empezar y al cerrar cada paso (regla del plugin).** El plugin nunca hace commit (ver «Reglas» en `start`). Antes de cambiar el primer archivo de un paso, y al cerrarlo, corre `python3 <carpeta de start>/scripts/check_add.py git`. Si hay cambios sin confirmar, una línea en la respuesta: «La carpeta de la iteración tiene N cambios sin confirmar en git; conviene que hagas commit antes de seguir» (al empezar) o «… N cambios de este paso sin confirmar» (al cerrar). Los borradores (`drafts/`) se cuentan aparte. No se espera respuesta: el arquitecto decide cuándo hace commit.
+
 ### Paso 2: establecer el objetivo de la iteración (CK24 §4.2.2; CK16 §4.3.2.1)
 
 - El asistente propone el objetivo según la hoja de ruta y el tablero, y dice de qué tipo es: un driver importante, un conjunto de drivers similares o un conjunto de drivers relacionados.
@@ -103,7 +105,7 @@ Cada una de las tres partes se confirma como decisión ("¿Quedan estas priorida
 
 ### Paso 4: elegir los conceptos de diseño (CK24 §4.4; CK16 §4.3.2.3)
 
-Antes de mostrar cada decisión con alternativas, y después de registrarla, va la "Revisión de diseño en los pasos 4 y 5".
+Antes de mostrar cada decisión con alternativas, y después de registrarla, va la "Revisión de lo que entra al registro".
 
 Conceptos: arquitecturas de referencia, patrones, tácticas, patrones de despliegue y componentes o tecnologías externas.
 
@@ -124,7 +126,9 @@ Para cada decisión que el arquitecto no haya tomado:
 4. **El arquitecto decide**, en una pregunta propia.
 5. Registrar:
    - En `it-N.md`, una fila en la tabla "Decisiones de diseño y ubicación | Fundamentación y supuestos", con los drivers que atiende y las alternativas descartadas con su razón. Si el concepto es una táctica, se nombra como táctica con su atributo ("Táctica de fiabilidad: reintento"), con el nombre del catálogo de Bass, Clements y Kazman (2021).
-   - Si hubo alternativas reales, un ADR en `architecture/add/3-design-process/adr/ADR-xxx.md` (numeración del proyecto, sin reutilizar números), y la fila cita su ID. El ADR dice quién decidió (el arquitecto o el equipo, con nombres) y la evidencia en que se apoya (drivers, visita, formato del cliente, pregunta respondida PA-xx).
+   - Toda fila lleva sus alternativas descartadas («*Alternativas descartadas:*» con viñetas, cada una con su razón). Sin alternativas solo si una restricción la impone, y se nombra («Sin alternativa: la impone CON-x»). Una alternativa se argumenta en una sola fila; si otra decisión la necesita, remite a esa fila (regla del plugin, 2.19.0).
+   - Si la decisión atiende en parte un driver que no está en el paso 2, se agrega a su lista con «(solo <qué parte>)» y se anota en la bitácora como cambio a la hoja de ruta; si hay que tocar `step-1.md`, se aplica `../start/references/changes-after-approval.md` (regla del plugin, 2.19.0).
+   - Si hubo alternativas reales, un ADR en `architecture/add/3-design-process/adr/ADR-xxx.md` (numeración del proyecto, sin reutilizar números), y la fila cita su ID. El ADR dice quién decidió (el arquitecto o el equipo, con nombres) y la evidencia en que se apoya (drivers, visita, formato del cliente, pregunta respondida PA-xx). Lo descartado va en su sección de alternativas; las consecuencias son solo el efecto de lo elegido.
 
 Reglas:
 - Las decisiones organizacionales (proveedor de nube, tecnología que domina el equipo, convenios) se preguntan, no se deducen. Si son impuestas y no están en `requirements.md`, falta una restricción: decirlo y agregarla con `drivers` antes de seguir. **Si la pregunta no tiene respuesta** (regla del plugin), no se inventa un supuesto que la reemplace ("el equipo no domina nada"): la decisión que depende de ella se registra como **condicionada** ("se revisa al responder PA-xx") en la fila y en su ADR, y el driver que la pide no pasa de "Parcialmente abordado" mientras siga abierta.
@@ -135,14 +139,14 @@ Reglas:
 - Si en `sources/` hay observaciones de un revisor sobre el mismo tema (por ejemplo, exceso de infraestructura o costo de una decisión del diseño anterior), mostrarlas junto a las alternativas antes de que el arquitecto decida.
 - Una alternativa descartada debe ser una opción que un arquitecto consideraría de verdad, con su mejor versión (por ejemplo, una sola instancia con su propia recuperación, no una instancia sin respaldo).
 - Una alternativa no trae decisiones escondidas. Si para describirla hace falta decidir otra cosa (por ejemplo, cómo se calcula un saldo o un total), se dice si eso ya está decidido o aprobado; si no, se separa como decisión propia.
-- **Cada razón con su fuente** (regla del plugin). Cada "a favor", "en contra" y la razón de la recomendación dicen de dónde salen: un driver (con su ID), una fuente de `sources/` (entrevista, visita, documento), una pregunta respondida o un ADR. Un hecho del dominio sin fuente ("los errores en remisiones son comunes") se escribe como supuesto ("Supuesto: …") o se pregunta; nunca sostiene solo una recomendación. Un efecto que no está confirmado (por ejemplo, cómo cambia un reporte) se pone igual en todas las alternativas a las que afecta, como incertidumbre, y no a favor de una sola. Así la misma pregunta, con las mismas fuentes, lleva a la misma recomendación.
+- **Cada razón con su fuente** (regla del plugin). Cada "a favor", "en contra" y la razón de la recomendación dicen de dónde salen: un driver (con su ID), una fuente de `sources/` (entrevista, visita, documento), una pregunta respondida o un ADR. Un hecho del dominio sin fuente ("los errores en remisiones son comunes") se escribe como supuesto ("Supuesto: …") o se pregunta; nunca sostiene solo una recomendación. Un efecto que no está confirmado (por ejemplo, cómo cambia un reporte) se pone igual en todas las alternativas a las que afecta, como incertidumbre, y no a favor de una sola. Así la misma pregunta, con las mismas fuentes, lleva a la misma recomendación. Lo que un proveedor ofrece o cobra (un servicio, una capacidad, un nivel gratuito, un precio) se cita con su documentación y la fecha de consulta; si no se verificó, se marca «sin verificar» y no decide entre alternativas (regla del plugin, 2.19.0).
 - **Una decisión de diseño no cambia un requisito por dentro** (regla del plugin). Si una alternativa necesita agregar o cambiar un caso de uso, escenario o restricción ya aprobados, se separan dos preguntas: si se propone el cambio del requisito (se trata con `../start/references/changes-after-approval.md`, "Cambiar una sección aprobada") y la decisión de diseño, que espera o se toma condicionada a ese cambio. Nunca van en el mismo ítem de "Necesito que decidas".
 - Cada patrón o táctica se nombra con su catálogo de origen en el ADR (por ejemplo, Fowler, 2002, para Domain Model y Transaction Script; Bass, Clements y Kazman, 2021, para las tácticas). En la conversación basta su nombre y qué hace, en palabras simples.
 - Las restricciones normativas se revisan obligación por obligación, no solo por tema.
 
 ### Paso 5: instanciar elementos, asignar responsabilidades y definir interfaces (CK24 §4.5 y §4.6; CK16 §4.3.2.4)
 
-Antes de mostrar la propuesta, y después de registrarla, va la "Revisión de diseño en los pasos 4 y 5". La tabla se escribe en nivel de arquitectura (`references/templates.md`, "Cómo se escribe cada paso").
+Antes de mostrar la propuesta, y después de registrarla, va la "Revisión de lo que entra al registro". La tabla se escribe en nivel de arquitectura (`references/templates.md`, "Cómo se escribe cada paso").
 
 - El asistente propone cómo se concretan los conceptos del paso 4 en este sistema: qué elementos se crean, qué responsabilidades tiene cada uno y cómo se relacionan. El arquitecto confirma o ajusta. Se registran en la tabla "Decisiones de instanciación | Fundamentación" de `it-N.md`.
 - **Cómo se instancia depende del tipo de concepto** (CK24 §4.5.1): una arquitectura de referencia se personaliza (se agregan o quitan elementos); un patrón se adapta (cuántos elementos, con qué responsabilidad y cómo se conectan); un patrón de despliegue fija réplicas, balanceo, ubicación y los recursos del proveedor de nube; una táctica necesita otro concepto que la haga realidad (un patrón, un componente externo o una solución propia), y se dice cuál; un framework se asocia a un módulo o se configura.
@@ -158,7 +162,8 @@ Antes de mostrar la propuesta, y después de registrarla, va la "Revisión de di
 2. Por cada vista que cambia: copiar la vigente de `architecture/add/3-design-process/views/` (si existe), con su `<nombre>.spec.json`, a `architecture/add/3-design-process/round-R/it-N/diagrams/`, trabajarla ahí con su skill de estilo, verificarla visualmente y mostrarla. El arquitecto pide ajustes hasta quedar conforme. **No se copia nada a `views/` en este paso.**
 3. Completar en `it-N.md`: la lista de vistas con su imagen, la tabla "Elemento | Nombre en el código | Responsabilidad" (CK24 figura 4.6, con la columna del código como regla del plugin: esta tabla fija el nombre en español y el nombre en el código de cada elemento, `../start/references/diagrams.md`, "Idioma") y, si hay relaciones nuevas, la tabla "Relación | Descripción".
 4. **Interfaces** identificadas en el paso 5 (CK16 §4.3.3.5): para los casos de uso primarios de la iteración, un diagrama de secuencia cuyos mensajes entre elementos son operaciones (reglas en `c4/references/sequence.md`) y, debajo, la tabla "Operación | Nombre en el código | Descripción" agrupada por elemento, con las operaciones que salen de esa secuencia y su descripción en lenguaje natural. **Escrituras en dos almacenes (regla del plugin):** si una secuencia escribe en dos almacenes distintos (por ejemplo, la base de datos y el almacenamiento de archivos), se revisa qué queda huérfano o inconsistente si falla la segunda escritura. Si el diseño no lo resuelve (orden de las escrituras, compensación o limpieza), va como alerta en la respuesta, con la decisión para el arquitecto.
-5. En este paso no se toman decisiones nuevas: se registran las de los pasos 4 y 5.
+5. Antes de registrar, si la vista ya existía (en `views/` o en la iteración), `check_drawio.py --diff <anterior> <nuevo>` lista los textos que cambian; nada que pierda información se aplica sin la tabla aprobada por el arquitecto (`../start/references/diagrams.md`, "Los textos de una vista no se reescriben sin aprobación"). Después, cada vista pasa `check_drawio.py` sin ERROR (o con la excepción aceptada en su spec) y las tablas van por la "Revisión de lo que entra al registro" contra las vistas. Las reglas de letra y estilo están en `../start/references/diagrams.md`, "Una vista, una página; el estilo manda"; partir o reacomodar una vista se le pregunta al arquitecto.
+6. En este paso no se toman decisiones nuevas: se registran las de los pasos 4 y 5.
 
 ### Paso 7: analizar el diseño y revisar el objetivo (CK24 §4.8; CK16 §4.3.2.6)
 
@@ -206,11 +211,17 @@ Cada iteración tiene dos archivos: `it-N.md`, con el diseño tal como está (es
 - Al retomar, basta `status.md` e `it-N.md`; la bitácora se lee solo cuando hace falta saber por qué cambió algo.
 - **Proyectos anteriores a la 2.17.** Si `check_add.py estado` avisa que un archivo "tiene historia que va en la bitácora", se propone en la primera respuesta de la sesión, con una sola aprobación: pasar cada párrafo de historia de `step-1.md` y de cada `it-N.md` a su `log.md`, como líneas fechadas, dejando en el diseño solo el valor vigente. Vale también para iteraciones cerradas, porque cambia el formato, no el diseño: ninguna decisión, driver ni estado cambia. En la misma propuesta, quitar del control del documento las filas que solo cambiaron la presentación o que nombran el plugin. Después se regeneran los dos documentos con la misma versión.
 
-## Revisión de diseño en los pasos 4 y 5 (regla del plugin)
+## Revisión de lo que entra al registro (regla del plugin)
 
-El libro recomienda que el diseño lo revise alguien distinto del autor (CK24 §4.2.7). El plugin adelanta esa revisión a los pasos 4 y 5, donde nacen los errores; no reemplaza el análisis del paso 7.
+El libro recomienda que el diseño lo revise alguien distinto del autor (CK24 §4.2.7). El plugin adelanta esa revisión a todo lo que entra al registro: pasos 2 a 7 de `it-N.md`, **también el texto que redacta el arquitecto** (su objetivo, sus filas, su análisis). No reemplaza el análisis del paso 7.
 
-**Orden**, cada vez que se va a mostrar una decisión con alternativas del paso 4 o la propuesta del paso 5:
+- **Texto del arquitecto:** pasa por el mismo revisor. Sus hallazgos se le muestran a él; su texto nunca se corrige sin decírselo.
+- **Paso 6:** el revisor compara las tablas de elementos y relaciones con las vistas (nombres, flechas, qué viaja y con qué protocolo), corre `check_drawio.py` y `check_drawio.py --diff` contra la versión anterior. Una excepción de letra aceptada (`"min_pt_aceptado"` en el spec) no es un hallazgo; un texto por debajo de ella, sí.
+- **Siempre informa qué comprobó**, aunque no encuentre nada (una línea: "Revisé <qué>; sin hallazgos").
+
+Los pasos 4 y 5 siguen además el orden de abajo, con sus fotos de `check_add.py`.
+
+**Orden en los pasos 4 y 5**, cada vez que se va a mostrar una decisión con alternativas del paso 4 o la propuesta del paso 5:
 1. Escribirla en `it-N.md` y correr `python3 <carpeta de start>/scripts/check_add.py paso4 --foto` (o `paso5 --foto`). La foto guarda lo que la revisión no puede borrar.
 2. Pasarle al agente `design-reviewer` del plugin el texto de la propuesta, los IDs de los drivers con su nombre corto, un índice de los ADR (id, título, decisión, alternativas descartadas) y las decisiones ya tomadas en la iteración. Nada de archivos completos. Devuelve hasta 5 hallazgos, cada uno con su tipo. **Sin agentes** (por ejemplo, en Copilot CLI): la skill lee `../../agents/design-reviewer.md` (ruta desde la carpeta de esta skill; en el plugin, `agents/design-reviewer.md`) y se hace ella misma esas preguntas. Si no encuentra el archivo, lo dice en una línea; nunca sigue como si hubiera revisado.
 3. Aplicar los hallazgos en `it-N.md` (tabla de abajo) y correr `check_add.py paso4` (o `paso5`). Compara con la foto: si falta una decisión, un elemento o una asignación, es ERROR y se repone. También avisa de fuentes que faltan, algo que un ADR descartó, responsabilidades en dos elementos, relaciones sin forma de comunicación, citas del libro que no están en el plugin y supuestos sin su pregunta.
@@ -227,8 +238,9 @@ El libro recomienda que el diseño lo revise alguien distinto del autor (CK24 §
 
 - **Nunca se borran filas** ni se quita lo que la respuesta ya decía (lo registrado, lo que quedó completo). Lo que falta por decidir queda en su fila como "pendiente de decisión". Una fila pendiente impide marcar su driver como "Completamente abordado" al cierre (`check_add.py cierre`).
 - **Máximo dos preguntas** en "Necesito que decidas". Si los hallazgos dejan más decisiones, se muestran las dos más importantes y el resto va al backlog del tablero (`kanban.md`) como "pendiente de decisión", con una línea en la respuesta.
+- **Ningún hallazgo queda sin destino** (regla del plugin, 2.19.0). Cada uno termina en una de cuatro: corregido, pregunta en "Necesito que decidas", "pendiente de decisión" en el backlog del tablero, o aceptado porque el arquitecto ya lo pidió así (se cita su pedido). La línea de "Lo que hice" dice cuántos fueron a cada una.
 - **Volver al paso 4.** Si en el paso 5 aparece un concepto de diseño nuevo (por ejemplo, un componente compartido), se vuelve al paso 4 dentro de la misma iteración: el encabezado de `it-N.md` vuelve a `step: 4`, `status.md` también, y `it-N/log.md` anota "Retorno desde el paso 5: <motivo>"; el paso 4 suma la decisión con sus alternativas, costos y ADR. Una sola vuelta por iteración: un segundo concepto nuevo queda "pendiente para la iteración siguiente" en el backlog del tablero.
-- **En "Lo que hice"**, una línea: "El revisor encontró N; corregí X; te dejo Y para decidir". Si encontró 0, no se menciona.
+- **En "Lo que hice"**, una línea: "El revisor revisó <qué>; encontró N; corregí X; te dejo Y para decidir". Si encontró 0, la misma línea con "sin hallazgos".
 
 ## Revisar una decisión de una iteración cerrada
 

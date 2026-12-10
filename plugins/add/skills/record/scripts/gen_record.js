@@ -29,7 +29,7 @@ const S = loadStyle();
 
 const specPath = process.argv[2];
 if (!specPath) { console.error('Uso: node gen_record.js architecture/add/5-documents/source/record.json architecture/add/5-documents/'); process.exit(1); }
-const spec = S.readerText(JSON.parse(fs.readFileSync(specPath, 'utf8')));
+const spec = S.readerText(JSON.parse(fs.readFileSync(S.inProject(specPath), 'utf8')));
 const outPath = S.resolveOut(process.argv[3], spec.control, 'ADD-Design-Record');
 const baseDir = path.dirname(path.resolve(specPath));
 
@@ -70,7 +70,7 @@ function body(k) {
   const imgs = (list) => arr(list).forEach((v) => {
     if (v.sin_cambios) { c.push(p(v.sin_cambios)); return; }
     if (v.cambios) c.push(p(v.cambios));
-    c.push(image(v.imagen, CONTENT_W, 9500, v.titulo));
+    c.push(image(v.imagen, v.titulo));
   });
 
   c.push(hb(H2, 'Introducción'), ...paras(spec.introduccion));
@@ -82,7 +82,7 @@ function body(k) {
   if (arr(cn.objetivos).length) c.push(label('Objetivos'), ...bullets(cn.objetivos));
   if (arr(cn.actores).length) c.push(label('Actores'), ...bullets(cn.actores));
   if (arr(cn.sistemas_externos).length) c.push(label('Sistemas externos'), ...bullets(cn.sistemas_externos));
-  if (cn.diagrama) c.push(image(cn.diagrama, CONTENT_W, 8000, 'Diagrama de contexto del sistema'));
+  if (cn.diagrama) c.push(image(cn.diagrama, 'Diagrama de contexto del sistema'));
   c.push(source(`${CK16}, sección 4.1`));
 
   // 2. Requisitos del sistema
@@ -91,7 +91,7 @@ function body(k) {
   let rs = 1;
   if (arr(rq.casos_uso).length) {
     c.push(hb(H3, `2.${rs++} Casos de Uso`));
-    if (rq.diagrama_casos_uso) c.push(image(rq.diagrama_casos_uso, CONTENT_W, 9500, 'Diagrama de casos de uso'));
+    if (rq.diagrama_casos_uso) c.push(image(rq.diagrama_casos_uso, 'Diagrama de casos de uso'));
     c.push(cleanTable([['ID', 'Caso de uso', 'Descripción'], ...rq.casos_uso.map((u) => [u.id, u.nombre, u.descripcion])], [900, 2600, CONTENT_W - 3500]));
     if (rq.funcionalidad_primaria) c.push(blank(120), ...paras(rq.funcionalidad_primaria));
     c.push(source(`${CK16}, sección 4.2.1`));
@@ -157,7 +157,7 @@ function body(k) {
 
       const s3 = it.paso3 || {};
       c.push(label('Paso 3: elegir los elementos a refinar'), ...(s3.diagrama ? parasKeep : paras)(s3.texto));
-      if (s3.diagrama) c.push(image(s3.diagrama, CONTENT_W, 8000, 'Diagrama de contexto, punto de partida del refinamiento'));
+      if (s3.diagrama) c.push(image(s3.diagrama, 'Diagrama de contexto, punto de partida del refinamiento'));
       c.push(source(FUENTES.paso3));
 
       const s4 = it.paso4 || {};
@@ -240,5 +240,5 @@ function body(k) {
 S.generate({
   baseDir, cover: spec.portada, control: spec.control, outPath,
   controlDefault: ['1.0', '', '', 'Versión inicial del registro de diseño ADD.'],
-  buildBody: body,
+  buildBody: body, figures: spec.figuras || {},
 }).catch((e) => { console.error(e); process.exit(1); });

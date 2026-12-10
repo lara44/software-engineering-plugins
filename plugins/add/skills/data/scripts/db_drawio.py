@@ -21,6 +21,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 import status_marks  # regla del plugin: marcas de sistema existente
 import edge_refs  # regla del plugin: flechas hacia elementos que existen
+from project_path import project_path  # regla del plugin: solo dentro del proyecto
+import font_scale  # regla del plugin: "font_scale" del spec sube la letra sin mover nada
 
 EDGE_COLOR = "#666666"
 
@@ -315,7 +317,8 @@ def build(spec, lang="es"):
 
 
 if __name__ == "__main__":
-    with open(sys.argv[1], encoding="utf-8") as f:
+    src, dst = project_path(sys.argv[1]), project_path(sys.argv[2])
+    with open(src, encoding="utf-8") as f:
         spec = json.load(f)
     bil = bilingual(spec)
     # un spec anterior a la 2.18 (sin textos en dos idiomas) sale igual que antes: una pestaña,
@@ -326,7 +329,8 @@ if __name__ == "__main__":
         en = status_marks.apply(build(spec, "en"), spec)
         second = en[en.index("<diagram "):en.rindex("</diagram>") + len("</diagram>")]
         xml = xml.replace("</diagram></mxfile>", "</diagram>" + second + "</mxfile>")
+    xml = font_scale.apply(xml, spec)
     edge_refs.abort_if_dangling(xml)
-    with open(sys.argv[2], "w", encoding="utf-8") as f:
+    with open(dst, "w", encoding="utf-8") as f:
         f.write(xml)
     print("OK ->", sys.argv[2])

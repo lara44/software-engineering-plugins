@@ -1,6 +1,6 @@
 # Estado del plugin add
 
-Versión publicada: **2.17.1** (2026-12-05). En prueba: **2.18.0**, todo en español. Este archivo dice qué tiene el plugin, qué se atendió y qué queda abierto. El detalle de cada hallazgo está en `backlog.md`.
+Versión publicada: **2.18.0** (2026-12-08), todo en español. En prueba: **2.19.0** (incluye la 2.18.1 y la 2.18.2): vistas con el estilo primero y letra legible, hoja del proyecto, revisor de todo lo que entra al registro y git sin commits del plugin. Este archivo dice qué tiene el plugin, qué se atendió y qué queda abierto. El detalle de cada hallazgo está en `backlog.md`.
 
 ## Cómo se trabaja
 
@@ -23,7 +23,11 @@ Versión publicada: **2.17.1** (2026-12-05). En prueba: **2.18.0**, todo en espa
 | Cambios después de aprobar (diseño y secciones 1 y 2), con las excepciones a «lo cerrado no se edita» | `skills/start/references/changes-after-approval.md` |
 | Qué agrega fila al control del documento | `skills/document/SKILL.md`, "Versión y control del documento" (desde la 2.17.1) |
 | Bitácora: historia de cada iteración y del paso 1 | `round-R/it-N/log.md` y `round-R/log.md` del proyecto; reglas en `skills/design/SKILL.md`, "Bitácora" |
-| Revisión de diseño de los pasos 4 y 5 | `skills/design/SKILL.md`, "Revisión de diseño en los pasos 4 y 5"; `agents/design-reviewer.md`; `check_add.py paso4`/`paso5` |
+| Revisión de lo que entra al registro | `skills/design/SKILL.md`, "Revisión de lo que entra al registro"; `agents/design-reviewer.md`; `check_add.py paso4`/`paso5` |
+| Una vista, una página; el estilo manda; letra de 7 pt y excepciones; textos sin reescribir sin aprobación | `skills/start/references/diagrams.md`, "Una vista, una página; el estilo manda" (desde la 2.19.0) |
+| Hoja del documento | `architecture/add/page.json` del proyecto; `skills/start/scripts/page_config.py` y `doc_style.js` (desde la 2.19.0) |
+| El plugin nunca hace commit; borradores dentro del proyecto | `skills/start/SKILL.md`, "Reglas"; `check_add.py git` (desde la 2.19.0) |
+| Rutas de los scripts limitadas al proyecto | `skills/start/scripts/project_path.py`; regla en `skills/start/SKILL.md`, "Reglas" (desde la 2.18.1) |
 | Flechas hacia elementos que existen | `skills/start/scripts/edge_refs.py` (lo usan los generadores y `check_drawio.py`) |
 | Iteración de entendimiento de un sistema existente | `skills/design/references/existing-system.md` |
 
@@ -38,7 +42,8 @@ Versión publicada: **2.17.1** (2026-12-05). En prueba: **2.18.0**, todo en espa
 | 2.15.1 | Línea principal del paso 4 con el problema (91); ejemplos y reglas sin contradicciones (92, 93); flechas hacia elementos que no existen (94); razones del paso 4 con su fuente (95); cambio de requisito aparte (96) |
 | 2.17.0 | Registro conciso: bitácora aparte que no va al Word, pasos con el tamaño del libro, Word sin rutas, control del documento solo con contenido, regla 0 al actualizar (105 a 110) |
 | 2.17.1 | Cada vista completa una sola vez en el registro, con una línea corta de qué cambió; control del documento en una línea por fila y sin columna de autores; aviso de imagen cortada por draw.io; la presentación no agrega fila al control; las fotos de iteraciones cerradas no se limpian; límite de la decisión en los pasos 4 y 5, y el cierre vuelve a revisarlos; ventana de corrección de la última iteración cerrada (111 a 117, 120 a 126) |
-| 2.18.0 (en prueba) | Todo en español: el inglés solo en la columna «Nombre en el código» y en la pestaña 2 del modelo de datos; etiquetas de C4 en español; comparación de vistas por id; anexo del modelo de datos para el código; la sección 7 sin pendientes hechos (128, 130) |
+| 2.18.0 | Todo en español: el inglés solo en la columna «Nombre en el código» y en la pestaña 2 del modelo de datos; etiquetas de C4 en español; comparación de vistas por id; anexo del modelo de datos para el código; la sección 7 sin pendientes hechos; los diagramas de las secciones 1 y 2 también pasan a español (128, 130, 131) |
+| 2.18.1 – 2.19.0 (en prueba) | Los scripts solo leen y escriben dentro del proyecto (132); una vista, una página, con el estilo primero; letra de 7 pt sin encoger el dibujo (Nota., acortar, `font_scale`, horizontal) y excepciones aceptadas en el spec; hoja en `page.json`; revisor de todo lo que entra al registro; el plugin nunca hace commit; imágenes completas al convertir el Word; textos de las vistas sin pérdidas y `check_drawio.py --diff`; estilo HTML bien formado; lista de lo pedido y de los cambios que no se pidieron; aviso de etiquetas que se salen de su grupo; fondo de las etiquetas del despliegue del color del área; toda decisión con sus descartadas o la restricción que la impone, cada alternativa en una sola fila y en su sección del ADR, capacidades y precios del proveedor con fuente y fecha, drivers atendidos en parte registrados, ningún hallazgo del revisor sin destino; flechas que salen de quien hace la relación, el mismo texto entre vistas, estilos con un solo significado y tipos de recurso en español (132 a 159, salvo 146) |
 | 2.16.0 | Revisor de diseño en los pasos 4 y 5: agente `design-reviewer` y `check_add paso4`/`paso5` (103) |
 | 2.15 | Consolidación: cada regla en un solo lugar y `c4` por tipo de diagrama (ver "Medición de la 2.15.0"). Imágenes del documento solo en PNG a escala 2, con aviso si quedan por debajo de 200 ppp (el SVG de la 2.14.4 se veía borroso). Los dos documentos se generan siempre juntos. Cierre: backlog 41, 65, 69, 76, 78 y 83. Vista de componentes solo con el detalle de los módulos principales |
 
@@ -63,8 +68,8 @@ De 130 entradas del backlog, 108 están atendidas; la 103 (revisor) está public
 | 101 | Layout automático de diagramas | Diagramas | Al final |
 | 104 | Revisión a pedido de una iteración cerrada | Método | Próximo lote |
 | 114 | Caso de uso repartido entre dos módulos al proponer los principales | Método | Vigilar |
-| 118 | Legibilidad de los diagramas en el documento (letra de 2 a 3 pt) | Diagramas | Lote: aviso bajo 7 pt, lienzos verticales, partir diagramas, sin compresión de Word |
 | 119 | Columnas del paso 7 | Documentos | Estrechar las de estado |
+| 146 | El revisor estima el ancho de las etiquetas de más | Diagramas | Calibrar contra imágenes renderizadas (hace falta draw.io para medir) |
 
 Atendidos, por verificar con el banco: 41, 65, 69, 76, 78, 83 y 90 (2.15.0); 91, 95 y 96 (2.15.1).
 

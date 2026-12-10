@@ -16,6 +16,8 @@ import shutil
 import subprocess
 import sys
 
+from project_path import project_path  # regla del plugin: solo dentro del proyecto
+
 
 def found(*names):
     return any(shutil.which(n) for n in names)
@@ -57,7 +59,7 @@ def main():
         i = args.index("--para")
         scope = args[i + 1] if i + 1 < len(args) else "todo"
         del args[i:i + 2]
-    project = os.path.abspath(args[0] if args else os.getcwd())
+    project = project_path(args[0] if args else os.getcwd())
     checks = []
     if scope in ("todo", "diagramas"):
         checks += [

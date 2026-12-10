@@ -12,6 +12,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 import status_marks  # regla del plugin: marcas de sistema existente
 import edge_refs  # regla del plugin: flechas hacia elementos que existen
+from project_path import project_path  # regla del plugin: solo dentro del proyecto
+import font_scale  # regla del plugin: "font_scale" del spec sube la letra sin mover nada
 
 # IMPORTANTE: reserva a Arial/sans-serif -- si se deja solo "Helvetica" y esa
 # fuente no esta instalada en la maquina donde se abre el archivo, el motor
@@ -314,11 +316,12 @@ def build_file(spec):
 
 
 if __name__ == "__main__":
-    with open(sys.argv[1], encoding="utf-8") as f:
+    src, dst = project_path(sys.argv[1]), project_path(sys.argv[2])
+    with open(src, encoding="utf-8") as f:
         spec = json.load(f)
-    xml = build_file(spec)
+    xml = font_scale.apply(build_file(spec), spec)
     edge_refs.abort_if_dangling(xml)
-    with open(sys.argv[2], "w", encoding="utf-8") as f:
+    with open(dst, "w", encoding="utf-8") as f:
         f.write(xml)
     n = len(spec.get("pages") or [spec])
     print("OK ->", sys.argv[2], "(%d página%s)" % (n, "" if n == 1 else "s"))

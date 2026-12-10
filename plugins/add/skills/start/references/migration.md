@@ -71,7 +71,7 @@ Al partir `drivers.md`, cada archivo lleva su propia línea `Estado:` con el est
 
 Proponer todo en una sola respuesta, con la tabla del mapa reducida a lo que hay en este proyecto, y hacerlo solo con aprobación:
 
-1. **Respaldo.** Si el proyecto usa git, pedir que no haya cambios sin confirmar antes de empezar y mover con `git mv` para conservar el historial. Si no usa git, pedir al arquitecto que haga una copia de la carpeta y esperar su confirmación.
+1. **Respaldo.** Si el proyecto usa git, pedir al arquitecto que haga commit (el plugin nunca lo hace) y que no queden cambios sin confirmar antes de empezar y mover con `git mv` para conservar el historial. Si no usa git, pedir al arquitecto que haga una copia de la carpeta y esperar su confirmación.
 2. **Mover** según el mapa (y, desde la 2.0, partir `drivers.md` en los dos archivos). Al terminar, borrar `drivers.md` y las carpetas que quedaron vacías.
 3. **Actualizar las rutas** dentro de los archivos movidos:
    - Enlaces e imágenes de los `.md`. Las rutas relativas dentro de `architecture/add/` no cambian al mover `add/` completo. Desde la 2.0: el contexto en la iteración 1 pasa a `../../../1-business-case/diagrams/images/c4-context.png`, un enlace a su recorrido pasa a la carpeta `analysis/` de la propia iteración, y un enlace a algo que pasó a `sources/` apunta allí.

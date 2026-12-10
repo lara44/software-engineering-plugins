@@ -33,7 +33,16 @@ const lines = (x) => (Array.isArray(x) ? x : [x]).filter(Boolean).map((l, i) =>
 async function main() {
   const [specPath, outPath = 'cover.png'] = process.argv.slice(2);
   if (!specPath) { console.error('Uso: node make_cover.js architecture/add/5-documents/source/cover.json architecture/add/5-documents/source/cover.png'); process.exit(1); }
-  const s = JSON.parse(fs.readFileSync(specPath, 'utf8'));
+  const base = fs.realpathSync(process.cwd());
+  const inProject = (p) => {  // regla del plugin: solo dentro del proyecto
+    const abs = path.resolve(p);
+    if (abs !== base && !abs.startsWith(base + path.sep)) {
+      console.error(`Ruta fuera del proyecto: ${p} (regla del plugin).`);
+      process.exit(1);
+    }
+    return abs;
+  };
+  const s = JSON.parse(fs.readFileSync(inProject(specPath), 'utf8'));
   const html = `<!doctype html><html><head><meta charset="utf-8"><style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { width: 1275px; height: 1650px; }
@@ -63,7 +72,7 @@ async function main() {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1275, height: 1650 }, deviceScaleFactor: 2 });
   await page.setContent(html, { waitUntil: 'load' });
-  await page.screenshot({ path: path.resolve(outPath), fullPage: false });
+  await page.screenshot({ path: inProject(outPath), fullPage: false });
   await browser.close();
   console.log('OK ->', path.resolve(outPath));
 }

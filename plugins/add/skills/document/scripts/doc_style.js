@@ -32,7 +32,7 @@ const D = loadDocx();
 const {
   Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType,
   Table, TableRow, TableCell, WidthType, ShadingType, BorderStyle,
-  ImageRun, LevelFormat, PageBreak, SectionType, Bookmark, InternalHyperlink,
+  ImageRun, LevelFormat, PageBreak, SectionType, PageOrientation, LineRuleType, Bookmark, InternalHyperlink,
   TabStopType, LeaderType, NoBreakHyphen,
 } = D;
 
@@ -52,9 +52,30 @@ function richRuns(text, opts = {}) {
     .map((seg, i) => new TextRun({ ...opts, bold: opts.bold || i % 2 === 1, children: idChildren(seg) }));
 }
 
-const PAGE_W = 12240, PAGE_H = 15840; // carta
-const MARGIN = 1440;
+// Hoja del documento (regla del plugin, 2.19.0): sale de architecture/add/page.json del
+// proyecto; si falta, carta con márgenes de 1 pulgada y un aviso. Mismo cálculo que
+// start/scripts/page_config.py (lo usa check_drawio.py): las dos copias cambian juntas.
+const SIZES_CM = { carta: [21.59, 27.94], letter: [21.59, 27.94], a4: [21.0, 29.7] };
+const FIG_RESERVE = 900; // pie de figura y «Nota.» debajo de la imagen
+function loadPage() {
+  const f = path.join('architecture', 'add', 'page.json');
+  let cfg = {};
+  if (fs.existsSync(f)) {
+    try { cfg = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { console.error(`AVISO: no pude leer ${f} (${e.message}); uso carta con márgenes de 1 pulgada.`); }
+  } else {
+    console.error(`AVISO: falta ${f}; uso carta con márgenes de 1 pulgada. Créalo con la hoja del proyecto, por ejemplo {"size": "A4", "margin_in": 1} (regla del plugin).`);
+  }
+  let [wc, hc] = SIZES_CM[String(cfg.size || 'carta').toLowerCase()] || SIZES_CM.carta;
+  wc = Number(cfg.width_cm || wc); hc = Number(cfg.height_cm || hc);
+  const mc = cfg.margin_cm != null ? Number(cfg.margin_cm) : Number(cfg.margin_in != null ? cfg.margin_in : 1) * 2.54;
+  const tw = (cm) => Math.round(cm * 1440 / 2.54);
+  return { PAGE_W: tw(wc), PAGE_H: tw(hc), MARGIN: tw(mc) };
+}
+const { PAGE_W, PAGE_H, MARGIN } = loadPage();
 const CONTENT_W = PAGE_W - 2 * MARGIN;
+// Alto útil único de una figura (regla del plugin): el mismo para todas las vistas.
+const IMG_H = PAGE_H - 2 * MARGIN - FIG_RESERVE;
+const LAND_W = PAGE_H - 2 * MARGIN, LAND_H = PAGE_W - 2 * MARGIN - FIG_RESERVE;
 const FONT = 'Calibri';
 const NO_BORDER = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
 const GRAY = { type: ShadingType.CLEAR, fill: 'F2F2F2' };
@@ -114,17 +135,32 @@ function blankTail(file) {
 
 // Nombre del archivo de salida: si el destino es una carpeta, <prefijo>-v<version>.docx
 // con la version de la ultima fila de "control".
+// Regla del plugin: los scripts solo leen y escriben dentro del proyecto (la carpeta actual).
+function inProject(p) {
+  const base = fs.realpathSync(process.cwd());
+  const abs = path.resolve(p);
+  let real = abs;
+  try { real = fs.realpathSync(abs); } catch (e) {
+    try { real = path.join(fs.realpathSync(path.dirname(abs)), path.basename(abs)); } catch (e2) { real = abs; }
+  }
+  if (real !== base && !real.startsWith(base + path.sep)) {
+    console.error(`Ruta fuera del proyecto: ${p}. Los scripts del plugin solo leen y escriben dentro de ${base} (regla del plugin).`);
+    process.exit(1);
+  }
+  return real;
+}
+
 function resolveOut(arg, control, prefix) {
-  const target = arg || path.join('architecture', 'add', '5-documents');
-  if (target.toLowerCase().endsWith('.docx')) return path.resolve(target);
+  const target = inProject(arg || path.join('architecture', 'add', '5-documents'));
+  if (target.toLowerCase().endsWith('.docx')) return target;
   const rows = Array.isArray(control) ? control : [];
   const version = String((rows.length ? rows[rows.length - 1][0] : '1.0') || '1.0').trim().replace(/[^\w.-]+/g, '-');
-  fs.mkdirSync(path.resolve(target), { recursive: true });
-  return path.resolve(target, `${prefix}-v${version}.docx`);
+  fs.mkdirSync(target, { recursive: true });
+  return inProject(path.join(target, `${prefix}-v${version}.docx`));
 }
 
 // Kit de bloques de construccion para una pasada.
-function makeKit(baseDir) {
+function makeKit(baseDir, figures = {}) {
   let bm = 0;
   const tocEntries = [];
   const nextBm = () => 'bm' + (++bm);
@@ -154,20 +190,22 @@ function makeKit(baseDir) {
   const label = (text) => new Paragraph({ keepNext: true, spacing: { before: 200, after: 100 }, children: [new TextRun({ text, bold: true })] });
   // Linea de fuente: cursiva gris pequena debajo de un bloque.
   const source = (text) => new Paragraph({ spacing: { before: 40, after: 200 }, children: [new TextRun({ text: `Fuente: ${text}`, italics: true, size: 16, color: '595959' })] });
-  function image(file, maxW, maxH, caption) {
-    // Una vista de varias páginas (regla del plugin): lista de {imagen, titulo}; cada página
-    // va a ancho completo con su título debajo. Sin el límite de altura de la vista: puede
-    // ocupar toda la hoja (menos su título), y si no cabe donde va, Word la pasa a la siguiente.
+  // Figura (regla del plugin, 2.19.0): todas usan el mismo alto útil de la hoja (IMG_H). Una
+  // figura marcada como horizontal (figures[ruta].horizontal) va sola en una página horizontal.
+  // Debajo, su pie y su «Nota.» (figures[ruta].nota), si la tiene.
+  function image(file, caption) {
     if (Array.isArray(file)) {
-      const fullH = PAGE_H - 2 * MARGIN - 900;
       return file.flatMap((pg, i) => {
         const one = typeof pg === 'string' ? { imagen: pg } : pg;
-        const out = image(one.imagen, maxW, Math.max(maxH, fullH), one.titulo || `Página ${i + 1}`);
+        const out = image(one.imagen, one.titulo || `Página ${i + 1}`);
         return Array.isArray(out) ? out : [out];
       });
     }
     const f = rel(file);
     if (!fs.existsSync(f)) { console.error(`AVISO: falta la imagen ${file}; se omite.`); return p(`[Falta la imagen: ${file}]`); }
+    const meta = figures[file] || {};
+    const horizontal = !!meta.horizontal;
+    const maxW = horizontal ? LAND_W : CONTENT_W, maxH = horizontal ? LAND_H : IMG_H;
     const d = pngSize(f);
     let w = d.width * 15, hh = d.height * 15;
     const s = Math.min(maxW / w, maxH / hh, 1);
@@ -177,14 +215,16 @@ function makeKit(baseDir) {
     const ppp = Math.round(d.width / (w / 1440));
     if (ppp < 200) console.error(`AVISO: ${file} queda a ${ppp} ppp en la hoja; reexportarlo a escala 2 (drawio -x -f png -s 2).`);
     const tail = blankTail(f);
-    if (tail && (tail.bottom > 0.15 || tail.right > 0.15)) console.error(`AVISO: ${file} salió cortada de draw.io (el final está en blanco). Reexportarla a escala 1 (drawio -x -f png -s 1) o partir el diagrama; no entregar el Word así.`);
+    if (tail && (tail.bottom > 0.15 || tail.right > 0.15)) console.error(`AVISO: ${file} salió cortada de draw.io (el final está en blanco). Reexportarla a escala 1 (drawio -x -f png -s 1); no entregar el Word así.`);
     const run = new ImageRun({ type: 'png', data: fs.readFileSync(f), transformation: { width: w / 15, height: hh / 15 } });
-    const img = new Paragraph({
-      alignment: AlignmentType.CENTER, spacing: { after: caption ? 80 : 300 }, keepNext: !!caption,
+    const out = [new Paragraph({
+      alignment: AlignmentType.CENTER, spacing: { after: caption || meta.nota ? 80 : 300 }, keepNext: !!(caption || meta.nota),
       children: [run],
-    });
-    if (!caption) return img;
-    return [img, new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 300 }, children: [new TextRun({ text: caption, italics: true, size: 17, color: '595959' })] })];
+    })];
+    if (caption) out.push(new Paragraph({ alignment: AlignmentType.CENTER, keepNext: !!meta.nota, spacing: { after: meta.nota ? 80 : 300 }, children: [new TextRun({ text: caption, italics: true, size: 17, color: '595959' })] }));
+    if (meta.nota) out.push(new Paragraph({ alignment: AlignmentType.LEFT, spacing: { after: 300 }, children: [new TextRun({ text: 'Nota. ', italics: true, size: 18 }), new TextRun({ text: meta.nota, size: 18 })] }));
+    if (horizontal) return [{ landscape: out }];
+    return out.length === 1 ? out[0] : out;
   }
 
   // Tabla limpia: encabezado (fila 0) en franja oscura con letra blanca en negrita;
@@ -290,8 +330,8 @@ function makeKit(baseDir) {
 
 // Arma el documento completo de una pasada: portada (imagen a sangre), control
 // del documento, tabla de contenido y cuerpo.
-function buildDoc({ baseDir, cover, control, controlDefault, buildBody }, pageNumbers) {
-  const k = makeKit(baseDir);
+function buildDoc({ baseDir, cover, control, controlDefault, buildBody, figures }, pageNumbers) {
+  const k = makeKit(baseDir, figures || {});
   const body = buildBody(k).flat();
   const tocP = (e) => new Paragraph({
     indent: { left: e.level === H2 ? 0 : e.level === H3 ? 260 : 520 }, spacing: { after: 110 },
@@ -320,12 +360,24 @@ function buildDoc({ baseDir, cover, control, controlDefault, buildBody }, pageNu
         children: [new Paragraph({ spacing: { before: 0, after: 0 }, children: [new ImageRun({ type: 'png', data: fs.readFileSync(f), transformation: { width: PAGE_W / 15, height: PAGE_H / 15 } })] })] });
     } else console.error(`AVISO: falta la portada ${cover}; el documento sale sin portada.`);
   }
-  sections.push({ properties: { type: SectionType.NEXT_PAGE, page: { size: { width: PAGE_W, height: PAGE_H }, margin: { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN } } }, children: [...front, ...body] });
+  // Las figuras horizontales van cada una en su sección de página horizontal; el resto, vertical.
+  const margin = { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN };
+  const portrait = (children) => ({ properties: { type: SectionType.NEXT_PAGE, page: { size: { width: PAGE_W, height: PAGE_H }, margin } }, children });
+  const landscape = (children) => ({ properties: { type: SectionType.NEXT_PAGE, page: { size: { width: PAGE_W, height: PAGE_H, orientation: PageOrientation.LANDSCAPE }, margin } }, children });
+  let chunk = [...front];
+  for (const el of body) {
+    if (el && el.landscape) {
+      if (chunk.length) sections.push(portrait(chunk));
+      sections.push(landscape(el.landscape));
+      chunk = [];
+    } else chunk.push(el);
+  }
+  if (chunk.length) sections.push(portrait(chunk));
 
   // Espacio antes y despues de cada titulo (en veinteavos de punto), para que no quede pegado al texto.
   const hs = (before, after) => ({ run: { font: FONT, color: '000000', bold: true }, paragraph: { spacing: { before, after } } });
   const doc = new Document({
-    styles: { default: { document: { run: { font: FONT, size: 22 }, paragraph: { spacing: { line: 276 } } }, heading1: hs(360, 240), heading2: hs(360, 200), heading3: hs(280, 160), heading4: hs(240, 120) } },
+    styles: { default: { document: { run: { font: FONT, size: 22 }, paragraph: { spacing: { line: 276, lineRule: LineRuleType.AUTO } } }, heading1: hs(360, 240), heading2: hs(360, 200), heading3: hs(280, 160), heading4: hs(240, 120) } },
     numbering: { config: [{ reference: 'bullets', levels: [{ level: 0, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } } } }] }] },
     sections,
   });
@@ -391,4 +443,4 @@ function readerText(v) {
     .replace(/§\s*/g, 'sección ');
 }
 
-module.exports = { generate, resolveOut, arr, readerText, blankTail, CONTENT_W, H1, H2, H3, H4 };
+module.exports = { generate, resolveOut, inProject, arr, readerText, blankTail, CONTENT_W, H1, H2, H3, H4 };

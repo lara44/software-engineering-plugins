@@ -7,12 +7,15 @@ Uso: python3 aws_drawio.py spec.json salida.drawio
 import html
 import json
 import os
+import re
 import sys
 from xml.sax.saxutils import quoteattr
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "start", "scripts"))
 
 import status_marks  # regla del plugin: marcas de sistema existente
 import edge_refs  # regla del plugin: flechas hacia elementos que existen
+from project_path import project_path  # regla del plugin: solo dentro del proyecto
+import font_scale  # regla del plugin: "font_scale" del spec sube la letra sin mover nada
 
 EDGE_COLOR = "#666666"
 
@@ -143,9 +146,10 @@ class Builder:
         geom_open = 'relative="1" as="geometry"'
         offset_tag = ""
         if label_offset:
-            along, perp = label_offset
+            along, dx = label_offset[0], label_offset[1]
+            dy = label_offset[2] if len(label_offset) > 2 else 0  # regla del plugin (2.19.0): tercer número, en y
             geom_open = f'relative="1" as="geometry" x="{along}" y="0"'
-            offset_tag = f'<mxPoint x="{perp}" y="0" as="offset"/>'
+            offset_tag = f'<mxPoint x="{dx}" y="{dy}" as="offset"/>'
         self.cells.append(
             f'<mxCell id="{id_}" value={attr(value)} style="{style}" edge="1" parent="{parent}" '
             f'source="{src}" target="{dst}"><mxGeometry {geom_open}>{offset_tag}{pts}</mxGeometry></mxCell>'
@@ -154,17 +158,22 @@ class Builder:
 
 def group_el(b, e):
     style = GROUP_STYLES[e["kind"]]
+    if e.get("font_size"):  # regla del plugin (2.19.0): la letra del grupo se puede fijar en el spec
+        style = re.sub(r"fontSize=[\d.]+;", f"fontSize={e['font_size']};", style)
     b.v(e["id"], e.get("name", ""), style, e["x"], e["y"], e["w"], e["h"], e.get("parent", "1"))
 
 
 def az_el(b, e):
-    label = f'<font style="font-size: 10px;">{t(e.get("name", ""))}</font>' if e.get("name") else ""
+    fs = e.get("font_size", 10)  # regla del plugin (2.19.0): la letra de la zona se puede fijar en el spec
+    label = f'<font style="font-size: {fs}px;">{t(e.get("name", ""))}</font>' if e.get("name") else ""
     b.v(e["id"], label, AZ_STYLE, e["x"], e["y"], e["w"], e["h"], e.get("parent", "1"))
 
 
 def box_el(b, e):
     stroke = e.get("stroke", "#FF8000")
     style = BOX_STYLE.format(stroke=stroke)
+    if e.get("dashed"):  # regla del plugin: punteado = condicional o pendiente
+        style = style.replace("dashed=0;", "") + "dashed=1;"
     b.v(e["id"], "", style, e["x"], e["y"], e["w"], e["h"], e.get("parent", "1"))
 
 
@@ -238,14 +247,87 @@ def note_el(b, e):
     b.v(e["id"], e.get("text", ""), NOTE_STYLE, e["x"], e["y"], e["w"], e["h"], e.get("parent", "1"))
 
 
-def edge_el(b, i, d):
+SUBNET_FILL = {"public_subnet": "#F2F6E8", "private_subnet": "#E6F6F7"}
+
+
+def absolute_rects(spec):
+    """Rectángulos absolutos de los elementos del spec (x, y relativos a su "parent")."""
+    rel = {e["id"]: e for e in spec["elements"] if "x" in e and "y" in e}
+    out = {}
+
+    def resolve(eid, depth=0):
+        if eid in out:
+            return out[eid]
+        e = rel[eid]
+        x, y = float(e["x"]), float(e["y"])
+        p = e.get("parent", "1")
+        if p in rel and depth < 50:
+            px, py, _, _ = resolve(p, depth + 1)
+            x, y = x + px, y + py
+        out[eid] = (x, y, float(e.get("w", 45)), float(e.get("h", 45)))
+        return out[eid]
+
+    for eid in rel:
+        resolve(eid)
+    return out
+
+
+def label_point(d, rects):
+    """Punto aproximado de la etiqueta: el recorrido salida → puntos → entrada, en la fracción
+    que da label_offset (-1 a 1), más el corrimiento lateral en x."""
+    def anchor(eid, frac):
+        x, y, w, h = rects[eid]
+        fx, fy = frac or (0.5, 0.5)
+        return x + w * fx, y + h * fy
+    if d["from"] not in rects or d["to"] not in rects:
+        return None
+    pts = [anchor(d["from"], d.get("exit"))] + [tuple(p) for p in d.get("points") or []] + [anchor(d["to"], d.get("entry"))]
+    seq = [pts[0]]
+    for q in pts[1:]:  # ruta ortogonal: primero en x y luego en y si el tramo es diagonal
+        p = seq[-1]
+        if abs(p[0] - q[0]) > 0.5 and abs(p[1] - q[1]) > 0.5:
+            seq.append((q[0], p[1]))
+        seq.append(q)
+    lens = [abs(seq[k + 1][0] - seq[k][0]) + abs(seq[k + 1][1] - seq[k][1]) for k in range(len(seq) - 1)]
+    lo = list(d.get("label_offset") or (0, 0)) + [0]
+    along, side, up = lo[0], lo[1], lo[2]
+    target = sum(lens) * (float(along) + 1) / 2
+    for k, ln in enumerate(lens):
+        if target <= ln or k == len(lens) - 1:
+            f = target / ln if ln else 0
+            (x1, y1), (x2, y2) = seq[k], seq[k + 1]
+            return x1 + (x2 - x1) * f + float(side), y1 + (y2 - y1) * f + float(up)
+        target -= ln
+
+
+def label_bg(d, spec, rects):
+    """Regla del plugin (2.19.0): el fondo de la etiqueta toma el color del área donde cae
+    (subred pública o privada; blanco fuera de ellas). "label_bg" en la flecha lo cambia
+    ("none" = sin fondo, para etiquetas al lado de la línea)."""
+    if d.get("label_bg"):
+        return d["label_bg"]
+    pt = label_point(d, rects)
+    if pt is None:
+        return "#ffffff"
+    best = None
+    for e in spec["elements"]:
+        if e.get("kind") in SUBNET_FILL and e["id"] in rects:
+            x, y, w, h = rects[e["id"]]
+            if x <= pt[0] <= x + w and y <= pt[1] <= y + h and (best is None or w * h < best[0]):
+                best = (w * h, SUBNET_FILL[e["kind"]])
+    return best[1] if best else "#ffffff"
+
+
+def edge_el(b, i, d, bg="#ffffff"):
     label = d.get("label", "")
-    style = f"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor={EDGE_COLOR};labelBackgroundColor=#ffffff;"
+    style = f"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor={EDGE_COLOR};labelBackgroundColor={bg};"
     for k, name in (("exit", "exit"), ("entry", "entry")):
         if d.get(k):
             style += f"{name}X={d[k][0]};{name}Y={d[k][1]};{name}Dx=0;{name}Dy=0;"
             if k == "entry":
                 style += "entryPerimeter=0;"
+    if d.get("dashed"):  # regla del plugin: punteado = condicional o pendiente
+        style += "dashed=1;"
     b.e(f"edge{i}", label, style, d["from"], d["to"], d.get("parent", "1"), d.get("points"), d.get("label_offset"))
 
 
@@ -266,8 +348,9 @@ def build(spec):
     for k in order:
         for e in by_kind.get(k, []):
             KIND_DISPATCH[k](b, e)
+    rects = absolute_rects(spec)
     for i, d in enumerate(spec.get("edges", []), 1):
-        edge_el(b, i, d)
+        edge_el(b, i, d, label_bg(d, spec, rects) if d.get("label") else "#ffffff")
     pw, ph = spec.get("page", [1600, 1200])
     return (
         '<mxfile host="app.diagrams.net"><diagram name="' + html.escape(spec.get("title", "AWS"), quote=True) +
@@ -279,10 +362,11 @@ def build(spec):
 
 
 if __name__ == "__main__":
-    with open(sys.argv[1], encoding="utf-8") as f:
+    src, dst = project_path(sys.argv[1]), project_path(sys.argv[2])
+    with open(src, encoding="utf-8") as f:
         spec = json.load(f)
-    xml = status_marks.apply(build(spec), spec)
+    xml = font_scale.apply(status_marks.apply(build(spec), spec), spec)
     edge_refs.abort_if_dangling(xml)
-    with open(sys.argv[2], "w", encoding="utf-8") as f:
+    with open(dst, "w", encoding="utf-8") as f:
         f.write(xml)
     print("OK ->", sys.argv[2])

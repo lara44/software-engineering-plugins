@@ -100,7 +100,7 @@ Aplica al aire de `group` y `boundary`, no al relleno interno de las cajas. **Ca
 
 ## Formato del spec.json
 
-**Un .drawio, un spec** (regla del plugin). Un diagrama de varias páginas tiene un solo `spec.json`, con `"pages": [ {...}, {...} ]`: cada entrada es una página con su propio `title`, `page`, `elements` y `edges` (el mismo formato de abajo). `c4_drawio.py` genera un solo `.drawio` con todas las páginas, en ese orden. Nunca se crean `<nombre>-2.spec.json` ni un spec por página.
+**Un .drawio, un spec** (regla del plugin). Cada vista va en una sola página («Una vista, una página; el estilo manda», en `start/references/diagrams.md`). Si el arquitecto pide partir una, el diagrama de varias páginas tiene un solo `spec.json`, con `"pages": [ {...}, {...} ]`: cada entrada es una página con su propio `title`, `page`, `elements` y `edges` (el mismo formato de abajo). `c4_drawio.py` genera un solo `.drawio` con todas las páginas, en ese orden. Nunca se crean `<nombre>-2.spec.json` ni un spec por página.
 
 ```json
 {

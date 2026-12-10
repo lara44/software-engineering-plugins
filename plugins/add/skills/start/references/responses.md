@@ -17,6 +17,7 @@ Es el único lugar con las reglas de cómo se responde: la forma, cómo se escri
 - Nada va antes del estado ni después del cierre. Tampoco texto entre comandos mientras se trabaja ("Retomo la iteración 2…", "Leo setup.md…", "Estoy comparando…"): en la terminal se ve como parte de la respuesta y queda antes del estado. Lo que se hizo, si importa, va en "Lo que hice" (regla del plugin).
 - Entre partes, una línea en blanco. Sin títulos de sección (`##`) dentro de la respuesta: la línea en negrita ya hace de título.
 - "Lo que hice" (cuando aplica, según "Cómo se escribe") va como última línea de la parte 4, nunca al inicio.
+- **Lista de lo pedido (regla del plugin, 2.19.0).** Si el arquitecto pidió varios cambios, el detalle empieza con una tabla «Lo que pediste | Estado | Evidencia»: cada cambio pedido, «aplicado» o «no aplicado», y su evidencia (la línea de `check_drawio.py --diff` o del revisor, o la fila cambiada). Un «no aplicado» dice por qué. La tabla termina con «Cambios que no pediste»: cada cambio hecho sin que lo pidiera, con Antes / Ahora / Qué se pierde (`diagrams.md`, "Los textos de una vista no se reescriben sin aprobación"). Nada que pierda información se aplica sin su aprobación; si no hay cambios que no pidió, la fila dice «ninguno».
 
 ## Cómo se escribe
 

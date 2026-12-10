@@ -20,8 +20,13 @@ spec.json:
 """
 import html
 import json
+import os
 import sys
 from xml.sax.saxutils import quoteattr
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "start", "scripts"))
+from project_path import project_path  # noqa: E402  regla del plugin: solo dentro del proyecto
+import font_scale  # noqa: E402  regla del plugin: "font_scale" del spec sube la letra sin mover nada
 
 FONT = "Helvetica, Arial, sans-serif"
 LINE = "#8C8C8C"
@@ -167,8 +172,9 @@ def build(spec):
 
 
 if __name__ == "__main__":
-    with open(sys.argv[1], encoding="utf-8") as f:
+    src, dst = project_path(sys.argv[1]), project_path(sys.argv[2])
+    with open(src, encoding="utf-8") as f:
         spec = json.load(f)
-    with open(sys.argv[2], "w", encoding="utf-8") as f:
-        f.write(build(spec))
+    with open(dst, "w", encoding="utf-8") as f:
+        f.write(font_scale.apply(build(spec), spec))
     print("OK ->", sys.argv[2])

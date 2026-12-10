@@ -35,7 +35,7 @@ node <carpeta-de-esta-skill>/scripts/gen_doc.js architecture/add/5-documents/sou
 ```
 
 Si el generador imprime "AVISO: … ppp en la hoja", esa imagen se reexporta a escala 2 y se genera otra vez antes de entregar (regla del plugin).
-Si imprime "AVISO: … salió cortada de draw.io", esa imagen se reexporta a escala 1 (o se parte el diagrama) y se genera otra vez; un Word con una imagen cortada no se entrega (regla del plugin).
+Si imprime "AVISO: … salió cortada de draw.io", esa imagen se reexporta a escala 1 y se genera otra vez; un Word con una imagen cortada no se entrega (regla del plugin).
 Si imprime "AVISO: el comentario de la versión … tiene N palabras", ese comentario se deja en una línea en `document.json` y se genera otra vez (cambio de presentación).
 Si imprime "AVISO: el texto para el Word nombra «…»", esa frase se reescribe sin la ruta en el archivo de donde sale (las notas del documento o el archivo del proceso) y se genera otra vez: el Word no lleva rutas de archivos ni carpetas (regla del plugin).
 
