@@ -28,8 +28,13 @@ como la figura 4.1 del caso FCAPS; la leyenda se dibuja abajo a la derecha.
 """
 import html
 import json
+import os
 import sys
 from xml.sax.saxutils import quoteattr
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "start", "scripts"))
+from project_path import project_path  # noqa: E402  regla del plugin: solo dentro del proyecto
+import font_scale  # noqa: E402  regla del plugin: "font_scale" del spec sube la letra sin mover nada
 
 FONT = "Helvetica, Arial, sans-serif"
 LINE = "#8C8C8C"
@@ -226,11 +231,13 @@ def preview(spec):
 
 
 if __name__ == "__main__":
-    with open(sys.argv[1], encoding="utf-8") as f:
+    src, dst = project_path(sys.argv[1]), project_path(sys.argv[2])
+    svg_path = project_path(sys.argv[3]) if len(sys.argv) > 3 else None
+    with open(src, encoding="utf-8") as f:
         spec = json.load(f)
-    with open(sys.argv[2], "w", encoding="utf-8") as f:
-        f.write(build(spec))
-    if len(sys.argv) > 3:
-        with open(sys.argv[3], "w", encoding="utf-8") as f:
+    with open(dst, "w", encoding="utf-8") as f:
+        f.write(font_scale.apply(build(spec), spec))
+    if svg_path:
+        with open(svg_path, "w", encoding="utf-8") as f:
             f.write(preview(spec))
     print("OK ->", sys.argv[2])

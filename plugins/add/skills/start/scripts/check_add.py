@@ -13,6 +13,8 @@ Uso, desde la raíz del proyecto:
     python3 check_add.py paso5 --foto   # igual para los pasos 5 y 6
     python3 check_add.py paso5          # + responsabilidad o formato en dos elementos; relación sin forma
                                         # de comunicación
+    python3 check_add.py git      # cambios sin confirmar en la carpeta de la iteración en curso (o de
+                                  # la ronda, en el paso 1); los de drafts/ aparte. Solo lee git status
 Opciones: --root architecture/add (por defecto); --it N (solo para el banco de pruebas: revisa
 otra iteración en modo de solo lectura, sin foto).
 
@@ -161,9 +163,34 @@ def adr_ids(text):
     return ids
 
 
+def git_pending(target):
+    """Archivos sin confirmar en la carpeta (modificados, nuevos o borrados). Solo lee git status."""
+    import subprocess
+    try:
+        out = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all", "--", str(target)],
+                             capture_output=True, text=True, timeout=30, check=False)
+    except (OSError, subprocess.SubprocessError):
+        print("REVISAR no pude ejecutar git; el proyecto no se está guardando en git")
+        return 0
+    if out.returncode != 0:
+        print("REVISAR el proyecto no está en un repositorio de git; no hay commit que proponer")
+        return 0
+    files = [ln[3:] for ln in out.stdout.splitlines() if ln.strip()]
+    drafts = [f for f in files if "/drafts/" in f or f.startswith("drafts/")]
+    rest = len(files) - len(drafts)
+    if not files:
+        print("OK %s no tiene cambios sin confirmar" % target)
+        return 0
+    extra = " (y %d borrador%s en drafts/)" % (len(drafts), "" if len(drafts) == 1 else "es") if drafts else ""
+    print("REVISAR %s tiene %d cambio%s sin confirmar en git%s" % (target, rest, "" if rest == 1 else "s", extra))
+    for f in files[:15]:
+        print("  - " + f)
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("modo", choices=["estado", "paso2", "cierre", "paso4", "paso5", "ventana"])
+    ap.add_argument("modo", choices=["estado", "paso2", "cierre", "paso4", "paso5", "ventana", "git"])
     ap.add_argument("--root", default="architecture/add")
     ap.add_argument("--it", type=int, help=argparse.SUPPRESS)  # solo banco de pruebas; solo lectura
     ap.add_argument("--foto", action="store_true", help="paso4/paso5/ventana: guardar la foto antes de cambiar")
@@ -232,6 +259,11 @@ def main():
         error("status.md dice %s iteraciones cerradas y hay %d con status: cerrada" % (m.group(1), len(cerradas)))
     if len(abiertas) > 1:
         error("hay más de una iteración abierta: %s" % ", ".join("it-%d" % n for n in abiertas))
+
+    # Git (regla del plugin, 2.19.0): el plugin nunca hace commit; avisa al empezar y al cerrar cada paso.
+    if args.modo == "git":
+        target = its[abiertas[0]][0].parent if abiertas else round_dir
+        return git_pending(target)
 
     # Ventana de corrección (regla del plugin, 2.17.1): solo la última iteración cerrada de la ronda,
     # mientras no se abra la siguiente; un script compara antes y después.
@@ -717,6 +749,13 @@ def check_paso4(n, text, adr_dir, existing_adrs):
         if not SOURCE_RE.search(why):
             revisar("paso 4 de it-%d.md: «%s» no cita fuente (driver, ADR, supuesto, pregunta o sources/)"
                     % (n, decision[:70]))
+        # regla del plugin (2.19.0): toda decisión dice qué descartó, o qué restricción la impone
+        if not re.search(r"Alternativas descartadas", why, re.I):
+            if not re.search(r"(No se consideraron|Sin alternativa)", why, re.I):
+                revisar("paso 4 de it-%d.md: «%s» no dice sus alternativas descartadas" % (n, decision[:70]))
+            elif not re.search(r"(No se consideraron|Sin alternativa)[^.]*\bCON-\d+", why, re.I):
+                revisar("paso 4 de it-%d.md: «%s» dice que no tuvo alternativas pero no nombra la restricción "
+                        "que la impone (CON-x); si no la hay, van las descartadas" % (n, decision[:70]))
         d = norm(decision)
         own = adr_ids(" ".join(row))
         if re.search(r"reemplaza", " ".join(row), re.I):

@@ -27,6 +27,9 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "start", "scripts"))
+from project_path import project_path  # noqa: E402  regla del plugin: solo dentro del proyecto
+
 BR = r"<br\s*/?>"  # salto de línea dentro de una celda
 
 ADD = os.path.join("architecture", "add")
@@ -158,13 +161,18 @@ def tables(body):
     return out
 
 
+# Nota de una figura (regla del plugin, 2.19.0): la línea «*Nota.* …» que va justo debajo de una
+# imagen en un .md. No es un párrafo del texto: va al Word debajo de su figura.
+NOTE_RE = re.compile(r"^\s*(?:\*Nota\.\*|_Nota\._|Nota\.)\s+(.*\S)\s*$")
+
+
 def blocks(body):
     """Párrafos y viñetas fuera de tablas, imágenes y separadores, en orden."""
     paras, bullets, cur = [], [], []
     for line in body.split("\n"):
         s = line.strip()
         skip = (not s or s.startswith("|") or s.startswith("![") or s.startswith("<img")
-                or s == "---" or s.startswith("<!--"))
+                or s == "---" or s.startswith("<!--") or NOTE_RE.match(s))
         if skip:
             if cur:
                 paras.append(" ".join(cur))
@@ -693,7 +701,7 @@ def blocks_all(body):
             if not is_sep and cells:
                 out.append(("__row__", cells))
             continue
-        if not st or st.startswith("!["):
+        if not st or st.startswith("![") or NOTE_RE.match(st):
             if cur:
                 out.append(clean(" ".join(cur)))
                 cur = []
@@ -898,6 +906,89 @@ def build_record(notes_path):
 IMAGE_KEYS = ("portada", "imagen", "diagrama", "logo")
 
 
+def figure_notes():
+    """{ruta real del PNG: nota}, desde la línea «*Nota.* …» que va debajo de la imagen en un .md
+    (se permite una línea en blanco entre las dos)."""
+    out = {}
+    for root, _, files in os.walk(ADD):
+        for fn in files:
+            if not fn.endswith(".md"):
+                continue
+            md = os.path.join(root, fn)
+            with open(md, encoding="utf-8") as f:
+                lines = f.read().splitlines()
+            for i, line in enumerate(lines):
+                for m in re.finditer(r"!\[[^\]]*\]\(([^)\s]+)\)", line):
+                    j = i + 1
+                    if j < len(lines) and not lines[j].strip():
+                        j += 1
+                    nm = NOTE_RE.match(lines[j]) if j < len(lines) else None
+                    if nm:
+                        out[os.path.realpath(os.path.join(root, m.group(1)))] = clean(nm.group(1))
+    return out
+
+
+def _natural(path):
+    return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", path)]
+
+
+def note_for(real, notes):
+    """La nota de esa imagen; si la imagen es la vista vigente (views/images/x.png), la de la última
+    iteración que muestra x.png."""
+    if real in notes:
+        return notes[real]
+    same = [p for p in notes if os.path.basename(p) == os.path.basename(real)]
+    return notes[max(same, key=_natural)] if same else None
+
+
+def is_horizontal(png):
+    """La orientación la decide "page" del spec (más ancho que alto = horizontal); si el spec no la
+    tiene, la página del .drawio (regla del plugin, 2.19.0)."""
+    stem = re.sub(r"-\d+$", "", os.path.splitext(os.path.basename(png))[0])
+    base = os.path.dirname(os.path.dirname(png))
+    spec = os.path.join(base, stem + ".spec.json")
+    try:
+        with open(spec, encoding="utf-8") as f:
+            page = json.load(f).get("page")
+        if isinstance(page, list) and len(page) == 2:
+            return float(page[0]) > float(page[1])
+    except (OSError, ValueError, TypeError):
+        pass
+    try:
+        model = ET.parse(os.path.join(base, stem + ".drawio")).getroot().find(".//mxGraphModel")
+        return float(model.get("pageWidth")) > float(model.get("pageHeight"))
+    except (OSError, ET.ParseError, AttributeError, TypeError, ValueError):
+        return False
+
+
+def figures(data):
+    """Datos de cada figura del Word: su «Nota.» y si va en página horizontal."""
+    notes, found = figure_notes(), set()
+
+    def walk(node, key=""):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                walk(v, k)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v, key)
+        elif isinstance(node, str) and node.strip().endswith(".png") and not key.startswith(("portada", "logo")):
+            found.add(node.strip())
+    walk(data)
+    out = {}
+    for img in sorted(found):
+        real = os.path.realpath(os.path.join(SRC, img))
+        meta = {}
+        nota = note_for(real, notes)
+        if nota:
+            meta["nota"] = nota
+        if is_horizontal(real):
+            meta["horizontal"] = True
+        if meta:
+            out[img] = meta
+    return out
+
+
 def scrub(node, key=""):
     """Último paso antes de escribir el JSON: ningún texto del Word lleva rutas (regla del plugin, 2.17).
     Las claves de imágenes se respetan: son rutas que el generador necesita."""
@@ -920,12 +1011,13 @@ def main():
     kind = args[0]
     notes = os.path.join(SRC, f"{kind}-notes.json")
     if "--notes" in args:
-        notes = args[args.index("--notes") + 1]
+        notes = project_path(args[args.index("--notes") + 1])
     if not os.path.isdir(ADD):
         print("Ejecutar desde la raíz del proyecto (no se encontró architecture/add/).")
         return 1
     path, data = (build_document if kind == "document" else build_record)(notes)
     data = scrub(data)
+    data["figuras"] = figures(data)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)

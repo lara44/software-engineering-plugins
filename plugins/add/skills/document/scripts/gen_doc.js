@@ -20,7 +20,7 @@ const S = require('./doc_style');
 
 const specPath = process.argv[2];
 if (!specPath) { console.error('Uso: node gen_doc.js architecture/add/5-documents/source/document.json architecture/add/5-documents/'); process.exit(1); }
-const spec = S.readerText(JSON.parse(fs.readFileSync(specPath, 'utf8')));
+const spec = S.readerText(JSON.parse(fs.readFileSync(S.inProject(specPath), 'utf8')));
 const outPath = S.resolveOut(process.argv[3], spec.control, 'Architecture-Document');
 const baseDir = path.dirname(path.resolve(specPath));
 
@@ -34,12 +34,12 @@ function body(k) {
   c.push(hb(H2, '1. Contexto de la Solución'));
   c.push(hb(H3, '1.1 Situación Actual'), ...paras(ctx.situacion));
   c.push(hb(H3, '1.2 Objetivo'), ...paras(ctx.objetivo));
-  if (ctx.diagrama) c.push(hb(H3, '1.3 Vista de Contexto C4'), image(ctx.diagrama, CONTENT_W, 8000));
+  if (ctx.diagrama) c.push(hb(H3, '1.3 Vista de Contexto C4'), image(ctx.diagrama));
 
   const dr = spec.drivers || {};
   c.push(hb(H2, '2. Drivers Arquitectónicos'));
   c.push(hb(H3, '2.1 Funcionalidades Principales'));
-  if (dr.diagrama_casos_uso) c.push(image(dr.diagrama_casos_uso, CONTENT_W, 9500, 'Diagrama de casos de uso'));
+  if (dr.diagrama_casos_uso) c.push(image(dr.diagrama_casos_uso, 'Diagrama de casos de uso'));
   c.push(...bullets(dr.funcionalidades));
   c.push(hb(H3, '2.2 Restricciones'), ...bullets(dr.restricciones));
   c.push(hb(H3, '2.3 Supuestos'), ...bullets(dr.supuestos));
@@ -59,7 +59,7 @@ function body(k) {
   c.push(hb(H2, '3. Decisiones de Arquitectura'));
   if (de.estilo) {
     c.push(hb(H3, `3.1 Estilo Arquitectónico: ${de.estilo.nombre}`), ...(de.estilo.diagrama ? parasKeep : paras)(de.estilo.texto));
-    if (de.estilo.diagrama) c.push(image(de.estilo.diagrama, CONTENT_W, 9500));
+    if (de.estilo.diagrama) c.push(image(de.estilo.diagrama));
   }
   c.push(hb(H3, '3.2 Patrones'));
   arr(de.patrones).forEach((pt, i) => c.push(hb(H4, `3.2.${i + 1} ${pt.nombre}`), ...paras(pt.texto)));
@@ -82,11 +82,11 @@ function body(k) {
   const vi = spec.vistas || {};
   c.push(hb(H2, '4. Definición de Arquitectura'));
   c.push(hb(H3, '4.1 Vista Funcional'));
-  if (vi.contenedores) c.push(hb(H4, '4.1.1 Diagrama de contenedores'), ...parasKeep(vi.contenedores.texto), image(vi.contenedores.diagrama, CONTENT_W, 11000));
-  if (vi.componentes) c.push(hb(H4, '4.1.2 Diagrama de componentes'), ...parasKeep(vi.componentes.texto), image(vi.componentes.diagrama, CONTENT_W, 9500));
+  if (vi.contenedores) c.push(hb(H4, '4.1.1 Diagrama de contenedores'), ...parasKeep(vi.contenedores.texto), image(vi.contenedores.diagrama));
+  if (vi.componentes) c.push(hb(H4, '4.1.2 Diagrama de componentes'), ...parasKeep(vi.componentes.texto), image(vi.componentes.diagrama));
   let vsub = 2;
-  if (vi.informacion) c.push(hb(H3, `4.${vsub++} Vista de Información (Base de Datos)`), ...parasKeep(vi.informacion.texto), image(vi.informacion.diagrama, CONTENT_W, 9500));
-  if (vi.despliegue) c.push(hb(H3, `4.${vsub++} Vista de Despliegue`), ...parasKeep(vi.despliegue.texto), image(vi.despliegue.diagrama, CONTENT_W, 9500));
+  if (vi.informacion) c.push(hb(H3, `4.${vsub++} Vista de Información (Base de Datos)`), ...parasKeep(vi.informacion.texto), image(vi.informacion.diagrama));
+  if (vi.despliegue) c.push(hb(H3, `4.${vsub++} Vista de Despliegue`), ...parasKeep(vi.despliegue.texto), image(vi.despliegue.diagrama));
   if (vi.desarrollo) {
     c.push(hb(H3, `4.${vsub++} Vista de Desarrollo (Paquetes)`), ...paras(vi.desarrollo.texto));
     String(vi.desarrollo.arbol || '').split('\n').forEach((l) => c.push(mono(l)));
@@ -139,7 +139,7 @@ function body(k) {
   if (spec.anexo_modelo_codigo) {
     c.push(hb(H2, 'Anexo A. Modelo de datos para el código'));
     c.push(p('El mismo modelo de datos de la vista de información, con los nombres que llevan las entidades, los atributos y las enumeraciones en el código. Se genera desde el mismo spec, así que siempre coincide con la vista en español.'));
-    c.push(image(spec.anexo_modelo_codigo, CONTENT_W, 12000, 'Modelo de datos para el código'));
+    c.push(image(spec.anexo_modelo_codigo, 'Modelo de datos para el código'));
   }
   return c;
 }
@@ -147,5 +147,5 @@ function body(k) {
 S.generate({
   baseDir, cover: spec.portada, control: spec.control, outPath,
   controlDefault: ['1.0', '', '', 'Versión inicial del documento de arquitectura.'],
-  buildBody: body,
+  buildBody: body, figures: spec.figuras || {},
 }).catch((e) => { console.error(e); process.exit(1); });

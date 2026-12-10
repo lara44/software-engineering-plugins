@@ -148,7 +148,7 @@ for i, e in els.items():
 - Dos flechas por el mismo lado a alturas parecidas se ven como una línea doble: separarlas al menos 15–20 % del alto del icono. Ejemplo verificado: en la tarea (28 px), ALB → tarea entra en `entryY=0.15` y JWKS sale en `exitY=0.85`.
 - Dejar 60–80 px entre un icono con etiqueta lateral y el origen o destino de sus flechas.
 
-**Etiquetas de flecha:** el texto se ubica en el punto medio de la ruta completa, aunque la línea esquive todo. Si cae sobre otro texto, moverlo con `label_offset: [a, o]` (`a` de -1 a 1 con **0 = punto medio, no el inicio**; `o` = desplazamiento perpendicular en px). En rutas en escalón, probar valores y renderizar; el tramo que corresponde a cada `a` no es obvio.
+**Etiquetas de flecha:** el texto se ubica en el punto medio de la ruta completa, aunque la línea esquive todo. Si cae sobre otro texto, moverlo con `label_offset: [a, o]` (`a` de -1 a 1 con **0 = punto medio, no el inicio**; `o` = corrimiento horizontal en px; un tercer número opcional corre la etiqueta en vertical, en px, negativo hacia arriba). En rutas en escalón, probar valores y renderizar; el tramo que corresponde a cada `a` no es obvio.
 
 **Rodeos y codos:**
 - Actor fuera de la Cloud hacia un icono anidado adentro: si el render muestra un rodeo por encima de todo, usar el corredor vertical libre más cercano. Ejemplo verificado: actor → Cognito por la columna `x≈210`, entre los IdP externos (terminan en x=190) y el borde de la Cloud (x=260): `exit=[0.5,0]`, `points=[[210, y_actor],[210, y_entrada]]`, `entry=[0,0.1]`.
@@ -203,7 +203,7 @@ Campos:
 - `kind`: `cloud | region | vpc | public_subnet | private_subnet` (contenedores con icono de grupo), `az | box` (cajas planas), `icon` (requiere `icon`; el script decide la variante), `actor`, `actors` (grupo punteado de actores con el mismo camino; requiere `label`), `note` (nota amarilla con `text`).
 - En `icon`: `label_pos` (`bottom` por defecto, `right`, `left`, `center`), `font_size` (11 por defecto), `font_color` (`#232F3E` por defecto) y `fill` (color del icono cuando no está en `ICONS`; usar el de su categoría).
 - En `box`: `stroke` (`#FF8000` por defecto).
-- En flechas: `from`, `to`, `parent`, `label`, `exit`/`entry` (`[x, y]` de 0 a 1), `points` (absolutos) y `label_offset`.
+- En flechas: `from`, `to`, `parent`, `label`, `exit`/`entry` (`[x, y]` de 0 a 1), `points` (absolutos), `label_offset` y `label_bg`. Los grupos y las zonas aceptan `font_size`.
 - Los saltos de línea se escriben como `<br>` crudo.
 - `status` (regla del plugin, solo en un sistema existente): `existing`, `new`, `changed` o `removed`; qué marca pone el generador está en `../start/references/diagrams.md`, "Sistema existente".
 
@@ -214,7 +214,7 @@ Campos:
 3. Elegir cada icono en las tablas (verificado, estimado o pedir el XML).
 4. Calcular tamaños de adentro hacia afuera: contenido → tamaño estándar de subred → AZ → VPC → Region → Cloud → página.
 5. Escribir el `spec.json` junto al diagrama, como `<nombre>.spec.json` (`../start/references/diagrams.md`),, calcular las coordenadas absolutas con el script de "Flechas" y fijar `exit`/`entry` (y `label_offset` donde haga falta).
-6. Generar con `scripts/aws_drawio.py`.
+6. Generar con `scripts/aws_drawio.py`. Lo condicional o pendiente (por ejemplo, un NAT que solo hace falta en un caso) va punteado: `"dashed": true` en su `box` o en su flecha. Todo el despliegue va en una sola página («Una vista, una página; el estilo manda», en `start/references/diagrams.md`); el generador se usa tal cual, sin envoltorios propios; la letra se sube con `"font_scale"`, que en AWS cubre íconos, grupos, notas y flechas. El fondo de cada etiqueta de flecha toma el color del área donde cae (subred pública, privada o blanco fuera de ellas), para que no queden parches blancos sobre las subredes; `"label_bg"` en la flecha lo cambia, y `"none"` la deja sin fondo cuando va al lado de la línea y no encima (regla del plugin, 2.19.0).
 7. Renderizar y revisar como dice `../start/references/diagrams.md`, "Renderizar y revisar" (exportar a PNG, `check_drawio.py`, revisión del PNG y hasta tres ciclos de corrección).
 8. Entregar diciendo qué iconos son estimados.
 
