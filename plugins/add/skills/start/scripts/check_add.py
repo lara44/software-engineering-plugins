@@ -166,26 +166,32 @@ def adr_ids(text):
 def git_pending(target):
     """Archivos sin confirmar en la carpeta (modificados, nuevos o borrados). Solo lee git status."""
     import subprocess
+    # Solo una carpeta dentro del proyecto, pasada como ruta relativa (regla del plugin).
+    rel = os.path.relpath(os.path.realpath(str(target)), BASE)
+    if rel == os.pardir or rel.startswith(os.pardir + os.sep) or os.path.isabs(rel):
+        print("REVISAR %s está fuera del proyecto; no se revisa git" % target)
+        return
     try:
-        out = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all", "--", str(target)],
+        out = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all", "--", "./" + rel],
                              capture_output=True, text=True, timeout=30, check=False)
     except (OSError, subprocess.SubprocessError):
         print("REVISAR no pude ejecutar git; el proyecto no se está guardando en git")
-        return 0
+        return
     if out.returncode != 0:
         print("REVISAR el proyecto no está en un repositorio de git; no hay commit que proponer")
-        return 0
+        return
     files = [ln[3:] for ln in out.stdout.splitlines() if ln.strip()]
     drafts = [f for f in files if "/drafts/" in f or f.startswith("drafts/")]
     rest = len(files) - len(drafts)
     if not files:
         print("OK %s no tiene cambios sin confirmar" % target)
-        return 0
-    extra = " (y %d borrador%s en drafts/)" % (len(drafts), "" if len(drafts) == 1 else "es") if drafts else ""
+        return
+    extra = ""
+    if drafts:
+        extra = " (y %d borrador%s en drafts/)" % (len(drafts), "" if len(drafts) == 1 else "es")
     print("REVISAR %s tiene %d cambio%s sin confirmar en git%s" % (target, rest, "" if rest == 1 else "s", extra))
     for f in files[:15]:
         print("  - " + f)
-    return 0
 
 
 def main():
@@ -263,7 +269,8 @@ def main():
     # Git (regla del plugin, 2.19.0): el plugin nunca hace commit; avisa al empezar y al cerrar cada paso.
     if args.modo == "git":
         target = its[abiertas[0]][0].parent if abiertas else round_dir
-        return git_pending(target)
+        git_pending(target)
+        return 0
 
     # Ventana de corrección (regla del plugin, 2.17.1): solo la última iteración cerrada de la ronda,
     # mientras no se abra la siguiente; un script compara antes y después.

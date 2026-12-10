@@ -272,6 +272,17 @@ def absolute_rects(spec):
     return out
 
 
+def orthogonal(pts):
+    """Ruta ortogonal: un tramo diagonal se parte en uno en x y otro en y."""
+    seq = [pts[0]]
+    for q in pts[1:]:
+        p = seq[-1]
+        if abs(p[0] - q[0]) > 0.5 and abs(p[1] - q[1]) > 0.5:
+            seq.append((q[0], p[1]))
+        seq.append(q)
+    return seq
+
+
 def label_point(d, rects):
     """Punto aproximado de la etiqueta: el recorrido salida → puntos → entrada, en la fracción
     que da label_offset (-1 a 1), más el corrimiento lateral en x."""
@@ -282,12 +293,7 @@ def label_point(d, rects):
     if d["from"] not in rects or d["to"] not in rects:
         return None
     pts = [anchor(d["from"], d.get("exit"))] + [tuple(p) for p in d.get("points") or []] + [anchor(d["to"], d.get("entry"))]
-    seq = [pts[0]]
-    for q in pts[1:]:  # ruta ortogonal: primero en x y luego en y si el tramo es diagonal
-        p = seq[-1]
-        if abs(p[0] - q[0]) > 0.5 and abs(p[1] - q[1]) > 0.5:
-            seq.append((q[0], p[1]))
-        seq.append(q)
+    seq = orthogonal(pts)
     lens = [abs(seq[k + 1][0] - seq[k][0]) + abs(seq[k + 1][1] - seq[k][1]) for k in range(len(seq) - 1)]
     lo = list(d.get("label_offset") or (0, 0)) + [0]
     along, side, up = lo[0], lo[1], lo[2]

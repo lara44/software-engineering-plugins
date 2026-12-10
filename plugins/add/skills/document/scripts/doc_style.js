@@ -67,7 +67,8 @@ function loadPage() {
   }
   let [wc, hc] = SIZES_CM[String(cfg.size || 'carta').toLowerCase()] || SIZES_CM.carta;
   wc = Number(cfg.width_cm || wc); hc = Number(cfg.height_cm || hc);
-  const mc = cfg.margin_cm != null ? Number(cfg.margin_cm) : Number(cfg.margin_in != null ? cfg.margin_in : 1) * 2.54;
+  const inches = cfg.margin_in != null ? cfg.margin_in : 1;
+  const mc = cfg.margin_cm != null ? Number(cfg.margin_cm) : Number(inches) * 2.54;
   const tw = (cm) => Math.round(cm * 1440 / 2.54);
   return { PAGE_W: tw(wc), PAGE_H: tw(hc), MARGIN: tw(mc) };
 }
@@ -141,7 +142,7 @@ function inProject(p) {
   const abs = path.resolve(p);
   let real = abs;
   try { real = fs.realpathSync(abs); } catch (e) {
-    try { real = path.join(fs.realpathSync(path.dirname(abs)), path.basename(abs)); } catch (e2) { real = abs; }
+    try { real = path.join(fs.realpathSync(path.dirname(abs)), path.basename(abs)); } catch (error_) { real = abs; }
   }
   if (real !== base && !real.startsWith(base + path.sep)) {
     console.error(`Ruta fuera del proyecto: ${p}. Los scripts del plugin solo leen y escriben dentro de ${base} (regla del plugin).`);
@@ -154,9 +155,10 @@ function resolveOut(arg, control, prefix) {
   const target = inProject(arg || path.join('architecture', 'add', '5-documents'));
   if (target.toLowerCase().endsWith('.docx')) return target;
   const rows = Array.isArray(control) ? control : [];
-  const version = String((rows.length ? rows[rows.length - 1][0] : '1.0') || '1.0').trim().replace(/[^\w.-]+/g, '-');
+  const version = String((rows.length ? rows[rows.length - 1][0] : '1.0') || '1.0').trim().replace(/[^\w.-]+/g, '-').replace(/\.{2,}/g, '.');
   fs.mkdirSync(target, { recursive: true });
-  return inProject(path.join(target, `${prefix}-v${version}.docx`));
+  // Solo un nombre de archivo, sin carpetas: la versión no puede salir de la carpeta de destino.
+  return inProject(path.join(target, path.basename(`${prefix}-v${version}.docx`)));
 }
 
 // Kit de bloques de construccion para una pasada.
@@ -193,6 +195,8 @@ function makeKit(baseDir, figures = {}) {
   // Figura (regla del plugin, 2.19.0): todas usan el mismo alto útil de la hoja (IMG_H). Una
   // figura marcada como horizontal (figures[ruta].horizontal) va sola en una página horizontal.
   // Debajo, su pie y su «Nota.» (figures[ruta].nota), si la tiene.
+  // Lo que viene del JSON se muestra en una sola línea, sin caracteres de control.
+  const shown = (x) => String(x).replace(/[\u0000-\u001f\u007f]/g, ' ');
   function image(file, caption) {
     if (Array.isArray(file)) {
       return file.flatMap((pg, i) => {
@@ -202,7 +206,7 @@ function makeKit(baseDir, figures = {}) {
       });
     }
     const f = rel(file);
-    if (!fs.existsSync(f)) { console.error(`AVISO: falta la imagen ${file}; se omite.`); return p(`[Falta la imagen: ${file}]`); }
+    if (!fs.existsSync(f)) { console.error(`AVISO: falta la imagen ${shown(file)}; se omite.`); return p(`[Falta la imagen: ${file}]`); }
     const meta = figures[file] || {};
     const horizontal = !!meta.horizontal;
     const maxW = horizontal ? LAND_W : CONTENT_W, maxH = horizontal ? LAND_H : IMG_H;
@@ -213,9 +217,9 @@ function makeKit(baseDir, figures = {}) {
     // Solo PNG (regla del plugin): el SVG de draw.io lleva cada texto como imagen y Word lo
     // dibuja borroso. Por debajo de 200 ppp en la hoja se avisa para reexportar a escala 2.
     const ppp = Math.round(d.width / (w / 1440));
-    if (ppp < 200) console.error(`AVISO: ${file} queda a ${ppp} ppp en la hoja; reexportarlo a escala 2 (drawio -x -f png -s 2).`);
+    if (ppp < 200) console.error(`AVISO: ${shown(file)} queda a ${ppp} ppp en la hoja; reexportarlo a escala 2 (drawio -x -f png -s 2).`);
     const tail = blankTail(f);
-    if (tail && (tail.bottom > 0.15 || tail.right > 0.15)) console.error(`AVISO: ${file} salió cortada de draw.io (el final está en blanco). Reexportarla a escala 1 (drawio -x -f png -s 1); no entregar el Word así.`);
+    if (tail && (tail.bottom > 0.15 || tail.right > 0.15)) console.error(`AVISO: ${shown(file)} salió cortada de draw.io (el final está en blanco). Reexportarla a escala 1 (drawio -x -f png -s 1); no entregar el Word así.`);
     const run = new ImageRun({ type: 'png', data: fs.readFileSync(f), transformation: { width: w / 15, height: hh / 15 } });
     const out = [new Paragraph({
       alignment: AlignmentType.CENTER, spacing: { after: caption || meta.nota ? 80 : 300 }, keepNext: !!(caption || meta.nota),
@@ -366,7 +370,7 @@ function buildDoc({ baseDir, cover, control, controlDefault, buildBody, figures 
   const landscape = (children) => ({ properties: { type: SectionType.NEXT_PAGE, page: { size: { width: PAGE_W, height: PAGE_H, orientation: PageOrientation.LANDSCAPE }, margin } }, children });
   let chunk = [...front];
   for (const el of body) {
-    if (el && el.landscape) {
+    if (el?.landscape) {
       if (chunk.length) sections.push(portrait(chunk));
       sections.push(landscape(el.landscape));
       chunk = [];
