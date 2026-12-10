@@ -340,13 +340,26 @@ def spacing(cells, rects, label):
 MIN_PT = 7.0
 
 
+SIZED_TAG_RE = re.compile(r"<(font|span)\b([^>]*)>(.*?)</\1>", re.S)
+
+
+def without_sized(value):
+    """El texto sin lo que va dentro de un <font> o <span> con su propio font-size."""
+    def keep(m):
+        if "font-size" in m.group(2):
+            return ""
+        return "<%s%s>%s</%s>" % (m.group(1), m.group(2), without_sized(m.group(3)), m.group(1))
+    return SIZED_TAG_RE.sub(keep, value)
+
+
 def font_px(cell):
     """Letra más chica de la celda: la del estilo (11 si no la dice) para el texto suelto y la de
     cada tramo con font-size propio. Si todo el texto va dentro de tramos con su tamaño, el del
     estilo no cuenta."""
     value = html.unescape(cell.get("value") or "")
     spans = [float(x) for x in re.findall(r"font-size:\s*(\d+(?:\.\d+)?)px", value)]
-    loose = re.sub(r"<(font|span)[^>]*font-size[^>]*>.*?</\1>", "", value, flags=re.S)
+    # quita el texto que va dentro de un <font> o <span> con su propio font-size
+    loose = without_sized(value)
     sizes = list(spans)
     if plain(loose) or not spans:
         sizes.append(float(style_of(cell).get("fontSize", 11)))
@@ -557,7 +570,7 @@ def check_page(cells):
     return problems
 
 
-CELL_PROPS_RE = re.compile(r"(?:font-size:\s*[\d.]+px)(?=[A-Za-z])|\b(?:fontSize|fontColor|strokeColor|fillColor|labelPosition|verticalAlign)=")
+CELL_PROPS_RE = re.compile(r"font-size:\s*[\d.]+px(?=[A-Za-z])|\b(?:fontSize|fontColor|strokeColor|fillColor|labelPosition|verticalAlign)=")
 
 
 def style_problems(cells, label):
@@ -594,8 +607,8 @@ def outside_labels(cells, rects, label, boxes, containers, edge_labels):
         lines = text.split("\n")
         w, h = max(len(l) for l in lines) * fs * 0.55, len(lines) * fs * 1.25
         x, y, bw, bh = rects[cid]
-        lx = x - w - 4 if lp == "left" else x + bw + 4 if lp == "right" else x + bw / 2 - w / 2
-        ly = y + bh + 2 if vp == "bottom" else y - h - 2 if vp == "top" else y + bh / 2 - h / 2
+        lx = {"left": x - w - 4, "right": x + bw + 4}.get(lp, x + bw / 2 - w / 2)
+        ly = {"bottom": y + bh + 2, "top": y - h - 2}.get(vp, y + bh / 2 - h / 2)
         labs.append((cid, text, (lx, ly, w, h)))
     for i, (cid, text, lab) in enumerate(labs):
         anc = ancestors(cells, cid)
@@ -725,7 +738,7 @@ def main():
     if len(sys.argv) < 2:
         print(__doc__)
         return 2
-    total, errors = 0, 0
+    errors = 0
     for arg in sys.argv[1:]:
         path = inside(arg)
         if path is None:
@@ -736,7 +749,6 @@ def main():
         except Exception as exc:  # un archivo dañado no detiene a los demás
             print(f"{arg}: no se pudo revisar ({exc})")
             continue
-        total += len(probs)
         errs = [p for p in probs if p.startswith("ERROR")]
         errors += len(errs)
         if probs:

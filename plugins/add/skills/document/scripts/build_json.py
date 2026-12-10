@@ -163,7 +163,8 @@ def tables(body):
 
 # Nota de una figura (regla del plugin, 2.19.0): la línea «*Nota.* …» que va justo debajo de una
 # imagen en un .md. No es un párrafo del texto: va al Word debajo de su figura.
-NOTE_RE = re.compile(r"^\s*(?:\*Nota\.\*|_Nota\._|Nota\.)\s+(.*\S)\s*$")
+DRAWIO = ".drawio"
+NOTE_RE = re.compile(r"^\s*(?:\*Nota\.\*|_Nota\._|Nota\.)\s+(\S.*)$")
 
 
 def blocks(body):
@@ -531,10 +532,10 @@ def structure(png):
     stem = os.path.splitext(os.path.basename(png))[0]
     base = os.path.dirname(os.path.dirname(png))
     page = None
-    drawio = os.path.join(base, stem + ".drawio")
+    drawio = os.path.join(base, stem + DRAWIO)
     m = re.match(r"(.+)-(\d+)$", stem)
     if not os.path.exists(drawio) and m:
-        drawio, page = os.path.join(base, m.group(1) + ".drawio"), int(m.group(2))
+        drawio, page = os.path.join(base, m.group(1) + DRAWIO), int(m.group(2))
     if not os.path.exists(drawio):
         if not os.path.exists(png):
             return None
@@ -924,7 +925,7 @@ def figure_notes():
                         j += 1
                     nm = NOTE_RE.match(lines[j]) if j < len(lines) else None
                     if nm:
-                        out[os.path.realpath(os.path.join(root, m.group(1)))] = clean(nm.group(1))
+                        out[os.path.realpath(os.path.join(root, m.group(1)))] = clean(nm.group(1).rstrip())
     return out
 
 
@@ -955,7 +956,7 @@ def is_horizontal(png):
     except (OSError, ValueError, TypeError):
         pass
     try:
-        model = ET.parse(os.path.join(base, stem + ".drawio")).getroot().find(".//mxGraphModel")
+        model = ET.parse(os.path.join(base, stem + DRAWIO)).getroot().find(".//mxGraphModel")
         return float(model.get("pageWidth")) > float(model.get("pageHeight"))
     except (OSError, ET.ParseError, AttributeError, TypeError, ValueError):
         return False
