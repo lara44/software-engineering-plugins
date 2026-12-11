@@ -95,14 +95,14 @@ Antes de instalar, buscar si ya están: en Mac, LibreOffice suele estar en `/App
 |---|---|---|
 | Portada | Título, subtítulo, Para, Por | `cover.json` (se pide una vez al arquitecto o se toma de `sources/`) |
 | Control del Documento | Ver arriba | Automático |
-| Introducción | Qué sistema, para quién, qué cubre, y una frase del método: "El diseño se elaboró con ADD 3.0 (Cervantes y Kazman, 2024) en R rondas y N iteraciones; el detalle está en el registro de diseño ADD v<versión>." | `business-case.md`, `requirements.md` y `architecture/add/3-design-process/` |
+| Introducción | Qué sistema, para quién, qué cubre, y una frase del método: "El diseño se elaboró con ADD 3.0 (Cervantes y Kazman, 2024) en R rondas y N iteraciones; el detalle, con cada ADR completo, está en el registro de diseño ADD v<versión>." | `business-case.md`, `requirements.md` y `architecture/add/3-design-process/` |
 | 1. Contexto | 1.1 Situación actual, 1.2 Objetivo, 1.3 Vista de contexto C4 | `business-case.md` §1 y `architecture/add/1-business-case/diagrams/images/c4-context.png` |
 | 2. Drivers | 2.1 Funcionalidades, 2.2 Restricciones, 2.3 Supuestos, 2.4 Atributos de calidad, 2.5 Preocupaciones arquitectónicas | `requirements.md` §2 (sin los elementos "Retirado") y las preocupaciones nuevas de las iteraciones |
-| 3. Decisiones | 3.1 Estilo, 3.2 Patrones, Base de datos, Servicios cloud, Stack | Decisiones vigentes de las iteraciones cerradas (pasos 4 y 5) |
+| 3. Decisiones | 3.1 Estilo, 3.2 Patrones, Base de datos, Servicios cloud, Tácticas y, al final, Registros de decisión (ADR): una fila por ADR vigente con su tema, lo que se eligió y sus drivers (regla del plugin, 2.20.0) | Decisiones vigentes de las iteraciones cerradas (pasos 4 y 5); la lista, de `architecture/add/3-design-process/adr/` (aprobados y heredados) |
 | 4. Definición | Contenedores, componentes, información, despliegue, desarrollo | `architecture/add/3-design-process/views/` vigente y `architecture/add/3-design-process/views/development-view.md` |
-| 5. ADRs | Solo los ADR en `Estado: aprobado` | `architecture/add/3-design-process/adr/` (los reemplazados no van; su historia está en el registro) |
+| 5. Herramientas y tecnologías (regla del plugin, 2.20.0) | Lo que antes era el stack de la sección 3: tecnologías y herramientas **decididas**, cada una con el ADR o la iteración de donde sale. Las que siguen por decidir dicen «Pendiente, ver la sección de pendientes» y no repiten su texto. Lo que nadie decidió no sale | Decisiones de las iteraciones cerradas |
 | 6. Validación | Si existe | `architecture/add/4-analysis/validation.md` aprobado |
-| 7. Pendientes del Diseño | Drivers que no están completamente abordados, con su estado y qué falta; sin las entradas del backlog del tablero que ya están hechas | `kanban.md` de la última ronda |
+| 7. Riesgos y pendientes del diseño | 7.1 Riesgos abiertos, con probabilidad, impacto y respuesta (regla del plugin, 2.20.0); 7.2 Pendientes: drivers que no están completamente abordados, con su estado y qué falta, sin las entradas del backlog que ya están hechas. Sin riesgos, la sección se llama «Pendientes del diseño» | `architecture/add/3-design-process/risks.md` y `kanban.md` de la última ronda |
 | Anexo A. Modelo de datos para el código (regla del plugin, 2.18) | La pestaña en inglés del modelo de datos, si existe `views/images/data-model.en.png` | Automático |
 
 **Decisión vigente:** una decisión de una iteración cerrada que ninguna iteración posterior reemplazó. Para armar la sección 3, recorrer las iteraciones cerradas en orden y, si una revisó una decisión anterior (paso 2 o ADR "Reemplaza a"), quedarse con la nueva.
@@ -111,7 +111,8 @@ Reglas de contenido:
 - **2.4 Atributos de calidad:** tabla del árbol de utilidad y una ficha por escenario, en orden SEI, copiadas de `requirements.md`.
 - **3.1:** el título lleva dos puntos ("Estilo Arquitectónico: Monolito Modular") y el texto habla solo de la organización de alto nivel.
 - **3.2:** un patrón por subsección, nunca agrupados.
-- **Sección 3 sin ADRs:** las decisiones no citan ADRs; los ADRs son la sección 5.
+- **Sección 3 sin citar ADR:** las decisiones no citan ADR en su texto; la lista de ADR, al final de la sección, los relaciona. Los ADR completos van en el anexo del registro de diseño (regla del plugin, 2.20.0).
+- **Riesgos antes de generar (regla del plugin, 2.20.0):** si `risks.md` no existe y hay iteraciones cerradas, antes de generar se proponen los riesgos de esas iteraciones como dice el paso 7 de `design` ("Riesgos") y el arquitecto los aprueba en la misma respuesta en que pide los documentos. Solo pasa una vez, con las iteraciones que cerraron antes de la 2.20.0; desde ahí, los riesgos se aprueban al cerrar cada iteración. Esos riesgos se escriben antes en `architecture/add/5-documents/drafts/risks-proposal.md` (no quedan solo en la conversación), pasan por el revisor, dicen en la columna «Iteración» «N (propuesto al generar los documentos, AAAA-MM-DD)», se aplican a `risks.md` cuando el arquitecto los acuerda, el borrador se borra con `<carpeta de start>/scripts/clear_drafts.py` y se anotan en la bitácora de la ronda (`round-R/log.md`), nunca en la de una iteración cerrada. Sin aprobación, el documento sale sin riesgos y se dice en el resumen.
 - **Secciones opcionales:** si no hay nube, componentes, validación o pendientes, se omiten esas claves del JSON y el script ajusta la numeración.
 - **No inventar.** Si falta algo, se marca como pendiente o se pide; no se crea en esta sección.
 
@@ -127,7 +128,7 @@ Las rutas de imágenes son relativas al JSON (por ejemplo, `../../3-design-proce
 4. Verificar que existan los PNG de todas las vistas que se van a usar. Si falta uno, convertir su `.drawio` a PNG como dice `../start/references/diagrams.md`, "Renderizar y revisar"; si no se puede, decirlo y seguir sin esa imagen, marcada como pendiente.
 5. Archivar las versiones anteriores (no la que se regenera por presentación): mover cada `Architecture-Document-v<X>` y `ADD-Design-Record-v<X>` (Word y PDF) que haya en la raíz de `architecture/add/5-documents/` a `architecture/add/5-documents/previous-versions/v<X>/`, una subcarpeta por versión con los documentos de esa versión. Se mueven sin pedir aprobación; nunca se borran ni se sobrescriben. En la raíz de `architecture/add/5-documents/` queda solo la versión que se genera. Nada más de `architecture/add/5-documents/` se mueve.
 6. Escribir en `document-notes.json` solo la redacción que cambió desde la versión anterior (con el formato de esas claves en `references/document-json.md`) y la fila nueva del control (`"control_nueva": ["<versión>", "<fecha>", "<autores>", "<cambios>"]`). No se copia a mano nada de los archivos del proceso. Correr `build_json.py document` y generar el Word.
-7. Cargar `record` y generar el registro de diseño ADD con la misma versión (ver arriba). Si falla, se dice en la respuesta como alerta y no se da por terminado.
+7. Cargar `record` y generar el registro de diseño ADD con la misma versión (ver arriba). Si falla, se dice en la respuesta como alerta y no se da por terminado. Después correr `build_json.py verificar` (regla del plugin, 2.20.0): cada ADR vigente en la lista del documento, cada ADR no propuesto completo en el anexo del registro, cada riesgo abierto y cada pendiente del tablero en el documento. Un `ERROR` se corrige antes de entregar.
 8. Verificar (abajo), actualizar "Último documento generado" en `status.md` y devolver la versión y las rutas. El resumen para el arquitecto: versión, qué incluye y qué quedó pendiente, en máximo cinco líneas.
 
 Si falla un generador, decir el error en una línea, no cambiar `status.md` y ofrecer reintentar.
@@ -146,6 +147,9 @@ pdftoppm -jpeg -r 60 document/<archivo>.pdf <carpeta-temporal>/pagina
 - [ ] Títulos separados del texto; párrafos justificados; ningún título ni encabezado de tabla solo al pie de una página; ningún diagrama cortado ni ilegible.
 - [ ] **Fuente:** Calibri 11 pt, interlineado 1,15. Si no están ni Calibri ni Carlito, LibreOffice usa otra fuente al numerar y la paginación puede variar en Word. Avisarlo.
 
-- [ ] Sección 3 solo con decisiones vigentes; sección 5 solo con ADR aprobados.
+- [ ] Sección 3 solo con decisiones vigentes; su lista de ADR, solo con los vigentes, y cada «Decisión» nombra lo elegido.
+- [ ] Sección 5 sin herramientas que nadie decidió; las pendientes solo remiten a la sección de pendientes.
+- [ ] `build_json.py verificar` en OK.
 - [ ] Diagramas de `architecture/add/3-design-process/views/` (vigentes), no fotos de iteraciones.
-- [ ] Sección 7 coincide con el tablero.
+- [ ] Sección 7: los riesgos abiertos de `risks.md` y los pendientes del tablero.
+- [ ] **Numeración (2.20.0):** la lista de ADR ocupa el último número de la sección 3 y la sección 5 ya no es «ADRs». Un documento generado antes con la numeración anterior no coincide con el nuevo; en el control del documento, la fila nueva lo dice en pocas palabras.

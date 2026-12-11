@@ -32,7 +32,7 @@ const D = loadDocx();
 const {
   Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType,
   Table, TableRow, TableCell, WidthType, ShadingType, BorderStyle,
-  ImageRun, LevelFormat, PageBreak, SectionType, PageOrientation, LineRuleType, Bookmark, InternalHyperlink,
+  ImageRun, LevelFormat, PageBreak, SectionType, LineRuleType, Bookmark, InternalHyperlink,
   TabStopType, LeaderType, NoBreakHyphen,
 } = D;
 
@@ -76,7 +76,6 @@ const { PAGE_W, PAGE_H, MARGIN } = loadPage();
 const CONTENT_W = PAGE_W - 2 * MARGIN;
 // Alto útil único de una figura (regla del plugin): el mismo para todas las vistas.
 const IMG_H = PAGE_H - 2 * MARGIN - FIG_RESERVE;
-const LAND_W = PAGE_H - 2 * MARGIN, LAND_H = PAGE_W - 2 * MARGIN - FIG_RESERVE;
 const FONT = 'Calibri';
 const NO_BORDER = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
 const GRAY = { type: ShadingType.CLEAR, fill: 'F2F2F2' };
@@ -192,9 +191,9 @@ function makeKit(baseDir, figures = {}) {
   const label = (text) => new Paragraph({ keepNext: true, spacing: { before: 200, after: 100 }, children: [new TextRun({ text, bold: true })] });
   // Linea de fuente: cursiva gris pequena debajo de un bloque.
   const source = (text) => new Paragraph({ spacing: { before: 40, after: 200 }, children: [new TextRun({ text: `Fuente: ${text}`, italics: true, size: 16, color: '595959' })] });
-  // Figura (regla del plugin, 2.19.0): todas usan el mismo alto útil de la hoja (IMG_H). Una
-  // figura marcada como horizontal (figures[ruta].horizontal) va sola en una página horizontal.
-  // Debajo, su pie y su «Nota.» (figures[ruta].nota), si la tiene.
+  // Figura (regla del plugin, 2.19.0): todas usan el mismo alto útil de la hoja (IMG_H). Desde la
+  // 2.20.0 no hay páginas horizontales: una vista ancha se reduce al ancho de la hoja vertical.
+  // Debajo, su pie y su «Nota.» (figures[ruta].nota), si la tiene, en la misma página que la imagen.
   function image(file, caption) {
     if (Array.isArray(file)) {
       return file.flatMap((pg, i) => {
@@ -206,8 +205,7 @@ function makeKit(baseDir, figures = {}) {
     const f = rel(file);
     if (!fs.existsSync(f)) { console.error(`AVISO: falta la imagen ${file}; se omite.`); return p(`[Falta la imagen: ${file}]`); }
     const meta = figures[file] || {};
-    const horizontal = !!meta.horizontal;
-    const maxW = horizontal ? LAND_W : CONTENT_W, maxH = horizontal ? LAND_H : IMG_H;
+    const maxW = CONTENT_W, maxH = IMG_H;
     const d = pngSize(f);
     let w = d.width * 15, hh = d.height * 15;
     const s = Math.min(maxW / w, maxH / hh, 1);
@@ -225,7 +223,6 @@ function makeKit(baseDir, figures = {}) {
     })];
     if (caption) out.push(new Paragraph({ alignment: AlignmentType.CENTER, keepNext: !!meta.nota, spacing: { after: meta.nota ? 80 : 300 }, children: [new TextRun({ text: caption, italics: true, size: 17, color: '595959' })] }));
     if (meta.nota) out.push(new Paragraph({ alignment: AlignmentType.LEFT, spacing: { after: 300 }, children: [new TextRun({ text: 'Nota. ', italics: true, size: 18 }), new TextRun({ text: meta.nota, size: 18 })] }));
-    if (horizontal) return [{ landscape: out }];
     return out.length === 1 ? out[0] : out;
   }
 
@@ -288,7 +285,10 @@ function makeKit(baseDir, figures = {}) {
     if (adr.fecha) rows.push(['Fecha', adr.fecha]);
     if (adr.decidio) rows.push(['Decidió', adr.decidio]);
     if (adr.evidencia) rows.push(['Evidencia', adr.evidencia]);
-    rows.push(['Contexto', adr.contexto], ['Alternativas', adr.alternativas], ['Decisión', adr.decision], ['Consecuencias', adr.consecuencias]);
+    rows.push(['Contexto', adr.contexto]);
+    // Un ADR heredado no tiene alternativas (regla del plugin): la fila se omite.
+    if (arr(adr.alternativas).length) rows.push(['Alternativas', adr.alternativas]);
+    rows.push(['Decisión', adr.decision], ['Consecuencias', adr.consecuencias]);
     const bulletP = (v) => new Paragraph({ numbering: { reference: 'bullets', level: 0 }, children: [new TextRun({ text: v })], spacing: { after: 40 } });
     const textP = (v, after = 0) => new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after }, children: [new TextRun({ text: v || '' })] });
     return new Table({
@@ -362,19 +362,10 @@ function buildDoc({ baseDir, cover, control, controlDefault, buildBody, figures 
         children: [new Paragraph({ spacing: { before: 0, after: 0 }, children: [new ImageRun({ type: 'png', data: fs.readFileSync(f), transformation: { width: PAGE_W / 15, height: PAGE_H / 15 } })] })] });
     } else console.error(`AVISO: falta la portada ${cover}; el documento sale sin portada.`);
   }
-  // Las figuras horizontales van cada una en su sección de página horizontal; el resto, vertical.
+  // Todo el cuerpo va en hoja vertical (regla del plugin, 2.20.0).
   const margin = { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN };
   const portrait = (children) => ({ properties: { type: SectionType.NEXT_PAGE, page: { size: { width: PAGE_W, height: PAGE_H }, margin } }, children });
-  const landscape = (children) => ({ properties: { type: SectionType.NEXT_PAGE, page: { size: { width: PAGE_W, height: PAGE_H, orientation: PageOrientation.LANDSCAPE }, margin } }, children });
-  let chunk = [...front];
-  for (const el of body) {
-    if (el?.landscape) {
-      if (chunk.length) sections.push(portrait(chunk));
-      sections.push(landscape(el.landscape));
-      chunk = [];
-    } else chunk.push(el);
-  }
-  if (chunk.length) sections.push(portrait(chunk));
+  sections.push(portrait([...front, ...body]));
 
   // Espacio antes y despues de cada titulo (en veinteavos de punto), para que no quede pegado al texto.
   const hs = (before, after) => ({ run: { font: FONT, color: '000000', bold: true }, paragraph: { spacing: { before, after } } });

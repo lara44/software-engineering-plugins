@@ -252,7 +252,7 @@ Puede manejarse aparte o integrado al backlog del producto (p. ej. en Scrum).
 **Proceso**
 1. Las secciones siguen el orden de los casos de estudio del libro: 1. Caso de negocio, 2. Requisitos del sistema, 3. Proceso de diseño, y además 4. Análisis y 5. Documentos. Las secciones 1 y 2 se aprueban por separado.
 2. No iniciar el paso 2 sin superar el umbral mínimo de entradas del paso 1.
-3. **Una aprobación por iteración,** al cierre del paso 7, que cubre decisiones, vistas y tablero. En los pasos 2 a 6 el arquitecto decide sin aprobaciones formales.
+3. **Dos aprobaciones al cerrar una iteración, en dos respuestas** (desde la 2.20.0): primero el **borrador del cierre** (riesgos, filas del backlog, líneas de los ADR), que se aplica sin cerrar; después el **cierre**, que cubre decisiones, vistas y tablero. En los pasos 2 a 6 el arquitecto decide sin aprobaciones formales.
 4. **Una iteración cerrada no se reabre.** Revisar una de sus decisiones es una iteración nueva (si la ronda sigue abierta) o una ronda nueva (si la información llega después de terminarla). Un ADR reemplazado cambia de estado, no de contenido (Nygard, 2011).
 5. **Ronda nueva:** se abre cuando llega información después de terminar la ronda (una visita, una revisión, un cambio de requisitos). Su paso 1 toma la arquitectura existente como entrada (Sec. 4.2.1) y propone traer los drivers que quedaron sin completar.
 
@@ -262,7 +262,7 @@ Puede manejarse aparte o integrado al backlog del producto (p. ej. en Scrum).
 8. Paso 4: exigir al menos dos alternativas y aplicar los filtros de restricciones y compatibilidad; ofrecer el análisis costo-beneficio o la matriz DOFA si la tabla no basta, y el checklist de prototipo cuando haya incertidumbre tecnológica. El arquitecto decide.
 9. Paso 5: no aceptar elementos sin responsabilidades ni relaciones sin tipo de comunicación.
 10. Paso 6: toda decisión lleva justificación y alternativas descartadas; cada vista se verifica visualmente antes de mostrarla.
-11. Paso 7: aplicar la Definición de Abordado a cada driver del objetivo y mover el Kanban; ofrecer una revisión independiente; registrar concerns nuevos como drivers y lo demás en el backlog.
+11. Paso 7: aplicar la Definición de Abordado a cada driver del objetivo y mover el Kanban; ofrecer una revisión independiente; registrar concerns nuevos como drivers y lo demás en el backlog; proponer los riesgos nuevos, con probabilidad, impacto y respuesta. El libro guía el fin de la ronda por el riesgo que queda (Sec. 4.2.8); la lista explícita de riesgos y su formato son del plugin.
 
 **Avance y cierre de la ronda**
 12. El tablero muestra siempre la misma línea, contada sobre su propia tabla: "Drivers completos: X de Y · de prioridad alta: a de b". Los resúmenes la copian tal cual.
@@ -280,6 +280,7 @@ Puede manejarse aparte o integrado al backlog del producto (p. ej. en Scrum).
 | Pasos 2 a 7 de cada iteración | `design` | `round-R/it-N/it-N.md`; ADR en `3-design-process/adr/` |
 | Pasos 5 y 6: diagramas | `c4`, `data`, `aws` | Borrador en `it-N/diagrams/`; al cerrar, se copian a `3-design-process/views/` |
 | Paso 7: recorrido del modelo de datos | `design` | `it-N/analysis/` |
+| Paso 7: riesgos y borrador del cierre | `design` | Borrador en `it-N/drafts/`; al aprobarlo, `3-design-process/risks.md`, `kanban.md` y los ADR |
 | 4. Análisis | subagente `analysis` | `architecture/add/4-analysis/validation.md` |
 | 5. Documentos | `document`, `record` | `architecture/add/5-documents/` |
 | Estado del proceso | `start` | `architecture/add/status.md` |

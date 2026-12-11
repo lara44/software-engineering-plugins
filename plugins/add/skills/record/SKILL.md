@@ -49,6 +49,7 @@ Son los del documento de arquitectura: se toman de la tabla `control` de `archit
 | 3. Proceso de diseño | Por cada ronda: el paso 1 y una subsección por iteración cerrada | `step-1.md` e `it-N.md` |
 | 4. Evolución del diseño | Rondas y qué las abrió; ADR reemplazados o retirados y por cuál. El avance de los drivers no se repite aquí: lo muestra la tabla del paso 7 de cada iteración, como en el caso FCAPS. Los cambios a los requisitos tampoco van: quedan en `business-case.md` y `requirements.md`, y los que afectan al diseño abren una ronda nueva (CK24 §4.2.1) | `step-1.md` de cada ronda, `architecture/add/3-design-process/adr/` |
 | Referencias | Las fuentes citadas | Fijas: CK16, CK24 y las demás que aparezcan |
+| Anexo A. Registros de decisión (regla del plugin, 2.20.0) | Cada ADR completo (contexto, alternativas, decisión y consecuencias), con su estado: aprobados, heredados y reemplazados. Los propuestos no van | `architecture/add/3-design-process/adr/` (`build_json.py record` arma `anexo_adrs`) |
 
 **Sección 3, en detalle:**
 - **Rondas:** si hay una sola, la sección 3 no la menciona (3.1 Paso 1, 3.2 Iteración 1, …). Desde la segunda, cada ronda es una subsección (3.1 Ronda 1, 3.1.1 Paso 1, 3.1.2 Iteración 1, …), y el paso 1 de cada ronda nueva empieza con su motivo.

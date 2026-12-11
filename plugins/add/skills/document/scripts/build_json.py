@@ -5,6 +5,7 @@ modelo no tenga que copiarlos a mano.
 Uso (desde la raíz del proyecto):
     python3 build_json.py document [--notes <archivo>]
     python3 build_json.py record   [--notes <archivo>]
+    python3 build_json.py verificar   (después de los dos: nada se perdió entre documento y registro)
 
 - Lo que es copia de los archivos aprobados lo arma este script: caso de negocio,
   requisitos, escenarios, ADR, pendientes del tablero, paso 1 e iteraciones cerradas.
@@ -682,12 +683,66 @@ def adrs():
             "alternativas": alts,
             "decision": blocks_all(find(s2, "Decisión")),
             "consecuencias": blocks_all(find(s2, "Consecuencias")),
-            "estado": cap(estado.split("·")[0].strip()),
+            # un ADR retirado conserva «· consolidado en ADR-yyy» (regla del plugin, 2.20.0)
+            "estado": cap(estado.strip() if estado.lower().startswith("retirado") else estado.split("·")[0].strip()),
             "fecha": fecha.group(1) if fecha else "",
             "decidio": cap(re.sub(r"^(el|la|los|las)\s+", "", clean(decidio.group(1)), flags=re.I)) if decidio else "",
             "evidencia": evid,
             "_estado_raw": estado,
         })
+    return out
+
+
+DRIVER_RE = re.compile(r"\b(?:UC|QA|CON|CRN)-\d+\b")
+
+
+def adr_index(items):
+    """Lista de ADR del documento (regla del plugin, 2.20.0): número, tema, lo que se eligió y drivers.
+    «Decisión» nombra lo elegido (la alternativa marcada «elegida» o, si no hay, la primera frase de la
+    decisión), para que la sección 3 no pierda qué tecnología o concepto se eligió."""
+    rows = []
+    for a in items:
+        chosen = next((x["titulo"] for x in a["alternativas"] if x.get("elegida")), "")
+        if not chosen:
+            first = next((b for b in a["decision"] if isinstance(b, str) and b.strip()), "")
+            chosen = re.split(r"(?<=\.)\s", first, maxsplit=1)[0] if first else ""
+        source = a["evidencia"] or " ".join(b for b in a["contexto"] if isinstance(b, str))
+        drivers = list(dict.fromkeys(DRIVER_RE.findall(source)))
+        rows.append([a["id"], a["titulo"], chosen, ", ".join(drivers) or "—"])
+    return rows
+
+
+RISK_COLS = ("riesgo", "fuente", "iteraci", "probabilidad", "impacto", "respuesta", "estado")
+
+
+def _risk_row(r, idx):
+    """Un riesgo de la tabla como dict, o None si la fila no tiene ID."""
+    def cell(k):
+        i = idx[k]
+        return clean(r[i]) if i is not None and len(r) > i else ""
+    rid = clean(r[0])
+    if not rid:
+        return None
+    return {"id": rid, "riesgo": cell("riesgo"), "fuente": cell("fuente"), "iteracion": cell("iteraci"),
+            "probabilidad": cell("probabilidad"), "impacto": cell("impacto"),
+            "respuesta": cell("respuesta"), "estado": cell("estado")}
+
+
+def risks(open_only=True):
+    """Filas de architecture/add/3-design-process/risks.md (regla del plugin, 2.20.0)."""
+    path = os.path.join(ADD, "3-design-process", "risks.md")
+    if not os.path.exists(path):
+        return []
+    out = []
+    for hdr, rows in tables(strip_comment(read(path))):
+        cols = [clean(h).lower() for h in hdr]
+        if not cols or cols[0] != "id":
+            continue
+        idx = {k: next((i for i, h in enumerate(cols) if h.startswith(k)), None) for k in RISK_COLS}
+        for r in rows:
+            row = _risk_row(r, idx)
+            if row and not (open_only and row["estado"].lower().startswith("cerrad")):
+                out.append(row)
     return out
 
 
@@ -796,8 +851,11 @@ def merge_control(prev, notes):
     return control
 
 
+DOCUMENT_JSON = "document.json"
+
+
 def build_document(notes_path):
-    out_path = os.path.join(SRC, "document.json")
+    out_path = os.path.join(SRC, DOCUMENT_JSON)
     prev = load(out_path)
     notes = load(notes_path)
     bc, rq = business_case(), requirements()
@@ -827,18 +885,25 @@ def build_document(notes_path):
     for k in ("decisiones", "vistas"):
         if k in notes or k in prev:
             doc[k] = notes.get(k, prev.get(k))
-    doc["adrs"] = [{k: v for k, v in a.items() if not k.startswith("_")}
-                   for a in adrs() if a["_estado_raw"].lower().startswith("aprobado")]
-    # ADR heredados de un sistema existente (regla del plugin): tabla aparte, sin alternativas.
-    def text_of(blocks):
-        return " ".join(b for b in blocks if isinstance(b, str))
-    inherited = [[a["id"], text_of(a["decision"]) or a["titulo"], a["evidencia"], text_of(a["contexto"])]
-                 for a in adrs() if a["_estado_raw"].lower().startswith("heredado")]
-    if inherited:
-        doc["adrs_heredados"] = inherited
+    # Regla del plugin (2.20.0): el documento lleva la lista de ADR vigentes; los ADR completos van
+    # en el anexo del registro de diseño. El stack pasa a «Herramientas y tecnologías».
+    vigentes = [a for a in adrs() if re.match(r"(aprobado|heredado)", a["_estado_raw"], re.I)]
+    if vigentes:
+        doc["lista_adr"] = adr_index(vigentes)
+    dec = doc.get("decisiones") or {}
+    tools = notes.get("herramientas", prev.get("herramientas"))
+    if tools is None and dec.get("stack"):
+        tools = dec["stack"]
+    if isinstance(dec, dict) and "stack" in dec:
+        doc["decisiones"] = {k: v for k, v in dec.items() if k != "stack"}
+    if tools:
+        doc["herramientas"] = tools
     for k in ("tacticas", "trazabilidad", "validacion"):
         if k in notes or k in prev:
             doc[k] = notes.get(k, prev.get(k))
+    rk = risks()
+    if rk:
+        doc["riesgos"] = rk
     doc["pendientes"] = {"drivers": pend}
     # Modelo de datos para el código (regla del plugin, 2.18): la pestaña en inglés, en un anexo.
     en = os.path.join(ADD, "3-design-process", "views", "images", "data-model.en.png")
@@ -847,11 +912,18 @@ def build_document(notes_path):
     return out_path, doc
 
 
+def adr_annex():
+    """Anexo del registro (regla del plugin, 2.20.0): todos los ADR que no son propuesta, con su estado,
+    incluidos los reemplazados, porque cuentan cómo se llegó al diseño."""
+    return [{k: v for k, v in a.items() if not k.startswith("_")}
+            for a in adrs() if a["_estado_raw"] and not a["_estado_raw"].lower().startswith("propuest")]
+
+
 def build_record(notes_path):
     out_path = os.path.join(SRC, "record.json")
     prev = load(out_path)
     notes = load(notes_path)
-    document = load(os.path.join(SRC, "document.json"))
+    document = load(os.path.join(SRC, DOCUMENT_JSON))
     bc, rq = business_case(), requirements()
     rec = {"portada": prev.get("portada", "record-cover.png"),
            "control": document.get("control") or merge_control(prev, notes)}
@@ -901,7 +973,54 @@ def build_record(notes_path):
     for k in ("evolucion", "referencias"):
         if k in notes or k in prev:
             rec[k] = notes.get(k, prev.get(k))
+    annex = adr_annex()
+    if annex:
+        rec["anexo_adrs"] = annex
     return out_path, rec
+
+
+def _verify_adrs(listed, annex):
+    """Cada ADR vigente en la lista del documento; cada ADR no propuesto completo en el anexo."""
+    errors = []
+    for a in adrs():
+        estado = a["_estado_raw"].lower()
+        if re.match(r"(aprobado|heredado)", estado) and a["id"] not in listed:
+            errors.append(f"{a['id']} ({a['estado']}) no está en la lista de ADR del documento")
+        if not estado or estado.startswith("propuest"):
+            continue
+        got = annex.get(a["id"])
+        if not got:
+            errors.append(f"{a['id']} no está en el anexo del registro")
+        elif not got.get("decision") or not got.get("contexto"):
+            errors.append(f"{a['id']} está incompleto en el anexo del registro (falta contexto o decisión)")
+    return errors
+
+
+def _verify_rest(shown, in_doc):
+    """Cada riesgo abierto y cada pendiente del tablero en el documento."""
+    errors = [f"{r['id']} está abierto en risks.md y no aparece en el documento" for r in risks() if r["id"] not in shown]
+    pend, _ = kanban_pending()
+    errors += [f"el pendiente «{d['id']}» del tablero no está en el documento" for d in pend if d["id"] not in in_doc]
+    return errors
+
+
+def verify():
+    """Comprueba que los dos documentos no pierden nada (regla del plugin, 2.20.0): cada ADR vigente en
+    la lista del documento, cada ADR no propuesto completo en el anexo del registro, cada riesgo abierto
+    en «Riesgos y pendientes» y cada pendiente del tablero en el documento."""
+    doc = load(os.path.join(SRC, DOCUMENT_JSON))
+    rec = load(os.path.join(SRC, "record.json"))
+    listed = {r[0] for r in doc.get("lista_adr", [])}
+    annex = {a["id"]: a for a in rec.get("anexo_adrs", [])}
+    shown = {r["id"] for r in doc.get("riesgos", [])}
+    in_doc = [d["id"] for d in (doc.get("pendientes") or {}).get("drivers", [])]
+    errors = _verify_adrs(listed, annex) + _verify_rest(shown, in_doc)
+    for e in errors:
+        print("ERROR " + e)
+    if not errors:
+        print(f"OK lista de ADR ({len(listed)}), anexo del registro ({len(annex)}), "
+              f"riesgos abiertos ({len(shown)}) y pendientes ({len(in_doc)}) completos")
+    return 1 if errors else 0
 
 
 IMAGE_KEYS = ("portada", "imagen", "diagrama", "logo")
@@ -942,28 +1061,8 @@ def note_for(real, notes):
     return notes[max(same, key=_natural)] if same else None
 
 
-def is_horizontal(png):
-    """La orientación la decide "page" del spec (más ancho que alto = horizontal); si el spec no la
-    tiene, la página del .drawio (regla del plugin, 2.19.0)."""
-    stem = re.sub(r"-\d+$", "", os.path.splitext(os.path.basename(png))[0])
-    base = os.path.dirname(os.path.dirname(png))
-    spec = os.path.join(base, stem + ".spec.json")
-    try:
-        with open(spec, encoding="utf-8") as f:
-            page = json.load(f).get("page")
-        if isinstance(page, list) and len(page) == 2:
-            return float(page[0]) > float(page[1])
-    except (OSError, ValueError, TypeError):
-        pass
-    try:
-        model = ET.parse(os.path.join(base, stem + DRAWIO)).getroot().find(".//mxGraphModel")
-        return float(model.get("pageWidth")) > float(model.get("pageHeight"))
-    except (OSError, ET.ParseError, AttributeError, TypeError, ValueError):
-        return False
-
-
 def figures(data):
-    """Datos de cada figura del Word: su «Nota.» y si va en página horizontal."""
+    """Datos de cada figura del Word: su «Nota.» (desde la 2.20.0 no hay páginas horizontales)."""
     notes, found = figure_notes(), set()
 
     def walk(node, key=""):
@@ -983,8 +1082,6 @@ def figures(data):
         nota = note_for(real, notes)
         if nota:
             meta["nota"] = nota
-        if is_horizontal(real):
-            meta["horizontal"] = True
         if meta:
             out[img] = meta
     return out
@@ -1006,6 +1103,8 @@ def scrub(node, key=""):
 
 def main():
     args = sys.argv[1:]
+    if args and args[0] == "verificar":
+        return verify()
     if not args or args[0] not in ("document", "record"):
         print(__doc__)
         return 2

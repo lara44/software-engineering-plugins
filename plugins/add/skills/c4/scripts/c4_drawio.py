@@ -70,6 +70,32 @@ def est_lines(text, avail_w, px_per_char):
     return max(1, math.ceil(len(text) / chars_per_line))
 
 
+# Persona (regla del plugin, 2.20.0): siempre 140 de ancho; el cuerpo mide lo que pide su texto
+# (mínimo 40, como en las versiones anteriores), igual en toda la fila. Así no se estira.
+PERSON_W, PERSON_MIN_BODY = 140, 40
+PERSON_NAME_PX_PER_CHAR = 7.1  # negrita, 10px
+
+
+def wrap_lines(text, avail_w, px_per_char):
+    """Líneas que ocupa un texto con corte por palabras."""
+    if not text:
+        return 0
+    per = max(1, int(avail_w / px_per_char))
+    lines, cur = 1, 0
+    for w in text.split():
+        add = len(w) if cur == 0 else cur + 1 + len(w)
+        if add > per and cur:
+            lines, cur = lines + 1, len(w)
+        else:
+            cur = add
+    return lines
+
+
+def person_body(e, k):
+    name_lines = wrap_lines(e["name"], PERSON_W - 8, PERSON_NAME_PX_PER_CHAR * k)
+    return max(PERSON_MIN_BODY, round((name_lines * 13 + 12) * k + 12))
+
+
 class Builder:
     def __init__(self):
         self.cells = []
@@ -282,6 +308,17 @@ def build(spec):
             hh = max(card_min_h(e) for e in row)
             for e in row:
                 e["h"] = hh
+    k = float(spec.get("font_scale") or 1)
+    prow = {}
+    for e in els:
+        if e["kind"] == "person":
+            e["x"] = e["x"] + (e.get("w", PERSON_W) - PERSON_W) / 2  # conserva el centro
+            e["w"] = PERSON_W
+            prow.setdefault(e["y"], []).append(e)
+    for row in prow.values():
+        body = max(person_body(e, k) for e in row)
+        for e in row:
+            e["h"] = body
     for e in els:
         if e["kind"] == "person":
             person(b, e)

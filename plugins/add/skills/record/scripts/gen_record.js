@@ -234,6 +234,13 @@ function body(k) {
     'Cervantes, H., & Kazman, R. (2024). Designing software architectures: A practical approach (2.ª ed.). Addison-Wesley.',
   ];
   c.push(hb(H2, `${ev ? 5 : 4}. Referencias`), ...paras(refs));
+  // Anexo A (regla del plugin, 2.20.0): todos los ADR completos, con su estado, incluidos los reemplazados.
+  const annex = arr(spec.anexo_adrs);
+  if (annex.length) {
+    c.push(hb(H2, 'Anexo A. Registros de Decisión (ADR)'),
+      p('Cada decisión que se tomó comparando alternativas, completa y con su estado. Los ADR reemplazados se conservan: muestran cómo llegó el diseño a su forma actual. El documento de arquitectura lista los vigentes.'));
+    annex.forEach((a, i) => c.push(k.adrTable(a), blank(i === annex.length - 1 ? 200 : 260)));
+  }
   return c;
 }
 

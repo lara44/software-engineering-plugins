@@ -186,14 +186,18 @@ Los pasos 2 y 3 llegan juntos en una sola respuesta corta, sin preguntas formale
 - Si la iteración cambió el modelo de datos, sigue un caso real del dominio paso a paso para comprobar que el modelo lo soporta.
 - Te ofrece una revisión independiente, por una persona o por un agente que no participó.
 - Actualiza el backlog del tablero.
+- Propone los riesgos nuevos, cada uno con su fuente, probabilidad, impacto y respuesta (regla del plugin, 2.20.0).
+- Escribe todo lo que propone para aprobar (riesgos, filas del backlog, líneas de los ADR y los ajustes que le pidas) en un **borrador** en `it-N/drafts/` antes de mostrártelo. Si la sesión se corta, sigue desde ahí. Pedir «sin aplicar» no impide guardar el borrador: solo que toque el diseño.
 
-**Qué decides tú.** Si se hace la revisión independiente y la aprobación del cierre.
+**Qué decides tú.** Si se hace la revisión independiente, la aprobación del borrador y la aprobación del cierre.
 
-**Qué queda escrito.** `kanban.md`, con su línea de avance, y el recorrido en `it-N/analysis/`.
+**Qué queda escrito.** `kanban.md`, con su línea de avance; `3-design-process/risks.md`, la lista de riesgos de todo el diseño; y el recorrido en `it-N/analysis/`.
 
 ### Cerrar la iteración
 
-Una sola aprobación cubre las decisiones, los diagramas y el tablero, con un resumen de máximo cinco líneas (regla del plugin). Al aprobar:
+Son dos aprobaciones, en dos respuestas (regla del plugin, 2.20.0):
+1. **«Apruebo el borrador».** Aplica todo y borra el borrador en la misma respuesta, con una línea de confirmación. No cierra la iteración.
+2. **«Apruebo el cierre».** Cubre las decisiones, los diagramas y el tablero, con un resumen de máximo cinco líneas. No se pide mientras quede un borrador. Al aprobar:
 - las vistas pasan de la carpeta de la iteración a `3-design-process/views/`, que siempre muestra la última iteración cerrada;
 - los ADR nuevos quedan aprobados;
 - la iteración queda cerrada y **no se reabre** (regla del plugin).
@@ -237,8 +241,8 @@ El plugin genera dos documentos en Word, juntos y con la misma versión (regla d
 
 | Documento | Qué tiene |
 |---|---|
-| `Architecture-Document-vX.docx` | El diseño vigente: caso de negocio, requisitos, vistas, ADR vigentes y pendientes |
-| `ADD-Design-Record-vX.docx` | Cómo se llegó al diseño: las secciones 1 y 2, el paso 1 y cada iteración cerrada con sus pasos y sus bocetos |
+| `Architecture-Document-vX.docx` | El diseño vigente: caso de negocio, requisitos, decisiones con la lista de ADR, vistas, herramientas y tecnologías con su fuente, riesgos y pendientes |
+| `ADD-Design-Record-vX.docx` | Cómo se llegó al diseño: las secciones 1 y 2, el paso 1, cada iteración cerrada con sus pasos y sus bocetos, y un anexo con todos los ADR completos, incluidos los reemplazados y retirados |
 
 - **Versión:** ronda.iteración (1.5 = ronda 1, iteración 5). Una corrección sin iteración nueva agrega un tercer número (1.5.1).
 - **Cuándo:** el plugin te lo pregunta al cerrar cada iteración, o los generas cuando quieras. Solo entran las iteraciones cerradas.
@@ -253,7 +257,8 @@ El plugin genera dos documentos en Word, juntos y con la misma versión (regla d
 | Fin de la sección 1 | Caso de negocio y diagrama de contexto |
 | Fin de la sección 2 | Requisitos del sistema |
 | Paso 1 de cada ronda | Drivers con su prioridad, criterio de abordado, hoja de ruta y tablero |
-| Cierre de cada iteración | Decisiones, diagramas y tablero, en una sola aprobación |
+| Borrador del cierre de cada iteración | Riesgos, filas del backlog y líneas de los ADR (no cierra) |
+| Cierre de cada iteración | Decisiones, diagramas y tablero |
 | Fin de la ronda | Tú decides cuándo termina |
 | Fin de la sección 4 | El análisis del diseño |
 

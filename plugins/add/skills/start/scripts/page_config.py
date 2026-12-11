@@ -12,7 +12,23 @@ Si falta, usa carta con márgenes de 1 pulgada y lo avisa: el proyecto debe crea
 import json
 import os
 
-PATH = os.path.join("architecture", "add", "page.json")
+REL = os.path.join("architecture", "add", "page.json")
+
+
+def _find():
+    """page.json del proyecto aunque el script se corra desde una subcarpeta (por ejemplo, drafts/)."""
+    d = os.path.realpath(os.getcwd())
+    while True:
+        p = os.path.join(d, REL)
+        if os.path.exists(p):
+            return p
+        up = os.path.dirname(d)
+        if up == d:
+            return REL
+        d = up
+
+
+PATH = _find()
 SIZES_CM = {"carta": (21.59, 27.94), "letter": (21.59, 27.94), "a4": (21.0, 29.7)}
 FIG_RESERVE_TWIPS = 900  # pie de figura y «Nota.» debajo de la imagen
 TWIPS_PER_CM = 1440 / 2.54
