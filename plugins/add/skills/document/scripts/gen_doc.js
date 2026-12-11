@@ -25,7 +25,7 @@ const outPath = S.resolveOut(process.argv[3], spec.control, 'Architecture-Docume
 const baseDir = path.dirname(path.resolve(specPath));
 
 function body(k) {
-  const { p, paras, parasKeep, bullets, blank, mono, hb, image, cleanTable, scenarioTable, adrTable, arr, H2, H3, H4, CONTENT_W } = k;
+  const { p, paras, parasKeep, bullets, blank, mono, hb, image, cleanTable, scenarioTable, arr, H2, H3, H4, CONTENT_W } = k;
   const c = [];
 
   c.push(hb(H2, 'Introducción'), ...paras(spec.introduccion));
@@ -77,8 +77,8 @@ function body(k) {
   }
   // Lista de ADR (regla del plugin, 2.20.0): los ADR completos están en el anexo del registro de diseño.
   if (arr(spec.lista_adr).length) {
-    c.push(hb(H3, `3.${sub++} Registros de Decisión (ADR)`), p('Decisiones que se tomaron comparando alternativas viables. Cada una está completa, con su contexto, sus alternativas y sus consecuencias, en el anexo del registro de diseño ADD.'));
-    c.push(cleanTable([['ADR', 'Tema', 'Decisión', 'Drivers'], ...spec.lista_adr], [1100, 3000, 3200, CONTENT_W - 7300]), blank());
+    c.push(hb(H3, `3.${sub++} Registros de Decisión (ADR)`), p('Decisiones que se tomaron comparando alternativas viables. Cada una está completa, con su contexto, sus alternativas y sus consecuencias, en el anexo del registro de diseño ADD.'),
+      cleanTable([['ADR', 'Tema', 'Decisión', 'Drivers'], ...spec.lista_adr], [1100, 3000, 3200, CONTENT_W - 7300]), blank());
   }
 
   const vi = spec.vistas || {};
@@ -139,8 +139,8 @@ function body(k) {
     let rs = 1;
     c.push(hb(H2, rk.length ? `${n}. Riesgos y Pendientes del Diseño` : `${n}. Pendientes del Diseño`));
     if (rk.length) {
-      c.push(hb(H3, `${n}.${rs++} Riesgos`), p('Lo que puede salir mal con el diseño actual, con su probabilidad, su impacto y la respuesta acordada. Salen del registro de riesgos del proceso de diseño.'));
-      c.push(cleanTable([['ID', 'Riesgo', 'Probabilidad', 'Impacto', 'Respuesta'],
+      c.push(hb(H3, `${n}.${rs++} Riesgos`), p('Lo que puede salir mal con el diseño actual, con su probabilidad, su impacto y la respuesta acordada. Salen del registro de riesgos del proceso de diseño.'),
+        cleanTable([['ID', 'Riesgo', 'Probabilidad', 'Impacto', 'Respuesta'],
         ...rk.map((r) => [r.id, r.fuente ? `${r.riesgo} (${r.fuente})` : r.riesgo, r.probabilidad, r.impacto, r.respuesta])],
         [900, 3060, 1700, 1700, CONTENT_W - 7360]), blank());
     }

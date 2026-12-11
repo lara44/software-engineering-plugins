@@ -376,7 +376,7 @@ def spec_of(path):
         return {}
 
 
-def printed_pt(cells, land):
+def printed_pt(cells):
     """(letra más chica en pt al imprimir, lado que manda, ancho, alto del dibujo), o None."""
     rects = geometry(cells)
     texts = [font_px(c) for c in cells.values() if plain(c.get("value"))]
@@ -385,7 +385,7 @@ def printed_pt(cells, land):
     x0 = min(r[0] for r in rects.values()); x1 = max(r[0] + r[2] for r in rects.values())
     y0 = min(r[1] for r in rects.values()); y1 = max(r[1] + r[3] for r in rects.values())
     w, h = max(x1 - x0, 1.0), max(y1 - y0, 1.0)
-    uw, uh, _ = page_config.usable_px(land)
+    uw, uh, _ = page_config.usable_px(False)  # regla del plugin (2.20.0): siempre la hoja vertical
     export = 2.0 if w <= 2000 else 1.0
     by_w, by_h = uw / w, uh / h
     scale = min(by_w, by_h, export)
@@ -396,28 +396,26 @@ def printed_pt(cells, land):
 def size_notes(path, pgs):
     out = []
     spec = spec_of(path)
-    land = False  # regla del plugin (2.20.0): toda vista se mide en la hoja vertical
     accepted = spec.get("min_pt_aceptado")
     views = [pg for pg in pgs if pg[0] != "Data model (code)"]  # la pestaña 2 del modelo es la misma vista
     if len(views) > 1:
         out.append(f"La vista tiene {len(views)} páginas: cada vista va en una sola página; partirla "
                    "lo decide el arquitecto (regla del plugin)")
-    _, _, note = page_config.usable_px(land)
+    _, _, note = page_config.usable_px(False)
     if note:
         out.append(note[0].upper() + note[1:])
     for name, cells in views:
-        r = printed_pt(cells, land)
+        r = printed_pt(cells)
         if not r:
             continue
         pt, side, w, h = r
         pre = f"[{name}] " if len(views) > 1 else ""
-        hoja = "horizontal" if land else "vertical"
         floor = min(float(accepted), MIN_PT) if accepted is not None else MIN_PT  # una excepción solo baja el mínimo
         pt = round(pt, 1)  # se compara con la cifra que se informa
         if pt < floor:
             why = (f"bajo la excepción aceptada de {floor:g} pt" if accepted is not None and floor < MIN_PT
                    else f"bajo {MIN_PT:g} pt")
-            out.append(f"ERROR: {pre}letra impresa de {pt:.1f} pt ({why}) en hoja {hoja}; manda el {side} "
+            out.append(f"ERROR: {pre}letra impresa de {pt:.1f} pt ({why}) en hoja vertical; manda el {side} "
                        f"({w:.0f} × {h:.0f} px). Sin encoger ni quitar aire: sacar notas como «Nota.», acortar "
                        "tecnología o descripción (nunca el nombre) o subir \"font_scale\"; si no alcanza, "
                        "informar cuánto se llega y que el arquitecto decida (regla del plugin)")

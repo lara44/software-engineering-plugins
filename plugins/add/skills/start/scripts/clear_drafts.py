@@ -52,34 +52,46 @@ def applied(folder):
     return pending
 
 
-def sweep():
-    """Regla del plugin: al retomar y al aprobar, se borran solos los borradores ya aplicados."""
-    base = os.path.realpath(os.getcwd())
+def find_drafts(base):
+    """Carpetas drafts del proyecto, sin entrar a .git ni a enlaces."""
     found = []
     for dirpath, dirnames, _ in os.walk(base):
         dirnames[:] = sorted(d for d in dirnames if d not in SKIP and not os.path.islink(os.path.join(dirpath, d)))
         if NAME in dirnames:
             found.append(os.path.join(dirpath, NAME))
             dirnames.remove(NAME)
+    return found
+
+
+def pending_line(rel, pending):
+    n = len(pending)
+    s = "s" if n != 1 else ""
+    more = "…" if n > 5 else ""
+    return f"PENDIENTE {rel}: {n} archivo{s} distinto{s} del vigente o sin vigente ({', '.join(pending[:5])}{more})"
+
+
+def sweep():
+    """Regla del plugin: al retomar y al aprobar, se borran solos los borradores ya aplicados."""
+    base = os.path.realpath(os.getcwd())
+    found = find_drafts(base)
     if not found:
         print("OK: no hay carpetas drafts en el proyecto.")
-        return 0
     for folder in found:
         rel = os.path.relpath(folder, base)
         pending = applied(folder)
         if pending:
-            print(f"PENDIENTE {rel}: {len(pending)} archivo{'s' if len(pending) != 1 else ''} distinto{'s' if len(pending) != 1 else ''} del vigente o sin vigente ({', '.join(pending[:5])}{'…' if len(pending) > 5 else ''})")
+            print(pending_line(rel, pending))
         else:
             shutil.rmtree(drafts_dir(rel))
             print(f"OK: borrada {rel}, idéntica a lo vigente.")
-    return 0
 
 
 def main(argv):
     if not argv:
         sys.exit(__doc__)
     if argv == ["--aplicados"]:
-        return sweep()
+        sweep()
+        return 0
     if argv[0].startswith("-"):
         sys.exit(__doc__)
     folder = drafts_dir(argv[0])

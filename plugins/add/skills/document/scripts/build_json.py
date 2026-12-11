@@ -712,6 +712,22 @@ def adr_index(items):
     return rows
 
 
+RISK_COLS = ("riesgo", "fuente", "iteraci", "probabilidad", "impacto", "respuesta", "estado")
+
+
+def _risk_row(r, idx):
+    """Un riesgo de la tabla como dict, o None si la fila no tiene ID."""
+    def cell(k):
+        i = idx[k]
+        return clean(r[i]) if i is not None and len(r) > i else ""
+    rid = clean(r[0])
+    if not rid:
+        return None
+    return {"id": rid, "riesgo": cell("riesgo"), "fuente": cell("fuente"), "iteracion": cell("iteraci"),
+            "probabilidad": cell("probabilidad"), "impacto": cell("impacto"),
+            "respuesta": cell("respuesta"), "estado": cell("estado")}
+
+
 def risks(open_only=True):
     """Filas de architecture/add/3-design-process/risks.md (regla del plugin, 2.20.0)."""
     path = os.path.join(ADD, "3-design-process", "risks.md")
@@ -722,18 +738,11 @@ def risks(open_only=True):
         cols = [clean(h).lower() for h in hdr]
         if not cols or cols[0] != "id":
             continue
-        idx = {k: next((i for i, h in enumerate(cols) if h.startswith(k)), None)
-               for k in ("riesgo", "fuente", "iteraci", "probabilidad", "impacto", "respuesta", "estado")}
+        idx = {k: next((i for i, h in enumerate(cols) if h.startswith(k)), None) for k in RISK_COLS}
         for r in rows:
-            cell = lambda k: clean(r[idx[k]]) if idx[k] is not None and len(r) > idx[k] else ""
-            rid = clean(r[0])
-            if not rid:
-                continue
-            if open_only and cell("estado").lower().startswith("cerrad"):
-                continue
-            out.append({"id": rid, "riesgo": cell("riesgo"), "fuente": cell("fuente"), "iteracion": cell("iteraci"),
-                        "probabilidad": cell("probabilidad"), "impacto": cell("impacto"),
-                        "respuesta": cell("respuesta"), "estado": cell("estado")})
+            row = _risk_row(r, idx)
+            if row and not (open_only and row["estado"].lower().startswith("cerrad")):
+                out.append(row)
     return out
 
 
@@ -842,8 +851,11 @@ def merge_control(prev, notes):
     return control
 
 
+DOCUMENT_JSON = "document.json"
+
+
 def build_document(notes_path):
-    out_path = os.path.join(SRC, "document.json")
+    out_path = os.path.join(SRC, DOCUMENT_JSON)
     prev = load(out_path)
     notes = load(notes_path)
     bc, rq = business_case(), requirements()
@@ -911,7 +923,7 @@ def build_record(notes_path):
     out_path = os.path.join(SRC, "record.json")
     prev = load(out_path)
     notes = load(notes_path)
-    document = load(os.path.join(SRC, "document.json"))
+    document = load(os.path.join(SRC, DOCUMENT_JSON))
     bc, rq = business_case(), requirements()
     rec = {"portada": prev.get("portada", "record-cover.png"),
            "control": document.get("control") or merge_control(prev, notes)}
@@ -967,36 +979,42 @@ def build_record(notes_path):
     return out_path, rec
 
 
-def verify():
-    """Comprueba que los dos documentos no pierden nada (regla del plugin, 2.20.0): cada ADR vigente en
-    la lista del documento, cada ADR no propuesto completo en el anexo del registro, cada riesgo abierto
-    en «Riesgos y pendientes» y cada pendiente del tablero en el documento."""
-    doc = load(os.path.join(SRC, "document.json"))
-    rec = load(os.path.join(SRC, "record.json"))
+def _verify_adrs(listed, annex):
+    """Cada ADR vigente en la lista del documento; cada ADR no propuesto completo en el anexo."""
     errors = []
-    listed = {r[0] for r in doc.get("lista_adr", [])}
     for a in adrs():
         estado = a["_estado_raw"].lower()
         if re.match(r"(aprobado|heredado)", estado) and a["id"] not in listed:
             errors.append(f"{a['id']} ({a['estado']}) no está en la lista de ADR del documento")
-    annex = {a["id"]: a for a in rec.get("anexo_adrs", [])}
-    for a in adrs():
-        if not a["_estado_raw"] or a["_estado_raw"].lower().startswith("propuest"):
+        if not estado or estado.startswith("propuest"):
             continue
         got = annex.get(a["id"])
         if not got:
             errors.append(f"{a['id']} no está en el anexo del registro")
         elif not got.get("decision") or not got.get("contexto"):
             errors.append(f"{a['id']} está incompleto en el anexo del registro (falta contexto o decisión)")
-    shown = {r["id"] for r in doc.get("riesgos", [])}
-    for r in risks():
-        if r["id"] not in shown:
-            errors.append(f"{r['id']} está abierto en risks.md y no aparece en el documento")
+    return errors
+
+
+def _verify_rest(shown, in_doc):
+    """Cada riesgo abierto y cada pendiente del tablero en el documento."""
+    errors = [f"{r['id']} está abierto en risks.md y no aparece en el documento" for r in risks() if r["id"] not in shown]
     pend, _ = kanban_pending()
+    errors += [f"el pendiente «{d['id']}» del tablero no está en el documento" for d in pend if d["id"] not in in_doc]
+    return errors
+
+
+def verify():
+    """Comprueba que los dos documentos no pierden nada (regla del plugin, 2.20.0): cada ADR vigente en
+    la lista del documento, cada ADR no propuesto completo en el anexo del registro, cada riesgo abierto
+    en «Riesgos y pendientes» y cada pendiente del tablero en el documento."""
+    doc = load(os.path.join(SRC, DOCUMENT_JSON))
+    rec = load(os.path.join(SRC, "record.json"))
+    listed = {r[0] for r in doc.get("lista_adr", [])}
+    annex = {a["id"]: a for a in rec.get("anexo_adrs", [])}
+    shown = {r["id"] for r in doc.get("riesgos", [])}
     in_doc = [d["id"] for d in (doc.get("pendientes") or {}).get("drivers", [])]
-    for d in pend:
-        if d["id"] not in in_doc:
-            errors.append(f"el pendiente «{d['id']}» del tablero no está en el documento")
+    errors = _verify_adrs(listed, annex) + _verify_rest(shown, in_doc)
     for e in errors:
         print("ERROR " + e)
     if not errors:

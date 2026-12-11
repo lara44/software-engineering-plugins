@@ -199,18 +199,21 @@ def open_questions():
     text = read(Path("sources") / "questions.md")
     if not text:
         print("OK no existe sources/questions.md")
-        return 0
-    m = re.search(r"^##\s+Abiertas\s*$(.*?)(?=^##\s|\Z)", text, re.M | re.S)
-    block = m.group(1) if m else ""
-    items = re.split(r"^###\s+(?=PA-\d+)", block, flags=re.M)[1:]
+        return
+    items, inside = [], False
+    for line in text.splitlines():
+        s = line.strip()
+        if s.startswith("## "):
+            inside = s[3:].strip() == "Abiertas"
+        elif inside and s.startswith("### PA-"):
+            items.append("sin interesado")
+        elif inside and items and s.startswith("- Para:"):
+            items[-1] = s[len("- Para:"):].strip() or "sin interesado"
     para = {}
-    for it in items:
-        w = re.search(r"^\s*-\s*Para:\s*(.+?)\s*$", it, re.M)
-        who = w.group(1) if w else "sin interesado"
+    for who in items:
         para[who] = para.get(who, 0) + 1
     detail = ", ".join("para %s: %d" % (k, v) for k, v in para.items())
     print("Preguntas abiertas: %d%s" % (len(items), " (%s)" % detail if detail else ""))
-    return 0
 
 
 def main():
@@ -222,7 +225,8 @@ def main():
     ap.add_argument("--fotos", action="store_true", help="ventana: qué fotos de diagramas se pueden reemplazar por la vista vigente")
     args = ap.parse_args()
     if args.modo == "preguntas":
-        return open_questions()
+        open_questions()
+        return 0
     root = Path(args.root)
     if inside(root) is None:
         print("ERROR --root debe estar dentro de la carpeta actual (correr desde la raíz del proyecto)")

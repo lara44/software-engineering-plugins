@@ -237,8 +237,8 @@ function body(k) {
   // Anexo A (regla del plugin, 2.20.0): todos los ADR completos, con su estado, incluidos los reemplazados.
   const annex = arr(spec.anexo_adrs);
   if (annex.length) {
-    c.push(hb(H2, 'Anexo A. Registros de Decisión (ADR)'));
-    c.push(p('Cada decisión que se tomó comparando alternativas, completa y con su estado. Los ADR reemplazados se conservan: muestran cómo llegó el diseño a su forma actual. El documento de arquitectura lista los vigentes.'));
+    c.push(hb(H2, 'Anexo A. Registros de Decisión (ADR)'),
+      p('Cada decisión que se tomó comparando alternativas, completa y con su estado. Los ADR reemplazados se conservan: muestran cómo llegó el diseño a su forma actual. El documento de arquitectura lista los vigentes.'));
     annex.forEach((a, i) => c.push(k.adrTable(a), blank(i === annex.length - 1 ? 200 : 260)));
   }
   return c;
