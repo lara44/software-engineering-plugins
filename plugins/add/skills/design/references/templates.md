@@ -157,7 +157,7 @@ adrs: [ADR-003, ADR-004]
 | Decisiones de diseño y ubicación | Fundamentación y supuestos |
 |----------------------------------|----------------------------|
 | <Frase en imperativo que nombra el concepto, sin negritas; si es una táctica: "Táctica de <atributo>: <nombre>"> | <Prosa de dos a cuatro frases con el porqué y los drivers entre paréntesis (CON-x, QA-y); supuestos (AS-x).> Ver ADR-00x.<br>*Alternativas descartadas:*<br>- <alternativa>: <motivo en una frase><br>- <alternativa>: <motivo> |
-| <Decisión sin alternativas reales> | <Prosa con el porqué (CRN-x).><br>No se consideraron otras alternativas, ya que <razón>. |
+| <Decisión sin alternativas reales> | <Prosa con el porqué (CRN-x).><br>Sin alternativa: la impone CON-x, porque <razón>. |
 
 ## Paso 5: instanciar elementos, asignar responsabilidades y definir interfaces
 Las decisiones de instanciación tomadas en esta iteración se resumen en la siguiente tabla:
@@ -212,6 +212,20 @@ Recorrido del modelo de datos: <`it-N/analysis/walkthrough-<case>.md`, o "No apl
 Revisión: <Se logró el objetivo / qué queda y para qué iteración.>
 ```
 
+## `architecture/add/3-design-process/risks.md`: riesgos del diseño (regla del plugin, 2.20.0)
+
+Un solo archivo para todo el diseño. Se alimenta en el paso 7 de cada iteración, con lo que aprueba el arquitecto.
+
+```markdown
+# Riesgos del diseño
+
+| ID | Riesgo | Fuente | Iteración | Probabilidad | Impacto | Respuesta | Estado |
+|----|--------|--------|-----------|--------------|---------|-----------|--------|
+| RSK-01 | <qué puede salir mal, en una frase> | <ADR-xxx, AS-x o fila del backlog> | <N> | <Alta, Media, Baja o Sin estimar>: <razón> | <Alta, Media o Baja>: <razón> | <Mitigar, Aceptar o Vigilar>: <razón> | Abierto |
+```
+
+Reglas: `RSK-nn` no se reutiliza. «Sin estimar» solo cuando falta el dato para estimar la probabilidad, y la razón dice cuál falta. Cada cambio a `risks.md` se anota en `it-N/log.md` mientras la iteración está abierta, y en `round-R/log.md` después de su cierre. Un riesgo resuelto queda con `Cerrado en la iteración N: <qué lo cerró>`. El documento de arquitectura muestra solo los abiertos (sección «Riesgos y Pendientes»).
+
 ## `round-R/it-N/log.md` y `round-R/log.md`: la bitácora (regla del plugin)
 
 ```markdown
@@ -228,7 +242,7 @@ Rutas de imágenes: relativas al archivo. Las de la iteración apuntan a su prop
 
 ```markdown
 # ADR-xxx — <Título de la decisión>
-Estado: propuesto | aprobado | reemplazado por ADR-yyy (AAAA-MM-DD)
+Estado: propuesto | aprobado | reemplazado por ADR-yyy (AAAA-MM-DD) | retirado (AAAA-MM-DD) · consolidado en ADR-yyy
 Fecha: AAAA-MM-DD · Iteración: <ronda.iteración> · Reemplaza a: <ADR-zzz, si aplica>
 Decidió: <arquitecto o equipo, con nombres>
 Evidencia: <drivers, visita, formato del cliente, PA-xx respondida>
@@ -254,7 +268,7 @@ Evidencia: <drivers, visita, formato del cliente, PA-xx respondida>
 <Implicaciones, incluidas las que dejan algo pendiente.>
 ```
 
-Reglas: mínimo 2 alternativas, cada una con descripción, ventajas y desventajas; la elegida marcada "(elegida)"; campos en este orden. Un ADR aprobado no se reescribe: solo cambia su línea de estado cuando otro lo reemplaza.
+Reglas: mínimo 2 alternativas, cada una con descripción, ventajas y desventajas; la elegida marcada "(elegida)"; campos en este orden. Un ADR aprobado no se reescribe: solo cambia su línea de estado cuando otro lo reemplaza. **Un ADR no se borra nunca** (regla del plugin, 2.20.0): uno propuesto que se descarta o se consolida en otro queda con `Estado: retirado (AAAA-MM-DD)` y, si aplica, `· consolidado en ADR-yyy`; su número no se reutiliza. Así el registro lo muestra solo en «ADR reemplazados o retirados» y en su anexo. Si un ADR se borró antes de esta regla, se recupera de git (`git log --diff-filter=D -- <ruta>` y `git show <commit>^:<ruta>`, solo lectura) con su último contenido y ese estado, y se anota en la bitácora.
 
 **ADR heredado** (sistema existente, iteración 1; regla del plugin). Registra una decisión que el sistema ya tiene. No lleva alternativas: la decisión es anterior al proceso y no se inventa una comparación.
 
@@ -282,7 +296,7 @@ Un ADR heredado se cambia como cualquier otro: un ADR nuevo, con alternativas, l
 `step-1.md`, `it-N.md` y los ADR terminan en los documentos, así que se escriben como el caso FCAPS (CK16 §4.3.2 a §4.3.4): **solo el estado actual del diseño, nunca su historia.** Lo que cambió, cuándo y quién lo decidió va en la bitácora (`log.md`), no en estos archivos (regla del plugin). `check_add.py` avisa si encuentra historia o un paso más largo que el libro.
    - Paso 2: el objetivo en una o dos frases (máximo unas 45 palabras) y la lista de IDs de los drivers, agrupados por tipo, sin describirlos (ya están en `requirements.md`).
    - Paso 3: una o dos frases que **nombran** cada elemento a refinar y el tipo de refinamiento ("Se mejoran Inventario, Distribución y la aplicación web"), nunca solo cuántos son.
-   - Paso 4 (CK16 §4.3.2.3): una frase antes de la tabla que dice cómo se eligieron los conceptos (en la primera iteración, según la hoja de ruta). En la tabla, la decisión es una frase en imperativo que nombra el concepto ("Estructure la aplicación servidor como un monolito modular…"), sin negritas, de unas 30 palabras como máximo (regla del plugin; `check_add` avisa). La fundamentación es prosa de dos a cuatro frases (máximo unas 100 palabras, sin contar las alternativas) que explica el porqué, con los drivers y supuestos entre paréntesis ("…mantiene bajo el costo (CON-2, CRN-5)"), nunca una lista "CON-7: …"; termina con "Ver ADR-xxx" si hay ADR. Después, en la misma celda, "*Alternativas descartadas:*" en cursiva y una viñeta por alternativa, "alternativa: motivo en una frase", aunque sea una sola. Si no hubo alternativas: "No se consideraron otras alternativas, ya que…". El ADR guarda la comparación detallada.
+   - Paso 4 (CK16 §4.3.2.3): una frase antes de la tabla que dice cómo se eligieron los conceptos (en la primera iteración, según la hoja de ruta). En la tabla, la decisión es una frase en imperativo que nombra el concepto ("Estructure la aplicación servidor como un monolito modular…"), sin negritas, de unas 30 palabras como máximo (regla del plugin; `check_add` avisa). La fundamentación es prosa de dos a cuatro frases (máximo unas 100 palabras, sin contar las alternativas) que explica el porqué, con los drivers y supuestos entre paréntesis ("…mantiene bajo el costo (CON-2, CRN-5)"), nunca una lista "CON-7: …"; termina con "Ver ADR-xxx" si hay ADR. Después, en la misma celda, "*Alternativas descartadas:*" en cursiva y una viñeta por alternativa, "alternativa: motivo en una frase", aunque sea una sola. Si no hubo alternativas: "Sin alternativa: la impone CON-x, porque…" (regla del plugin, 2.19.0; `check_add` lo revisa). El ADR guarda la comparación detallada.
    - Paso 5 (CK16 §4.3.2.4 y §4.3.3.4): una frase antes de la tabla. Cada fila es una decisión corta (un elemento, una responsabilidad, una relación o la asignación de un elemento a un nodo de despliegue; unas 30 palabras como máximo, regla del plugin), con su razón en prosa de una a tres frases y los drivers entre paréntesis; nunca solo una lista de IDs. Una decisión que agrupa muchos elementos se parte en varias filas. **Nivel de arquitectura** (regla del plugin): elementos, responsabilidades y relaciones; sin nombres de métodos (van en las interfaces del paso 6), ni de librerías o componentes de la interfaz, salvo que sean un concepto decidido con ADR. Como en el libro, pocas filas: si pasan de unas 12, probablemente hay diseño detallado. Al final: "Los resultados de estas decisiones de instanciación se registran en el siguiente paso" y, en la iteración de estructura general, los sistemas externos con su protocolo.
    - Pasos 6 y 7: responsabilidades y decisiones en una frase por fila.
    - No se repite en una tabla lo que ya dijo otra, ni se explica cómo se llegó a la decisión (eso queda en la conversación).

@@ -13,7 +13,7 @@ Informa, con el texto de cada elemento:
 - aire de más: un grupo (caja punteada) mucho más grande que lo que contiene, o grupos
   hermanos separados más de lo necesario;
 - cajas del mismo tipo ([Component], [Container]…) con tamaños distintos;
-- ERROR si la letra impresa baja de 7 pt (o de la excepción aceptada en el spec, "min_pt_aceptado"),
+- ERROR si la letra impresa baja de 5 pt (o de la excepción aceptada en el spec, "min_pt_aceptado"),
   con la hoja de architecture/add/page.json, el lado que manda y el pie de figura; y aviso si la
   vista tiene varias páginas (reglas del plugin: una vista, una página; letra legible).
 
@@ -337,7 +337,7 @@ def spacing(cells, rects, label):
 # architecture/add/page.json (page_config.py, el mismo cálculo que los Word). El PNG sale a
 # escala 2 (escala 1 si pasa de 2.000 px de ancho, ver diagrams.md), y el Word lo reduce para
 # que quepa en el ancho y en el alto útiles; manda el lado que más lo reduce.
-MIN_PT = 7.0
+MIN_PT = 5.0  # regla del plugin (2.20.0): antes 7 pt
 
 
 SIZED_TAG_RE = re.compile(r"<(font|span)\b([^>]*)>(.*?)</\1>", re.S)
@@ -376,18 +376,6 @@ def spec_of(path):
         return {}
 
 
-def horizontal(path, spec):
-    """Manda "page" del spec; si falta, la página del .drawio (regla del plugin, 2.19.0)."""
-    page = spec.get("page")
-    if isinstance(page, list) and len(page) == 2:
-        return float(page[0]) > float(page[1])
-    try:
-        model = ET.parse(path).getroot().find(".//mxGraphModel")
-        return float(model.get("pageWidth")) > float(model.get("pageHeight"))
-    except (OSError, ET.ParseError, AttributeError, TypeError, ValueError):
-        return False
-
-
 def printed_pt(cells, land):
     """(letra más chica en pt al imprimir, lado que manda, ancho, alto del dibujo), o None."""
     rects = geometry(cells)
@@ -408,7 +396,7 @@ def printed_pt(cells, land):
 def size_notes(path, pgs):
     out = []
     spec = spec_of(path)
-    land = horizontal(path, spec)
+    land = False  # regla del plugin (2.20.0): toda vista se mide en la hoja vertical
     accepted = spec.get("min_pt_aceptado")
     views = [pg for pg in pgs if pg[0] != "Data model (code)"]  # la pestaña 2 del modelo es la misma vista
     if len(views) > 1:
@@ -424,10 +412,11 @@ def size_notes(path, pgs):
         pt, side, w, h = r
         pre = f"[{name}] " if len(views) > 1 else ""
         hoja = "horizontal" if land else "vertical"
-        floor = float(accepted) if accepted is not None else MIN_PT
+        floor = min(float(accepted), MIN_PT) if accepted is not None else MIN_PT  # una excepción solo baja el mínimo
         pt = round(pt, 1)  # se compara con la cifra que se informa
         if pt < floor:
-            why = (f"bajo la excepción aceptada de {floor:g} pt" if accepted is not None else f"bajo {MIN_PT:g} pt")
+            why = (f"bajo la excepción aceptada de {floor:g} pt" if accepted is not None and floor < MIN_PT
+                   else f"bajo {MIN_PT:g} pt")
             out.append(f"ERROR: {pre}letra impresa de {pt:.1f} pt ({why}) en hoja {hoja}; manda el {side} "
                        f"({w:.0f} × {h:.0f} px). Sin encoger ni quitar aire: sacar notas como «Nota.», acortar "
                        "tecnología o descripción (nunca el nombre) o subir \"font_scale\"; si no alcanza, "

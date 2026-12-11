@@ -74,7 +74,7 @@ Contenido:
         "intro": "<frase sobre cómo se eligieron los conceptos>. La siguiente tabla resume las decisiones de diseño.",
         "decisiones": [
           {"decision": "<frase en imperativo, sin negritas>", "fundamentacion": "<prosa con los drivers entre paréntesis>. Ver ADR-00x.", "alternativas": [["<alternativa>", "<motivo>"]]},
-          {"decision": "<decisión sin alternativas>", "fundamentacion": "<prosa>", "alternativas": "No se consideraron otras alternativas, ya que <razón>."}
+          {"decision": "<decisión sin alternativas>", "fundamentacion": "<prosa>", "alternativas": "Sin alternativa: la impone CON-x, porque <razón>."}
         ]
       },
       "paso5": {
@@ -118,3 +118,5 @@ De dónde sale cada clave:
 - `rondas[].iteraciones`: cada `it-N.md` con `status: cerrada`, en orden; cada clave `pasoN` copia su sección. La tabla del paso 7 (clave `tablero`) tiene cuatro columnas: el ID va en la columna de su estado y la cuarta lleva las decisiones.
 - `evolucion`: los `step-1.md` de cada ronda y los ADR de `architecture/add/3-design-process/adr/` con estado "Reemplazado" o "Retirado". No lleva cambios a los requisitos: el avance lo muestra la tabla del paso 7 de cada iteración.
 - `referencias`: si se omite, el generador pone CK16 y CK24.
+
+- `anexo_adrs` (regla del plugin, 2.20.0): lo arma `build_json.py record` con todos los ADR que no son propuesta (aprobados, heredados y reemplazados), con el mismo formato que tenían en la sección 5 del documento de arquitectura (`id`, `titulo`, `estado`, `fecha`, `decidio`, `evidencia`, `contexto`, `alternativas`, `decision`, `consecuencias`). No se escribe a mano.

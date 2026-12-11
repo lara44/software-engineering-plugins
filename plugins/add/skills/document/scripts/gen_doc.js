@@ -39,8 +39,10 @@ function body(k) {
   const dr = spec.drivers || {};
   c.push(hb(H2, '2. Drivers Arquitectónicos'));
   c.push(hb(H3, '2.1 Funcionalidades Principales'));
-  if (dr.diagrama_casos_uso) c.push(image(dr.diagrama_casos_uso, 'Diagrama de casos de uso'));
+  // Regla del plugin (2.20.0): el texto va antes del diagrama, para que llene la página en vez de
+  // dejarla a medias cuando la figura no cabe y salta a la siguiente.
   c.push(...bullets(dr.funcionalidades));
+  if (dr.diagrama_casos_uso) c.push(image(dr.diagrama_casos_uso, 'Diagrama de casos de uso'));
   c.push(hb(H3, '2.2 Restricciones'), ...bullets(dr.restricciones));
   c.push(hb(H3, '2.3 Supuestos'), ...bullets(dr.supuestos));
   c.push(hb(H3, '2.4 Atributos de Calidad'));
@@ -69,14 +71,14 @@ function body(k) {
     c.push(hb(H3, `3.${sub++} Servicios Cloud Seleccionados`), ...paras(de.cloud.texto));
     if (de.cloud.servicios) c.push(cleanTable([['Servicio', 'Uso'], ...de.cloud.servicios], [3000, CONTENT_W - 3000]), blank());
   }
-  if (de.stack) {
-    c.push(hb(H3, `3.${sub++} Stack Tecnológico`), p('Lista de herramientas y tecnologías requeridas para la correcta implementación del sistema.'));
-    c.push(cleanTable([['Categoría', 'Herramientas'], ...de.stack], [1800, CONTENT_W - 1800]), blank());
-  }
-
   if (arr(spec.tacticas).length) {
     c.push(hb(H3, `3.${sub++} Tácticas por Atributo`), p('Tácticas de calidad aplicadas en el diseño, agrupadas por el atributo que atienden.'));
     c.push(cleanTable([['Atributo', 'Táctica', 'Escenarios', 'ADR'], ...spec.tacticas], [2200, 3200, 2000, CONTENT_W - 7400]), blank());
+  }
+  // Lista de ADR (regla del plugin, 2.20.0): los ADR completos están en el anexo del registro de diseño.
+  if (arr(spec.lista_adr).length) {
+    c.push(hb(H3, `3.${sub++} Registros de Decisión (ADR)`), p('Decisiones que se tomaron comparando alternativas viables. Cada una está completa, con su contexto, sus alternativas y sus consecuencias, en el anexo del registro de diseño ADD.'));
+    c.push(cleanTable([['ADR', 'Tema', 'Decisión', 'Drivers'], ...spec.lista_adr], [1100, 3000, 3200, CONTENT_W - 7300]), blank());
   }
 
   const vi = spec.vistas || {};
@@ -93,18 +95,17 @@ function body(k) {
     c.push(blank());
   }
 
-  const adrs = arr(spec.adrs);
-  c.push(hb(H2, '5. ADRs'));
-  c.push(p('Se documentan aquí únicamente las decisiones que implicaron un trade-off real entre alternativas viables. Las decisiones impuestas por el contexto o por restricciones están en la sección 3.'));
-  adrs.forEach((a, i) => c.push(adrTable(a), blank(i === adrs.length - 1 ? 200 : 260)));
-  // ADR heredados de un sistema existente (regla del plugin): decisiones que el sistema ya tenía.
-  if (arr(spec.adrs_heredados).length) {
-    c.push(hb(H3, 'Decisiones heredadas del sistema existente'));
-    c.push(p('Decisiones que el sistema ya tenía antes de este proceso. No se compararon alternativas: se registran con la evidencia de dónde se ven y los drivers que atienden hoy.'));
-    c.push(cleanTable([['ADR', 'Decisión', 'Evidencia', 'Contexto'], ...spec.adrs_heredados], [1300, 2900, 2500, CONTENT_W - 6700]), blank());
+  // Herramientas y tecnologías (regla del plugin, 2.20.0): solo lo decidido, con su fuente.
+  let sec = 5;
+  const tools = arr(spec.herramientas);
+  if (tools.length) {
+    c.push(hb(H2, `${sec++}. Herramientas y Tecnologías`), p('Tecnologías y herramientas que se decidieron en el proceso de diseño, con la decisión de donde salen. Las que aún no se deciden remiten a los pendientes.'));
+    const withSource = tools.some((r) => arr(r).length > 2);
+    c.push(withSource
+      ? cleanTable([['Categoría', 'Herramientas', 'Fuente'], ...tools.map((r) => [r[0], r[1], r[2] || '—'])], [1800, CONTENT_W - 4000, 2200])
+      : cleanTable([['Categoría', 'Herramientas'], ...tools], [1800, CONTENT_W - 1800]), blank());
   }
 
-  let sec = 6;
   if (arr(spec.trazabilidad).length) {
     c.push(hb(H2, `${sec++}. Trazabilidad de los Drivers`));
     c.push(p('Relación de cada driver con las decisiones, los elementos y las vistas que lo atienden.'));
@@ -129,11 +130,25 @@ function body(k) {
     if (arr(va.temas).length) c.push(hb(H3, `${n}.${vs++} Temas de Riesgo`), ...bullets(va.temas));
   }
 
+  // Riesgos y pendientes (regla del plugin, 2.20.0): los riesgos abiertos de risks.md y los pendientes del tablero.
   const pe = spec.pendientes;
-  if (pe && arr(pe.drivers).length) {
-    c.push(hb(H2, `${sec++}. Pendientes del Diseño`));
-    c.push(...paras(pe.texto || 'Drivers que el diseño todavía no aborda por completo, según el tablero del proceso de diseño a la fecha de esta versión.'));
-    c.push(cleanTable([['Driver', 'Estado', 'Qué falta'], ...pe.drivers.map((d) => [d.id, d.estado, d.falta])], [2600, 2000, CONTENT_W - 4600]), blank());
+  const rk = arr(spec.riesgos);
+  const hasPend = pe && arr(pe.drivers).length;
+  if (rk.length || hasPend) {
+    const n = sec++;
+    let rs = 1;
+    c.push(hb(H2, rk.length ? `${n}. Riesgos y Pendientes del Diseño` : `${n}. Pendientes del Diseño`));
+    if (rk.length) {
+      c.push(hb(H3, `${n}.${rs++} Riesgos`), p('Lo que puede salir mal con el diseño actual, con su probabilidad, su impacto y la respuesta acordada. Salen del registro de riesgos del proceso de diseño.'));
+      c.push(cleanTable([['ID', 'Riesgo', 'Probabilidad', 'Impacto', 'Respuesta'],
+        ...rk.map((r) => [r.id, r.fuente ? `${r.riesgo} (${r.fuente})` : r.riesgo, r.probabilidad, r.impacto, r.respuesta])],
+        [900, 3060, 1700, 1700, CONTENT_W - 7360]), blank());
+    }
+    if (hasPend) {
+      if (rk.length) c.push(hb(H3, `${n}.${rs++} Pendientes`));
+      c.push(...paras(pe.texto || 'Drivers que el diseño todavía no aborda por completo, según el tablero del proceso de diseño a la fecha de esta versión.'));
+      c.push(cleanTable([['Driver', 'Estado', 'Qué falta'], ...pe.drivers.map((d) => [d.id, d.estado, d.falta])], [2600, 2000, CONTENT_W - 4600]), blank());
+    }
   }
   // Anexo (regla del plugin, 2.18): el modelo de datos con los nombres del código, en inglés.
   if (spec.anexo_modelo_codigo) {

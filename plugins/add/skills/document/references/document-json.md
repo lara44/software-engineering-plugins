@@ -2,7 +2,7 @@
 
 Referencia de `document`. Leer antes de escribir `architecture/add/5-documents/source/document-notes.json`.
 
-**Quién escribe cada clave.** `scripts/build_json.py document` arma `document.json` completo. Las claves `portada`, `control` (filas anteriores), `contexto`, `drivers`, `adrs` y `pendientes` salen solas de los archivos del proceso. El asistente escribe en `document-notes.json` solo `introduccion`, `decisiones`, `vistas`, `tacticas`, `trazabilidad`, `validacion` (las que cambiaron) y `control_nueva` (la fila nueva), con el formato de abajo.
+**Quién escribe cada clave.** `scripts/build_json.py document` arma `document.json` completo. Las claves `portada`, `control` (filas anteriores), `contexto`, `drivers`, `lista_adr`, `riesgos` y `pendientes` salen solas de los archivos del proceso. El asistente escribe en `document-notes.json` solo `introduccion`, `decisiones`, `herramientas`, `vistas`, `tacticas`, `trazabilidad`, `validacion` (las que cambiaron) y `control_nueva` (la fila nueva), con el formato de abajo.
 
 - Las rutas de imágenes son relativas al JSON. Desde `architecture/add/5-documents/source/`: el contexto es `../../1-business-case/diagrams/images/c4-context.png`, los casos de uso `../../2-requirements/diagrams/images/use-cases.png` y las vistas vigentes `../../3-design-process/views/images/<vista>.png`.
 - Los textos aceptan un string o una lista de párrafos.
@@ -41,9 +41,9 @@ Referencia de `document`. Leer antes de escribir `architecture/add/5-documents/s
     "estilo": {"nombre": "Monolito Modular", "texto": ["…"], "diagrama": "../../3-design-process/views/images/architectural-style.png"},
     "patrones": [{"nombre": "Clean Architecture", "texto": "…"}],
     "base_datos": ["…"],
-    "cloud": {"texto": "…", "servicios": [["Amazon ECS Fargate", "…"]]},
-    "stack": [["Frontend", "…"], ["Backend", "…"]]
+    "cloud": {"texto": "…", "servicios": [["Amazon ECS Fargate", "…"]]}
   },
+  "herramientas": [["Backend", "C# y .NET", "ADR-007"], ["Integración continua", "Pendiente, ver la sección de pendientes", "Backlog"]],
   "vistas": {
     "contenedores": {"texto": "…", "diagrama": "../../3-design-process/views/images/c4-containers.png"},
     "componentes": {"texto": "…", "diagrama": "../../3-design-process/views/images/c4-components.png"},
@@ -51,16 +51,7 @@ Referencia de `document`. Leer antes de escribir `architecture/add/5-documents/s
     "despliegue": {"texto": "…", "diagrama": "../../3-design-process/views/images/deployment-aws.png"},
     "desarrollo": {"texto": "…", "arbol": "solucion/\n├── …"}
   },
-  "adrs": [{
-    "id": "ADR-001", "titulo": "…", "contexto": "…",
-    "alternativas": [
-      {"titulo": "…", "descripcion": "…", "ventajas": ["…"], "desventajas": ["…"]},
-      {"titulo": "…", "elegida": true, "descripcion": "…", "ventajas": ["…"], "desventajas": ["…"]}
-    ],
-    "decision": "…", "consecuencias": ["…"],
-    "estado": "Aprobado", "fecha": "2026-11-03", "decidio": "…", "evidencia": "…"
-  }],
-  "adrs_heredados": [["ADR-006", "<decisión>", "<evidencia>", "<contexto: drivers que atiende o «Sin driver»>"]],
+  "lista_adr": [["ADR-001", "<tema: título del ADR>", "<lo elegido: la alternativa «elegida»>", "CON-2, QA-05"]],
   "tacticas": [["Fiabilidad", "Reintento", "QA-05", "ADR-004"]],
   "trazabilidad": [["QA-05", "Reintento en el registro de pedidos", "Módulo Pedidos", "Componentes"]],
   "validacion": {
@@ -68,6 +59,7 @@ Referencia de `document`. Leer antes de escribir `architecture/add/5-documents/s
     "riesgos": [{"id": "R-01", "riesgo": "…", "impacto": "…", "mitigacion": "…", "estado": "…"}],
     "temas": ["…"]
   },
+  "riesgos": [{"id": "RSK-01", "riesgo": "…", "fuente": "ADR-003", "iteracion": "1", "probabilidad": "Media: …", "impacto": "Media: …", "respuesta": "Aceptar: …", "estado": "Abierto"}],
   "pendientes": {
     "drivers": [{"id": "QA-03 <nombre corto>", "estado": "Parcialmente abordado", "falta": "<justificación del tablero>"}]
   }
@@ -77,13 +69,15 @@ Referencia de `document`. Leer antes de escribir `architecture/add/5-documents/s
 De dónde sale cada clave:
 - `control`: filas anteriores de este mismo archivo, más la nueva (ver "Versión y control del documento" en SKILL.md).
 - `drivers`: `requirements.md` §2, sin los elementos retirados; la marca "(primario)" sale del paso 1 vigente (`step-1.md`); `preocupaciones` incluye las nuevas de las iteraciones (columna de `kanban.md`).
-- `decisiones`: decisiones vigentes de las iteraciones cerradas (pasos 4 y 5). Sin citar ADR.
+- `decisiones`: decisiones vigentes de las iteraciones cerradas (pasos 4 y 5). Sin citar ADR. Sin `stack`: desde la 2.20.0 va en `herramientas` (si llega `stack`, `build_json.py` lo pasa a `herramientas`).
+- `herramientas` (regla del plugin, 2.20.0): filas [categoría, herramientas, fuente] con lo **decidido** en las iteraciones; la fuente es el ADR o la iteración. Lo que sigue por decidir dice «Pendiente, ver la sección de pendientes» y no copia la fila del backlog. Lo que nadie decidió no va.
 - `vistas`: `architecture/add/3-design-process/views/images/` y `architecture/add/3-design-process/views/development-view.md`. El texto de cada vista resume las responsabilidades de sus elementos (tablas del paso 6 de las iteraciones que la cambiaron).
-- `adrs`: los archivos de `architecture/add/3-design-process/adr/` con `Estado: aprobado`, en orden de número; `fecha`, `decidio` y `evidencia` salen de su encabezado.
+- `lista_adr` (regla del plugin, 2.20.0): una fila por ADR aprobado o heredado: número, título, lo elegido (la alternativa marcada «elegida» o la primera frase de la decisión) y los drivers de su evidencia. Los ADR completos van en el anexo del registro (`record.json`, `anexo_adrs`).
+- `riesgos` (regla del plugin, 2.20.0): las filas abiertas de `architecture/add/3-design-process/risks.md`; si no hay, se omite.
 - `tacticas`: filas [atributo, táctica, escenarios, ADR o "—"] tomadas de las decisiones vigentes nombradas como táctica en las iteraciones cerradas; si no hay, se omite.
 - `trazabilidad`: una fila por driver vigente (casos de uso, escenarios, restricciones y preocupaciones): [driver, decisiones, elementos, vistas], tomada de las tablas de los pasos 4 a 6 de las iteraciones cerradas; un driver sin decisión aparece con "—".
 - `validacion`: `architecture/add/4-analysis/validation.md`, si está aprobado; si no, se omite.
 - `pendientes`: filas de `kanban.md` de la última ronda que no están en "Completamente abordado" ni "Descartado"; si no hay, se omite.
 
 - `diagrama` de cualquier vista (regla del plugin): una ruta de imagen o, si la vista tiene varias páginas, una lista `[{"imagen": "<ruta>", "titulo": "Página 1: <qué muestra>"}]`; cada página va a ancho completo con su título debajo, en el orden de la lista.
-- `adrs_heredados` (regla del plugin): solo en un sistema existente, los ADR con estado "heredado". Lo arma `build_json.py`; si no hay, la clave no aparece.
+- Los ADR heredados (regla del plugin) entran a `lista_adr` como los demás; en el anexo del registro van sin la fila de alternativas.

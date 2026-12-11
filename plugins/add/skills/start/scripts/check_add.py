@@ -194,14 +194,35 @@ def git_pending(target):
         print("  - " + f)
 
 
+def open_questions():
+    """Regla del plugin (2.20.0): las preguntas abiertas se cuentan en sources/questions.md, no a ojo."""
+    text = read(Path("sources") / "questions.md")
+    if not text:
+        print("OK no existe sources/questions.md")
+        return 0
+    m = re.search(r"^##\s+Abiertas\s*$(.*?)(?=^##\s|\Z)", text, re.M | re.S)
+    block = m.group(1) if m else ""
+    items = re.split(r"^###\s+(?=PA-\d+)", block, flags=re.M)[1:]
+    para = {}
+    for it in items:
+        w = re.search(r"^\s*-\s*Para:\s*(.+?)\s*$", it, re.M)
+        who = w.group(1) if w else "sin interesado"
+        para[who] = para.get(who, 0) + 1
+    detail = ", ".join("para %s: %d" % (k, v) for k, v in para.items())
+    print("Preguntas abiertas: %d%s" % (len(items), " (%s)" % detail if detail else ""))
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("modo", choices=["estado", "paso2", "cierre", "paso4", "paso5", "ventana", "git"])
+    ap.add_argument("modo", choices=["estado", "paso2", "cierre", "paso4", "paso5", "ventana", "git", "preguntas"])
     ap.add_argument("--root", default="architecture/add")
     ap.add_argument("--it", type=int, help=argparse.SUPPRESS)  # solo banco de pruebas; solo lectura
     ap.add_argument("--foto", action="store_true", help="paso4/paso5/ventana: guardar la foto antes de cambiar")
     ap.add_argument("--fotos", action="store_true", help="ventana: qué fotos de diagramas se pueden reemplazar por la vista vigente")
     args = ap.parse_args()
+    if args.modo == "preguntas":
+        return open_questions()
     root = Path(args.root)
     if inside(root) is None:
         print("ERROR --root debe estar dentro de la carpeta actual (correr desde la raíz del proyecto)")
