@@ -745,6 +745,23 @@ def history(text):
     return out
 
 
+DISCARD_MAX_WORDS = 70
+
+
+def check_discard_reasons(n, cell):
+    """Cada razón para descartar una alternativa, de una a tres frases (unas 70 palabras), como en el
+    libro (regla del plugin, 2.20.1)."""
+    parts = re.split(r"Alternativas descartadas:?\*?:?", cell, maxsplit=1)
+    if len(parts) < 2:
+        return
+    for item in re.split(r"<br\s*/?>", parts[1]):
+        alt, sep, why = re.sub(r"^\s*[-*]\s*", "", item).partition(": ")
+        words = len(re.sub(r"<[^>]+>", " ", why).split()) if sep else 0
+        if words > DISCARD_MAX_WORDS:
+            revisar("paso 4 de it-%d.md: la razón para descartar «%s» tiene %d palabras; el libro usa de una a "
+                    "tres frases (unas %d)" % (n, alt.strip()[:50], words, DISCARD_MAX_WORDS))
+
+
 def check_paso4(n, text, adr_dir, existing_adrs):
     paso3 = section(text, r"Paso 3")
     if COUNT_RE.search(paso3) and len(re.findall(r"\b[A-ZÁÉÍÓÚ][\wáéíóúñ]+", paso3)) < 3:
@@ -760,6 +777,7 @@ def check_paso4(n, text, adr_dir, existing_adrs):
         if words > 100:
             revisar("paso 4 de it-%d.md: la fundamentación de «%s» tiene %d palabras; el libro usa de dos a "
                     "cuatro frases" % (n, r[0][:50], words))
+        check_discard_reasons(n, " ".join(r[1:]))
     if not rows:
         revisar("it-%d.md no tiene decisiones en la tabla del paso 4" % n)
         return

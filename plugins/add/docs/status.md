@@ -2,6 +2,8 @@
 
 Versión publicada: **2.20.0** (2026-12-11): documento con la lista de ADR y registro con el anexo de ADR completos; herramientas y tecnologías con su fuente; registro global de riesgos alimentado en el paso 7; el cierre en dos aprobaciones (borrador, luego cierre), con todo lo que se propone guardado en `drafts/` antes de mostrarse y borrado con `clear_drafts.py`; sin páginas horizontales y mínimo impreso de 5 pt. Este archivo dice qué tiene el plugin, qué se atendió y qué queda abierto. El detalle de cada hallazgo está en `backlog.md`.
 
+En preparación: **2.20.1**: el registro va hasta el paso 7, como el caso del libro (sin evolución ni anexo de ADR; los ADR se quedan en `adr/`), y las alternativas descartadas del paso 4 van en viñetas cortas.
+
 ## Cómo se trabaja
 
 1. Lo que se nota al usar el plugin (tesis, sistema existente o banco de pruebas) se anota en `backlog.md` con su número.
@@ -47,10 +49,11 @@ Versión publicada: **2.20.0** (2026-12-11): documento con la lista de ADR y reg
 | 2.18.1 – 2.19.0 | Los scripts solo leen y escriben dentro del proyecto (132); una vista, una página, con el estilo primero; letra de 7 pt sin encoger el dibujo (Nota., acortar, `font_scale`, horizontal) y excepciones aceptadas en el spec; hoja en `page.json`; revisor de todo lo que entra al registro; el plugin nunca hace commit; imágenes completas al convertir el Word; textos de las vistas sin pérdidas y `check_drawio.py --diff`; estilo HTML bien formado; lista de lo pedido y de los cambios que no se pidieron; aviso de etiquetas que se salen de su grupo; fondo de las etiquetas del despliegue del color del área; toda decisión con sus descartadas o la restricción que la impone, cada alternativa en una sola fila y en su sección del ADR, capacidades y precios del proveedor con fuente y fecha, drivers atendidos en parte registrados, ningún hallazgo del revisor sin destino; flechas que salen de quien hace la relación, el mismo texto entre vistas, estilos con un solo significado y tipos de recurso en español (132 a 159, salvo 146) |
 | 2.19.1 – 2.19.3 | SonarCloud: nombre del Word sin carpetas, avisos en una línea, `git status` solo con rutas del proyecto, `git_pending` sin valor de retorno fijo, dos expresiones regulares sin retroceso y estilo de código; salida idéntica a la 2.19.0 (160); en la 2.19.2, los avisos de imagen como en la 2.19.0, porque limpiarlos no satisface a Sonar (161); en la 2.19.3, SHA-1 marcado como huella y los demás hallazgos de seguridad marcados en SonarCloud con su razón (162) |
 | 2.20.0 | Documento: lista de ADR al final de la sección 3, sección 5 «Herramientas y tecnologías» con su fuente, sección final «Riesgos y pendientes», texto antes del diagrama de casos de uso; registro: anexo con todos los ADR; `risks.md` global; `build_json.py verificar` (129, 164 a 167). Cierre: dos aprobaciones en dos respuestas, borrador en `it-N/drafts/` con todo lo que se propone (también los ajustes del arquitecto), `clear_drafts.py` sin `rm` y `--aplicados` al retomar; `check_add.py preguntas`; fechas sin «ayer» ni «hoy» (170 a 187). Diagramas: sin páginas horizontales, nota y fuente con su figura, mínimo de 5 pt, persona de 140 de ancho y alto según su nombre, `page.json` desde subcarpetas (192, 200, 203, 205, 206); las demás reglas de diagramas de ese día se revirtieron (204) |
+| 2.20.1 | Registro hasta el paso 7, como el caso del libro: sin «Evolución del diseño» ni anexo de ADR; los ADR completos se quedan en `adr/` y el documento de arquitectura tiene su lista; propuestas de ADR descartadas solo en la bitácora; alternativas descartadas del paso 4 en viñetas sin negrita, con aviso sobre unas 70 palabras desde la iteración 2; «Ver ADR-xxx» después de la lista ya no sale como alternativa; debajo de cada paso y tabla, «Elaboración propia, con el formato de…» en vez de «Fuente:»; «Node.js» ya no se toma por un archivo (193, 208, 209, 210, 211) |
 | 2.16.0 | Revisor de diseño en los pasos 4 y 5: agente `design-reviewer` y `check_add paso4`/`paso5` (103) |
 | 2.15 | Consolidación: cada regla en un solo lugar y `c4` por tipo de diagrama (ver "Medición de la 2.15.0"). Imágenes del documento solo en PNG a escala 2, con aviso si quedan por debajo de 200 ppp (el SVG de la 2.14.4 se veía borroso). Los dos documentos se generan siempre juntos. Cierre: backlog 41, 65, 69, 76, 78 y 83. Vista de componentes solo con el detalle de los módulos principales |
 
-El backlog tiene 206 entradas; las abiertas son las de la tabla «Abiertos»; la 103 (revisor) está publicada sin medición formal.
+El backlog tiene 211 entradas; las abiertas son las de la tabla «Abiertos»; la 103 (revisor) está publicada sin medición formal.
 
 ## Abiertos
 
@@ -79,7 +82,6 @@ El backlog tiene 206 entradas; las abiertas son las de la tabla «Abiertos»; la
 | 183 | Recomendó aceptar los REVISAR «ADR cambió después de la vista» sin recorrer las vistas | Método | Exigir el recorrido antes de recomendar aceptarlo |
 | 188, 189, 191 | Fechas abreviadas, conteo de preguntas sin copiar la línea del script, un comando fallido sin decir cuál, cita del libro en el estado, permiso para cargar `design` | Forma | Medir si reincide |
 | 190 | Cierre sin fin: cada revisión traía hallazgos nuevos | Método | Después de la revisión independiente, un solo borrador o al backlog; solo bloquea una contradicción o un error |
-| 193 | Registro de 70 páginas: el anexo de ADR completos ocupa 30 | Documentos | Tabla de una fila por ADR; decidir dónde quedan los ADR completos |
 | 198 | `check_drawio` no avisa un elemento que toca el borde de su límite ni una caja sobre la etiqueta del límite | Diagramas | Agregarlo en un lote de diagramas |
 
 Atendidos, por verificar con el banco: 41, 65, 69, 76, 78, 83 y 90 (2.15.0); 91, 95 y 96 (2.15.1).

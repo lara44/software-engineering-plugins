@@ -2,11 +2,11 @@
 
 Referencia de `record`. Leer si hay que revisar `record.json` o escribir `record-notes.json`.
 
-**Quién escribe cada clave.** `document/scripts/build_json.py record` arma `record.json` completo desde los archivos del proceso: control (el del documento de arquitectura), introducción automática, caso de negocio, requisitos (los retirados se conservan del registro anterior), rondas con su paso 1 e iteraciones cerradas. El asistente solo escribe en `record-notes.json`, si cambió, `evolucion` (y `introduccion` o `referencias` si hace falta).
+**Quién escribe cada clave.** `document/scripts/build_json.py record` arma `record.json` completo desde los archivos del proceso: control (el del documento de arquitectura), introducción automática, caso de negocio, requisitos (los retirados se conservan del registro anterior), rondas con su paso 1 e iteraciones cerradas. El asistente solo escribe en `record-notes.json` `introduccion` o `referencias`, si hace falta. Sin `evolucion` ni anexo de ADR (regla del plugin, 2.20.1): el registro termina en el paso 7.
 
 Contenido:
 - Reglas generales: rutas de imágenes, textos y claves que no aplican
-- Ejemplo completo de `record.json`: portada, caso de negocio, requisitos, rondas (paso 1 e iteraciones con sus pasos 2 a 7), evolución y referencias
+- Ejemplo completo de `record.json`: portada, caso de negocio, requisitos, rondas (paso 1 e iteraciones con sus pasos 2 a 7) y referencias
 - De dónde sale cada clave (al final)
 
 - Las rutas de imágenes son relativas al JSON. Desde `architecture/add/5-documents/source/`: el contexto es `../../1-business-case/diagrams/images/c4-context.png`; las fotos de una iteración, `../../3-design-process/round-R/it-N/diagrams/images/<vista>.png`.
@@ -100,12 +100,6 @@ Contenido:
     }]
   }],
 
-  "evolucion": {
-    "texto": ["<una o dos frases>"],
-    "rondas": [["1", "AAAA-MM-DD", "Diseño inicial"]],
-    "adrs_reemplazados": [["ADR-003", "Reemplazado", "ADR-007", "AAAA-MM-DD"]]
-  },
-
   "referencias": ["<si se citan otras fuentes además de CK16 y CK24>"]
 }
 ```
@@ -116,7 +110,5 @@ De dónde sale cada clave:
 - `caso_negocio` y `requisitos`: `business-case.md` §1 y `requirements.md` §2. Los elementos retirados se incluyen con "(retirado AAAA-MM-DD)" al final del texto.
 - `rondas[].paso1`: `step-1.md` de la ronda (tabla de categorías, tabla de prioridad, criterio, hoja de ruta; desde la ronda 2, su motivo).
 - `rondas[].iteraciones`: cada `it-N.md` con `status: cerrada`, en orden; cada clave `pasoN` copia su sección. La tabla del paso 7 (clave `tablero`) tiene cuatro columnas: el ID va en la columna de su estado y la cuarta lleva las decisiones.
-- `evolucion`: los `step-1.md` de cada ronda y los ADR de `architecture/add/3-design-process/adr/` con estado "Reemplazado" o "Retirado". No lleva cambios a los requisitos: el avance lo muestra la tabla del paso 7 de cada iteración.
 - `referencias`: si se omite, el generador pone CK16 y CK24.
 
-- `anexo_adrs` (regla del plugin, 2.20.0): lo arma `build_json.py record` con todos los ADR que no son propuesta (aprobados, heredados y reemplazados), con el mismo formato que tenían en la sección 5 del documento de arquitectura (`id`, `titulo`, `estado`, `fecha`, `decidio`, `evidencia`, `contexto`, `alternativas`, `decision`, `consecuencias`). No se escribe a mano.

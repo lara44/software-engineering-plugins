@@ -242,7 +242,7 @@ El plugin genera dos documentos en Word, juntos y con la misma versión (regla d
 | Documento | Qué tiene |
 |---|---|
 | `Architecture-Document-vX.docx` | El diseño vigente: caso de negocio, requisitos, decisiones con la lista de ADR, vistas, herramientas y tecnologías con su fuente, riesgos y pendientes |
-| `ADD-Design-Record-vX.docx` | Cómo se llegó al diseño: las secciones 1 y 2, el paso 1, cada iteración cerrada con sus pasos y sus bocetos, y un anexo con todos los ADR completos, incluidos los reemplazados y retirados |
+| `ADD-Design-Record-vX.docx` | Cómo se llegó al diseño: las secciones 1 y 2, el paso 1, cada iteración cerrada con sus pasos y sus bocetos, hasta su paso 7, como el caso del libro. Los ADR no van: están en la carpeta `adr/` y el documento de arquitectura tiene su lista |
 
 - **Versión:** ronda.iteración (1.5 = ronda 1, iteración 5). Una corrección sin iteración nueva agrega un tercer número (1.5.1).
 - **Cuándo:** el plugin te lo pregunta al cerrar cada iteración, o los generas cuando quieras. Solo entran las iteraciones cerradas.
