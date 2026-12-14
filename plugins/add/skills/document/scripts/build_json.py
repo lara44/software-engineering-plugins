@@ -10,7 +10,7 @@ Uso (desde la raíz del proyecto):
 - Lo que es copia de los archivos aprobados lo arma este script: caso de negocio,
   requisitos, escenarios, ADR, pendientes del tablero, paso 1 e iteraciones cerradas.
 - Lo que es redacción (introducción, decisiones vigentes, texto de las vistas, tácticas,
-  trazabilidad, validación, evolución) y la fila nueva del control del documento
+  trazabilidad, validación) y la fila nueva del control del documento
   vienen de un archivo de notas que escribe el asistente:
       architecture/add/5-documents/source/document-notes.json
       architecture/add/5-documents/source/record-notes.json
@@ -38,7 +38,7 @@ SRC = os.path.join(ADD, "5-documents", "source")
 REL = "../.."  # de 5-documents/source/ a architecture/add/
 
 DOC_NOTES_KEYS = ["introduccion", "decisiones", "vistas", "tacticas", "trazabilidad", "validacion"]
-REC_NOTES_KEYS = ["introduccion", "evolucion", "referencias"]
+REC_NOTES_KEYS = ["introduccion", "referencias"]
 CONTROL_WORDS = 15  # comentario del control: una línea (regla del plugin, 2.17.1)
 
 
@@ -81,7 +81,9 @@ def clean(s):
     return s.strip()
 
 
-PATH_RE = re.compile(r"(?<![\w:/])(?:[\w.-]+/)*[\w.-]+\.(?:md|json|drawio|png|svg|py|js|yaml|yml|txt|csv)\b")
+# Un nombre suelto con mayúscula inicial que termina en .js (Node.js, Vue.js, D3.js) es una tecnología,
+# no un archivo (regla del plugin, 2.20.1).
+PATH_RE = re.compile(r"(?<![\w:/])(?![A-Z0-9][\w-]*\.js\b)(?:[\w.-]+/)*[\w.-]+\.(?:md|json|drawio|png|svg|py|js|yaml|yml|txt|csv)\b")
 
 
 PATH_WARNINGS = set()  # carpetas nombradas en texto que va al Word: el modelo reescribe la frase
@@ -403,13 +405,20 @@ def iteration(path):
             fund = clean(re.sub(BR, " ", parts[0]))
             d = {"decision": clean(r[0]), "fundamentacion": fund}
             if len(parts) > 1:
-                alts = []
+                alts, after = [], []
                 for a in re.split(BR, parts[1]):
+                    bullet = re.match(r"^\s*[-*]\s", a)
                     a = clean(re.sub(r"^\s*[-*]\s*", "", a))
                     if not a:
                         continue
+                    if not bullet and alts:
+                        # una línea sin viñeta después de la lista («Ver ADR-xxx.») es de la razón, no una alternativa (2.20.1)
+                        after.append(a)
+                        continue
                     t, _, why = a.partition(": ")
                     alts.append([t.strip(), why.strip()] if why else [a, ""])
+                if after:
+                    d["fundamentacion"] = " ".join([fund] + after).strip()
                 d["alternativas"] = alts if len(alts) > 1 or (alts and alts[0][1]) else (alts[0][0] if alts else "")
             else:
                 m = re.search(r"(No se consideraron otras alternativas.*)$", fund)
@@ -657,7 +666,7 @@ def adrs():
         alts = []
         for title, body in sections(find(s2, "Alternativas"), 3).items():
             t = re.sub(r"^\d+\.\s*", "", title)
-            chosen = bool(re.search(r"\(elegida\)\s*$", t))
+            is_chosen = bool(re.search(r"\(elegida\)\s*$", t))
             t = re.sub(r"\s*\(elegida\)\s*$", "", t)
             desc, pro, con, cur = [], [], [], None
             for line in body.split("\n"):
@@ -672,7 +681,7 @@ def adrs():
                 elif st and cur is not None and not st.startswith("|"):
                     cur.append(clean(st))
             a = {"titulo": clean(t)}
-            if chosen:
+            if is_chosen:
                 a["elegida"] = True
             a.update({"descripcion": cap(" ".join(desc)), "ventajas": pro, "desventajas": con})
             alts.append(a)
@@ -696,19 +705,24 @@ def adrs():
 DRIVER_RE = re.compile(r"\b(?:UC|QA|CON|CRN)-\d+\b")
 
 
+def chosen(a):
+    """Lo elegido en un ADR: la alternativa marcada «elegida» o, si no hay, la primera frase de la decisión."""
+    out = next((x["titulo"] for x in a["alternativas"] if x.get("elegida")), "")
+    if not out:
+        first = next((b for b in a["decision"] if isinstance(b, str) and b.strip()), "")
+        out = re.split(r"(?<=\.)\s", first, maxsplit=1)[0] if first else ""
+    return out
+
+
 def adr_index(items):
     """Lista de ADR del documento (regla del plugin, 2.20.0): número, tema, lo que se eligió y drivers.
     «Decisión» nombra lo elegido (la alternativa marcada «elegida» o, si no hay, la primera frase de la
     decisión), para que la sección 3 no pierda qué tecnología o concepto se eligió."""
     rows = []
     for a in items:
-        chosen = next((x["titulo"] for x in a["alternativas"] if x.get("elegida")), "")
-        if not chosen:
-            first = next((b for b in a["decision"] if isinstance(b, str) and b.strip()), "")
-            chosen = re.split(r"(?<=\.)\s", first, maxsplit=1)[0] if first else ""
         source = a["evidencia"] or " ".join(b for b in a["contexto"] if isinstance(b, str))
         drivers = list(dict.fromkeys(DRIVER_RE.findall(source)))
-        rows.append([a["id"], a["titulo"], chosen, ", ".join(drivers) or "—"])
+        rows.append([a["id"], a["titulo"], chosen(a), ", ".join(drivers) or "—"])
     return rows
 
 
@@ -912,13 +926,6 @@ def build_document(notes_path):
     return out_path, doc
 
 
-def adr_annex():
-    """Anexo del registro (regla del plugin, 2.20.0): todos los ADR que no son propuesta, con su estado,
-    incluidos los reemplazados, porque cuentan cómo se llegó al diseño."""
-    return [{k: v for k, v in a.items() if not k.startswith("_")}
-            for a in adrs() if a["_estado_raw"] and not a["_estado_raw"].lower().startswith("propuest")]
-
-
 def build_record(notes_path):
     out_path = os.path.join(SRC, "record.json")
     prev = load(out_path)
@@ -970,30 +977,17 @@ def build_record(notes_path):
         rnd["iteraciones"] = [iteration(p) for p in closed_iterations(d)]
         rec["rondas"].append(rnd)
     once_per_view(rec["rondas"])
-    for k in ("evolucion", "referencias"):
-        if k in notes or k in prev:
-            rec[k] = notes.get(k, prev.get(k))
-    annex = adr_annex()
-    if annex:
-        rec["anexo_adrs"] = annex
+    # El registro va hasta el paso 7 de cada iteración, como el caso del libro: sin sección de evolución
+    # ni anexo de ADR (regla del plugin, 2.20.1). Los ADR se quedan en adr/.
+    if "referencias" in notes or "referencias" in prev:
+        rec["referencias"] = notes.get("referencias", prev.get("referencias"))
     return out_path, rec
 
 
-def _verify_adrs(listed, annex):
-    """Cada ADR vigente en la lista del documento; cada ADR no propuesto completo en el anexo."""
-    errors = []
-    for a in adrs():
-        estado = a["_estado_raw"].lower()
-        if re.match(r"(aprobado|heredado)", estado) and a["id"] not in listed:
-            errors.append(f"{a['id']} ({a['estado']}) no está en la lista de ADR del documento")
-        if not estado or estado.startswith("propuest"):
-            continue
-        got = annex.get(a["id"])
-        if not got:
-            errors.append(f"{a['id']} no está en el anexo del registro")
-        elif not got.get("decision") or not got.get("contexto"):
-            errors.append(f"{a['id']} está incompleto en el anexo del registro (falta contexto o decisión)")
-    return errors
+def _verify_adrs(listed):
+    """Cada ADR vigente (aprobado o heredado) en la lista de ADR del documento de arquitectura."""
+    return [f"{a['id']} ({a['estado']}) no está en la lista de ADR del documento" for a in adrs()
+            if re.match(r"(aprobado|heredado)", a["_estado_raw"].lower()) and a["id"] not in listed]
 
 
 def _verify_rest(shown, in_doc):
@@ -1006,19 +1000,17 @@ def _verify_rest(shown, in_doc):
 
 def verify():
     """Comprueba que los dos documentos no pierden nada (regla del plugin, 2.20.0): cada ADR vigente en
-    la lista del documento, cada ADR no propuesto completo en el anexo del registro, cada riesgo abierto
+    la lista del documento, cada riesgo abierto
     en «Riesgos y pendientes» y cada pendiente del tablero en el documento."""
     doc = load(os.path.join(SRC, DOCUMENT_JSON))
-    rec = load(os.path.join(SRC, "record.json"))
     listed = {r[0] for r in doc.get("lista_adr", [])}
-    annex = {a["id"]: a for a in rec.get("anexo_adrs", [])}
     shown = {r["id"] for r in doc.get("riesgos", [])}
     in_doc = [d["id"] for d in (doc.get("pendientes") or {}).get("drivers", [])]
-    errors = _verify_adrs(listed, annex) + _verify_rest(shown, in_doc)
+    errors = _verify_adrs(listed) + _verify_rest(shown, in_doc)
     for e in errors:
         print("ERROR " + e)
     if not errors:
-        print(f"OK lista de ADR ({len(listed)}), anexo del registro ({len(annex)}), "
+        print(f"OK lista de ADR ({len(listed)}), "
               f"riesgos abiertos ({len(shown)}) y pendientes ({len(in_doc)}) completos")
     return 1 if errors else 0
 

@@ -1,6 +1,6 @@
 ---
 name: "record"
-description: "Usar para generar el registro de diseño ADD en Word (.docx): caso de negocio, requisitos del sistema, paso 1 y cada iteración cerrada con sus pasos 2 a 7, sus bocetos y su tabla del paso 7, y la evolución del diseño, con la estructura del caso FCAPS de Cervantes y Kazman. Se genera junto con el documento de arquitectura y con su misma versión."
+description: "Usar para generar el registro de diseño ADD en Word (.docx): caso de negocio, requisitos del sistema, paso 1 y cada iteración cerrada con sus pasos 2 a 7, sus bocetos y su tabla del paso 7, con la estructura del caso FCAPS de Cervantes y Kazman. Se genera junto con el documento de arquitectura y con su misma versión."
 ---
 
 # Registro de diseño ADD (Word)
@@ -46,21 +46,21 @@ Son los del documento de arquitectura: se toman de la tabla `control` de `archit
 | Introducción | Una frase: qué sistema, método (ADD 3.0), cuántas rondas e iteraciones cerradas, y que el diseño vigente está en el documento de arquitectura de la misma versión | `business-case.md`, `requirements.md` y `architecture/add/3-design-process/` |
 | 1. Caso de negocio | Contexto, objetivos, actores y sistemas externos, diagrama de contexto | `business-case.md` §1 |
 | 2. Requisitos del sistema | 2.1 Casos de uso; 2.2 Escenarios de atributos de calidad (ID, atributo, escenario, caso de uso asociado); 2.3 Restricciones; 2.4 Preocupaciones arquitectónicas; 2.5 Supuestos | `requirements.md` §2, tal como está hoy (los elementos "Retirado" se muestran con esa marca) |
-| 3. Proceso de diseño | Por cada ronda: el paso 1 y una subsección por iteración cerrada | `step-1.md` e `it-N.md` |
-| 4. Evolución del diseño | Rondas y qué las abrió; ADR reemplazados o retirados y por cuál. El avance de los drivers no se repite aquí: lo muestra la tabla del paso 7 de cada iteración, como en el caso FCAPS. Los cambios a los requisitos tampoco van: quedan en `business-case.md` y `requirements.md`, y los que afectan al diseño abren una ronda nueva (CK24 §4.2.1) | `step-1.md` de cada ronda, `architecture/add/3-design-process/adr/` |
-| Referencias | Las fuentes citadas | Fijas: CK16, CK24 y las demás que aparezcan |
-| Anexo A. Registros de decisión (regla del plugin, 2.20.0) | Cada ADR completo (contexto, alternativas, decisión y consecuencias), con su estado: aprobados, heredados y reemplazados. Los propuestos no van | `architecture/add/3-design-process/adr/` (`build_json.py record` arma `anexo_adrs`) |
+| 3. Proceso de diseño | Por cada ronda: el paso 1 y una subsección por iteración cerrada, hasta su paso 7 | `step-1.md` e `it-N.md` |
+| 4. Referencias | Las fuentes citadas | Fijas: CK16, CK24 y las demás que aparezcan |
+
+**Nada más (regla del plugin, 2.20.1):** como el caso del libro, el registro termina en el paso 7 de la última iteración cerrada y las referencias. No lleva sección de evolución ni anexo de ADR: los ADR se quedan en `architecture/add/3-design-process/adr/` y los mantiene `design` en cada iteración y ronda; el documento de arquitectura tiene su lista.
 
 **Sección 3, en detalle:**
 - **Rondas:** si hay una sola, la sección 3 no la menciona (3.1 Paso 1, 3.2 Iteración 1, …). Desde la segunda, cada ronda es una subsección (3.1 Ronda 1, 3.1.1 Paso 1, 3.1.2 Iteración 1, …), y el paso 1 de cada ronda nueva empieza con su motivo.
 - **Paso 1:** la tabla "Categoría | Detalles" del caso FCAPS, con la tabla de prioridad de los escenarios dentro de la fila de escenarios; el criterio de "completamente abordado" y la hoja de ruta.
 - **Cada iteración:** fecha de apertura y de cierre; los pasos 2 a 7 en orden, con sus tablas tal como quedaron en `it-N.md`; en el paso 3 de la primera iteración, el diagrama de contexto; en el paso 6, las fotos de la iteración (nunca las vistas vigentes). **Cada vista va completa una sola vez** (regla del plugin): en la iteración que la crea. En las siguientes vuelve completa solo si cambia su estructura (elementos o relaciones), con una línea de qué cambió; si no, queda una línea («Contenedores: igual que en la iteración 1.»). Lo hace `build_json.py` comparando el `.drawio` de cada foto; las secuencias, igual; en el paso 7, la tabla del paso 7 y la revisión del objetivo.
-- **Fuente por paso:** debajo de cada paso, una línea "Fuente:" con la sección del libro, como en el formato del caso FCAPS: paso 2, CK16 §4.3.2.1 y CK24 §4.2.2; paso 3, CK16 §4.3.2.2 y CK24 §4.2.3; paso 4, CK16 §4.3.2.3 y CK24 §4.4; paso 5, CK16 §4.3.2.4 y CK24 §4.5–4.6; paso 6, CK16 §4.3.2.5 y CK24 §4.7; paso 7, CK16 §4.3.2.6 y CK24 §4.8.
+- **Nota por paso** (regla del plugin, 2.20.1): debajo de cada paso, y de cada tabla de las secciones 1 y 2, una línea «Elaboración propia, con el formato de Cervantes y Kazman (2016), cap. 4, sección …»: el contenido es del proyecto; del libro sale solo el formato, el del caso de la 1.ª edición. En los pasos, la línea agrega dónde se describe el paso en la 2.ª edición: paso 2, CK16 §4.3.2.1 y CK24 §4.2.2; paso 3, CK16 §4.3.2.2 y CK24 §4.2.3; paso 4, CK16 §4.3.2.3 y CK24 §4.4; paso 5, CK16 §4.3.2.4 y CK24 §4.5–4.6; paso 6, CK16 §4.3.2.5 y CK24 §4.7; paso 7, CK16 §4.3.2.6 y CK24 §4.8.
 
 Reglas:
 - **Solo lo cerrado.** Una iteración abierta no aparece, ni siquiera parcial. Si hay una, decirlo en una línea.
 - **Copiar, no reescribir.** Los textos y tablas de cada paso se copian de `it-N.md`; si algo está mal, se dice, y se corrige en su archivo con `design`, no aquí.
-- **Las decisiones reemplazadas se quedan.** En la iteración donde se tomaron aparecen tal cual; la evolución dice qué las reemplazó.
+- **Las decisiones reemplazadas se quedan.** En la iteración donde se tomaron aparecen tal cual; la decisión que las reemplaza aparece en la iteración que la tomó.
 - **Sin "[Propuesta]".** Si quedó alguna marca en un archivo cerrado, decirlo: es un error del cierre.
 
 ## Formato de record.json
@@ -72,7 +72,7 @@ El formato completo está en `references/record-json.md`; leerlo antes de escrib
 1. Confirmar que `architecture/add/5-documents/source/document.json` tiene la versión que corresponde; si no, generar primero el documento de arquitectura.
 2. Generar la portada del registro si no existe o si cambió `cover.json`.
 3. Verificar que existan los PNG de las fotos de cada iteración cerrada. Si falta uno, convertir su `.drawio` de la carpeta de la iteración; si no se puede, decirlo y seguir sin esa imagen, marcada como faltante.
-4. Correr `python3 <carpeta de document>/scripts/build_json.py record` desde la raíz del proyecto: arma `record.json` copiando el caso de negocio, los requisitos, el paso 1 y cada iteración cerrada tal como quedaron, y el control del documento de arquitectura. Lo único que escribe el asistente, en `source/record-notes.json` y solo si cambió, es `evolucion` (y `introduccion` si el texto automático no sirve). Después, generar el Word.
+4. Correr `python3 <carpeta de document>/scripts/build_json.py record` desde la raíz del proyecto: arma `record.json` copiando el caso de negocio, los requisitos, el paso 1 y cada iteración cerrada tal como quedaron, y el control del documento de arquitectura. Lo único que escribe el asistente, en `source/record-notes.json`, es `introduccion` si el texto automático no sirve, o `referencias` si se citan otras fuentes. Después, generar el Word.
 5. Verificar (abajo) y devolver la versión y la ruta. Si falla el generador, decir el error en una línea y ofrecer reintentar.
 
 ## Verificación antes de entregar
@@ -87,9 +87,9 @@ pdftoppm -jpeg -r 60 document/ADD-Design-Record-v<version>.pdf <carpeta-temporal
 - [ ] Portada con el título "Registro de diseño ADD"; control del documento igual al del documento de arquitectura de la misma versión.
 - [ ] Tabla de contenido con número en cada entrada y números que coinciden con las páginas.
 - [ ] Secciones 1 y 2 en el orden del caso FCAPS.
-- [ ] Una subsección por iteración cerrada, en orden, con los pasos 2 a 7 completos y su línea "Fuente:".
+- [ ] Una subsección por iteración cerrada, en orden, con los pasos 2 a 7 completos y su línea «Elaboración propia, con el formato de…».
 - [ ] Las fotos de cada iteración tomadas de su propia carpeta; ningún diagrama cortado ni ilegible.
-- [ ] Evolución con las rondas y los ADR reemplazados, sin tabla de cambios a los requisitos.
+- [ ] Termina en el paso 7 de la última iteración cerrada y las referencias: sin evolución ni anexo de ADR.
 - [ ] Ningún título ni encabezado de tabla solo al pie de una página.
 
 ## Fuentes

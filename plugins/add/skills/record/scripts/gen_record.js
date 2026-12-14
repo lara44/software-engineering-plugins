@@ -33,26 +33,32 @@ const spec = S.readerText(JSON.parse(fs.readFileSync(S.inProject(specPath), 'utf
 const outPath = S.resolveOut(process.argv[3], spec.control, 'ADD-Design-Record');
 const baseDir = path.dirname(path.resolve(specPath));
 
-const CK16 = 'Cervantes y Kazman (2016), cap. 4, caso FCAPS';
+// Debajo de cada tabla o paso: el contenido es del proyecto; del libro sale solo el formato (regla del
+// plugin, 2.20.1). El formato es el del caso de la 1.ª edición; cada paso se describe en la 2.ª.
+const CK16 = 'Cervantes y Kazman (2016), cap. 4';
 const CK24 = 'Cervantes y Kazman (2024), cap. 4';
 const FUENTES = {
-  paso1: `${CK16}, sección 4.3.1; ${CK24}, secciones 4.2.1 y 4.3`,
-  paso2: `${CK16}, sección 4.3.2.1; ${CK24}, sección 4.2.2`,
-  paso3: `${CK16}, sección 4.3.2.2; ${CK24}, sección 4.2.3`,
-  paso4: `${CK16}, sección 4.3.2.3; ${CK24}, sección 4.4`,
-  paso5: `${CK16}, sección 4.3.2.4; ${CK24}, secciones 4.5 y 4.6`,
-  paso6: `${CK16}, sección 4.3.2.5; ${CK24}, sección 4.7`,
-  paso7: `${CK16}, sección 4.3.2.6; ${CK24}, sección 4.8`,
+  paso1: ['sección 4.3.1', 'secciones 4.2.1 y 4.3'],
+  paso2: ['sección 4.3.2.1', 'sección 4.2.2'],
+  paso3: ['sección 4.3.2.2', 'sección 4.2.3'],
+  paso4: ['sección 4.3.2.3', 'sección 4.4'],
+  paso5: ['sección 4.3.2.4', 'secciones 4.5 y 4.6'],
+  paso6: ['sección 4.3.2.5', 'sección 4.7'],
+  paso7: ['sección 4.3.2.6', 'sección 4.8'],
 };
 const DEC = ['Decisiones de diseño y ubicación', 'Fundamentación y supuestos'];
 
 function body(k) {
   const { p, paras, parasKeep, bullets, blank, hb, label, source, image, cleanTable, arr, H2, H3, H4, CONTENT_W, Paragraph, TextRun, richRuns } = k;
-  // Celda de razón fundamental: párrafos y, aparte, las alternativas descartadas como lista
-  // ("Alternativa: motivo"), o una frase si no hubo alternativas o fue una sola.
+  const own = (where) => source(`Elaboración propia, con el formato de ${CK16}, ${where}.`, '');
+  const ownStep = (where16, where24) => own(`${where16}; el paso se describe en ${CK24}, ${where24}`);
+  // Celda de razón fundamental: párrafos y, debajo, «Alternativas descartadas:» en cursiva y una viñeta
+  // por alternativa, «alternativa: razón», sin negrita (regla del plugin, 2.20.1); o una frase si no hubo
+  // alternativas o fue una sola.
   const rp = (t) => new Paragraph({ spacing: { after: 80 }, children: richRuns(t) });
+  const noBold = (t) => String(t ?? '').replace(/\*\*/g, '');
   const altP = ([a, m]) => new Paragraph({ numbering: { reference: 'bullets', level: 0 }, spacing: { after: 40 },
-    children: [new TextRun({ text: `${a}: ` }), ...richRuns(String(m).replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase()))] });
+    children: [new TextRun({ text: `${noBold(a)}: ` }), ...richRuns(noBold(m).replace(/^\p{Lu}(?=\p{Ll})/u, (ch) => ch.toLowerCase()))] });
   function razonCell(fund, alts) {
     const kids = arr(fund).map(rp);
     if (Array.isArray(alts) && alts.length && Array.isArray(alts[0])) {
@@ -83,7 +89,7 @@ function body(k) {
   if (arr(cn.actores).length) c.push(label('Actores'), ...bullets(cn.actores));
   if (arr(cn.sistemas_externos).length) c.push(label('Sistemas externos'), ...bullets(cn.sistemas_externos));
   if (cn.diagrama) c.push(image(cn.diagrama, 'Diagrama de contexto del sistema'));
-  c.push(source(`${CK16}, sección 4.1`));
+  c.push(own('sección 4.1'));
 
   // 2. Requisitos del sistema
   const rq = spec.requisitos || {};
@@ -94,21 +100,21 @@ function body(k) {
     if (rq.diagrama_casos_uso) c.push(image(rq.diagrama_casos_uso, 'Diagrama de casos de uso'));
     c.push(cleanTable([['ID', 'Caso de uso', 'Descripción'], ...rq.casos_uso.map((u) => [u.id, u.nombre, u.descripcion])], [900, 2600, CONTENT_W - 3500]));
     if (rq.funcionalidad_primaria) c.push(blank(120), ...paras(rq.funcionalidad_primaria));
-    c.push(source(`${CK16}, sección 4.2.1`));
+    c.push(own('sección 4.2.1'));
   }
   if (arr(rq.escenarios).length) {
     c.push(hb(H3, `2.${rs++} Escenarios de Atributos de Calidad`));
     c.push(cleanTable([['ID', 'Atributo de calidad', 'Escenario', 'Caso de uso asociado'],
       ...rq.escenarios.map((q) => [q.id, q.atributo, q.escenario, q.caso_uso || ''])], [900, 1700, 5060, 1700]));
-    c.push(source(`${CK16}, sección 4.2.2`));
+    c.push(own('sección 4.2.2'));
   }
   if (arr(rq.restricciones).length) {
     c.push(hb(H3, `2.${rs++} Restricciones`));
-    c.push(cleanTable([['ID', 'Restricción'], ...rq.restricciones], W2(1000)), source(`${CK16}, sección 4.2.3`));
+    c.push(cleanTable([['ID', 'Restricción'], ...rq.restricciones], W2(1000)), own('sección 4.2.3'));
   }
   if (arr(rq.preocupaciones).length) {
     c.push(hb(H3, `2.${rs++} Preocupaciones Arquitectónicas`));
-    c.push(cleanTable([['ID', 'Preocupación'], ...rq.preocupaciones], W2(1000)), source(`${CK16}, sección 4.2.4`));
+    c.push(cleanTable([['ID', 'Preocupación'], ...rq.preocupaciones], W2(1000)), own('sección 4.2.4'));
   }
   if (arr(rq.supuestos).length) {
     c.push(hb(H3, `2.${rs++} Supuestos`));
@@ -144,7 +150,7 @@ function body(k) {
       c.push(label('Hoja de ruta'));
       c.push(cleanTable([['Iteración', 'Objetivo', 'Drivers'], ...p1.hoja_ruta], [1300, 3660, 4400]));
     }
-    c.push(source(FUENTES.paso1));
+    c.push(ownStep(...FUENTES.paso1));
 
     arr(rd.iteraciones).forEach((it, ii) => {
       c.push(hb(HL, `${pre}${ii + 2} Iteración ${it.numero}: ${it.titulo}`));
@@ -153,12 +159,12 @@ function body(k) {
       const s2 = it.paso2 || {};
       c.push(label('Paso 2: establecer el objetivo de la iteración'), ...paras(s2.texto));
       arr(s2.drivers).forEach((g) => { if (arr(g.items).length) c.push(new Paragraph({ keepNext: true, spacing: { before: 60, after: 40 }, children: [new TextRun({ text: g.grupo, italics: true })] }), ...bullets(g.items)); });
-      c.push(source(FUENTES.paso2));
+      c.push(ownStep(...FUENTES.paso2));
 
       const s3 = it.paso3 || {};
       c.push(label('Paso 3: elegir los elementos a refinar'), ...(s3.diagrama ? parasKeep : paras)(s3.texto));
       if (s3.diagrama) c.push(image(s3.diagrama, 'Diagrama de contexto, punto de partida del refinamiento'));
-      c.push(source(FUENTES.paso3));
+      c.push(ownStep(...FUENTES.paso3));
 
       const s4 = it.paso4 || {};
       c.push(label('Paso 4: elegir los conceptos de diseño'), ...paras(s4.intro));
@@ -166,7 +172,7 @@ function body(k) {
         const w = W2(3000);
         c.push(cleanTable([DEC, ...s4.decisiones.map(decRow).map(([d, f, a]) => [d, razonCell(f, a)])], w));
       }
-      c.push(...paras(s4.texto), source(FUENTES.paso4));
+      c.push(...paras(s4.texto), ownStep(...FUENTES.paso4));
 
       const s5 = it.paso5 || {};
       c.push(label('Paso 5: instanciar elementos, asignar responsabilidades y definir interfaces'));
@@ -177,7 +183,7 @@ function body(k) {
       }
       c.push(...paras(s5.texto));
       if (s5.preocupaciones_nuevas) c.push(p(`Preocupaciones nuevas: ${s5.preocupaciones_nuevas}`));
-      c.push(source(FUENTES.paso5));
+      c.push(ownStep(...FUENTES.paso5));
 
       const s6 = it.paso6 || {};
       c.push(label('Paso 6: bocetar vistas y registrar las decisiones'), ...paras(s6.texto));
@@ -207,7 +213,7 @@ function body(k) {
           ? cleanTable([['Operación', 'Nombre en el código', 'Descripción'], [`Elemento: ${g.elemento}`, '', ''], ...arr(g.metodos)], [2600, 2600, CONTENT_W - 5200])
           : cleanTable([['Nombre del método', 'Descripción'], [`Elemento: ${g.elemento}`, ''], ...arr(g.metodos)], W2(3000)), blank(120));
       });
-      c.push(source(FUENTES.paso6));
+      c.push(ownStep(...FUENTES.paso6));
 
       const s7 = it.paso7 || {};
       c.push(label('Paso 7: analizar el diseño y revisar el objetivo de la iteración'), ...paras(s7.texto));
@@ -216,31 +222,16 @@ function body(k) {
       }
       if (s7.recorrido) c.push(blank(120), p(`Recorrido del modelo de datos: ${s7.recorrido}`));
       if (s7.revision) c.push(p(`Revisión: ${s7.revision}`));
-      c.push(source(FUENTES.paso7));
+      c.push(ownStep(...FUENTES.paso7));
     });
   });
-
-  // 4. Evolucion
-  const ev = spec.evolucion;
-  if (ev) {
-    c.push(hb(H2, '4. Evolución del Diseño'), ...paras(ev.texto));
-    if (arr(ev.rondas).length) c.push(label('Rondas'), cleanTable([['Ronda', 'Fecha', 'Qué la abrió'], ...ev.rondas], [1100, 1500, CONTENT_W - 2600]));
-    if (arr(ev.adrs_reemplazados).length) c.push(label('ADR reemplazados o retirados'), cleanTable([['ADR', 'Estado', 'Reemplazado por', 'Fecha'], ...ev.adrs_reemplazados], [1600, 2600, 3260, 1900]));
-    c.push(blank());
-  }
 
   const refs = arr(spec.referencias).length ? spec.referencias : [
     'Cervantes, H., & Kazman, R. (2016). Designing software architectures: A practical approach. Addison-Wesley.',
     'Cervantes, H., & Kazman, R. (2024). Designing software architectures: A practical approach (2.ª ed.). Addison-Wesley.',
   ];
-  c.push(hb(H2, `${ev ? 5 : 4}. Referencias`), ...paras(refs));
-  // Anexo A (regla del plugin, 2.20.0): todos los ADR completos, con su estado, incluidos los reemplazados.
-  const annex = arr(spec.anexo_adrs);
-  if (annex.length) {
-    c.push(hb(H2, 'Anexo A. Registros de Decisión (ADR)'),
-      p('Cada decisión que se tomó comparando alternativas, completa y con su estado. Los ADR reemplazados se conservan: muestran cómo llegó el diseño a su forma actual. El documento de arquitectura lista los vigentes.'));
-    annex.forEach((a, i) => c.push(k.adrTable(a), blank(i === annex.length - 1 ? 200 : 260)));
-  }
+  // El registro termina en las referencias: sin evolución ni anexo de ADR, como el caso del libro (2.20.1).
+  c.push(hb(H2, '4. Referencias'), ...paras(refs));
   return c;
 }
 

@@ -190,7 +190,7 @@ function makeKit(baseDir, figures = {}) {
   // Etiqueta en negrita que abre un bloque (por ejemplo, un paso de ADD), sin entrar en la tabla de contenido.
   const label = (text) => new Paragraph({ keepNext: true, spacing: { before: 200, after: 100 }, children: [new TextRun({ text, bold: true })] });
   // Linea de fuente: cursiva gris pequena debajo de un bloque.
-  const source = (text) => new Paragraph({ spacing: { before: 40, after: 200 }, children: [new TextRun({ text: `Fuente: ${text}`, italics: true, size: 16, color: '595959' })] });
+  const source = (text, lead = 'Fuente: ') => new Paragraph({ spacing: { before: 40, after: 200 }, children: [new TextRun({ text: `${lead}${text}`, italics: true, size: 16, color: '595959' })] });
   // Figura (regla del plugin, 2.19.0): todas usan el mismo alto útil de la hoja (IMG_H). Desde la
   // 2.20.0 no hay páginas horizontales: una vista ancha se reduce al ancho de la hoja vertical.
   // Debajo, su pie y su «Nota.» (figures[ruta].nota), si la tiene, en la misma página que la imagen.

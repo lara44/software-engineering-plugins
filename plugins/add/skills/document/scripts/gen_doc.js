@@ -75,9 +75,9 @@ function body(k) {
     c.push(hb(H3, `3.${sub++} Tácticas por Atributo`), p('Tácticas de calidad aplicadas en el diseño, agrupadas por el atributo que atienden.'));
     c.push(cleanTable([['Atributo', 'Táctica', 'Escenarios', 'ADR'], ...spec.tacticas], [2200, 3200, 2000, CONTENT_W - 7400]), blank());
   }
-  // Lista de ADR (regla del plugin, 2.20.0): los ADR completos están en el anexo del registro de diseño.
+  // Lista de ADR (regla del plugin, 2.20.0): los ADR completos están en la carpeta adr/ del repositorio (2.20.1).
   if (arr(spec.lista_adr).length) {
-    c.push(hb(H3, `3.${sub++} Registros de Decisión (ADR)`), p('Decisiones que se tomaron comparando alternativas viables. Cada una está completa, con su contexto, sus alternativas y sus consecuencias, en el anexo del registro de diseño ADD.'),
+    c.push(hb(H3, `3.${sub++} Registros de Decisión (ADR)`), p('Decisiones que se tomaron comparando alternativas viables. Cada una está completa, con su contexto, sus alternativas y sus consecuencias, en la carpeta adr/ del repositorio del proyecto.'),
       cleanTable([['ADR', 'Tema', 'Decisión', 'Drivers'], ...spec.lista_adr], [1100, 3000, 3200, CONTENT_W - 7300]), blank());
   }
 

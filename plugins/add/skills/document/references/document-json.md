@@ -72,7 +72,7 @@ De dónde sale cada clave:
 - `decisiones`: decisiones vigentes de las iteraciones cerradas (pasos 4 y 5). Sin citar ADR. Sin `stack`: desde la 2.20.0 va en `herramientas` (si llega `stack`, `build_json.py` lo pasa a `herramientas`).
 - `herramientas` (regla del plugin, 2.20.0): filas [categoría, herramientas, fuente] con lo **decidido** en las iteraciones; la fuente es el ADR o la iteración. Lo que sigue por decidir dice «Pendiente, ver la sección de pendientes» y no copia la fila del backlog. Lo que nadie decidió no va.
 - `vistas`: `architecture/add/3-design-process/views/images/` y `architecture/add/3-design-process/views/development-view.md`. El texto de cada vista resume las responsabilidades de sus elementos (tablas del paso 6 de las iteraciones que la cambiaron).
-- `lista_adr` (regla del plugin, 2.20.0): una fila por ADR aprobado o heredado: número, título, lo elegido (la alternativa marcada «elegida» o la primera frase de la decisión) y los drivers de su evidencia. Los ADR completos van en el anexo del registro (`record.json`, `anexo_adrs`).
+- `lista_adr` (regla del plugin, 2.20.0): una fila por ADR aprobado o heredado: número, título, lo elegido (la alternativa marcada «elegida» o la primera frase de la decisión) y los drivers de su evidencia. Los ADR completos se quedan en la carpeta `adr/` del repositorio; el registro no los lleva (2.20.1).
 - `riesgos` (regla del plugin, 2.20.0): las filas abiertas de `architecture/add/3-design-process/risks.md`; si no hay, se omite.
 - `tacticas`: filas [atributo, táctica, escenarios, ADR o "—"] tomadas de las decisiones vigentes nombradas como táctica en las iteraciones cerradas; si no hay, se omite.
 - `trazabilidad`: una fila por driver vigente (casos de uso, escenarios, restricciones y preocupaciones): [driver, decisiones, elementos, vistas], tomada de las tablas de los pasos 4 a 6 de las iteraciones cerradas; un driver sin decisión aparece con "—".
@@ -80,4 +80,4 @@ De dónde sale cada clave:
 - `pendientes`: filas de `kanban.md` de la última ronda que no están en "Completamente abordado" ni "Descartado"; si no hay, se omite.
 
 - `diagrama` de cualquier vista (regla del plugin): una ruta de imagen o, si la vista tiene varias páginas, una lista `[{"imagen": "<ruta>", "titulo": "Página 1: <qué muestra>"}]`; cada página va a ancho completo con su título debajo, en el orden de la lista.
-- Los ADR heredados (regla del plugin) entran a `lista_adr` como los demás; en el anexo del registro van sin la fila de alternativas.
+- Los ADR heredados (regla del plugin) entran a `lista_adr` como los demás; como no tienen alternativa «elegida», su decisión es la primera frase.
