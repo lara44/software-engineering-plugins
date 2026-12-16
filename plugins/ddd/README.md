@@ -34,7 +34,7 @@ Event Storming: mi-proyecto
 
 **El tablero** es un solo archivo `.drawio`: cada paso en su propia página (las pestañas de draw.io), con la terminología y el proceso del taller a la izquierda y el tablero del paso a la derecha. Lo puedes abrir y ajustar a mano en draw.io o en VS Code.
 
-**Borradores y aprobación:** el paso en curso se trabaja en `domain/drafts/`. Al aprobarlo, el borrador pasa a `domain/` y se exporta la imagen de ese paso (`domain/images/step-N.png`).
+**Borradores y aprobación:** el paso en curso se trabaja en `architecture/ddd/drafts/`. Al aprobarlo, el borrador pasa a `architecture/ddd/` y se exporta la imagen de ese paso (`architecture/ddd/images/step-N.png`).
 
 ## Inicio rápido
 
@@ -43,7 +43,7 @@ Event Storming: mi-proyecto
    /plugin marketplace add lara44/software-engineering-plugins
    /plugin install ddd@luisrojas-plugins
    ```
-2. Pon en `inputs/` lo que tengas del negocio: caracterización, entrevistas, formatos, actas.
+2. Pon en `sources/` lo que tengas del negocio: caracterización, entrevistas, formatos, actas.
 3. Abre Claude Code en la carpeta y escribe **"Hagamos el Event Storming de este proyecto"**, o usa `/ddd:start`.
 
 Para retomar otro día, abre la misma carpeta y escribe **"¿En qué vamos con el Event Storming?"**.
@@ -52,15 +52,16 @@ Para retomar otro día, abre la misma carpeta y escribe **"¿En qué vamos con e
 
 ```
 <proyecto>/
-├── inputs/
-├── questions.md                  ← preguntas para el negocio (puntos por confirmar)
-└── domain/
-    ├── event-storming.md         ← estado de cada paso y su resumen
-    ├── event-storming.json       ← modelo aprobado
-    ├── event-storming.drawio     ← tablero aprobado, una página por paso
-    ├── data.md                   ← datos por evento (al aprobar el paso 6)
-    ├── images/step-N.png         ← imagen de cada paso aprobado
-    └── drafts/                   ← el paso en curso, hasta su aprobación
+├── sources/                          ← insumos del negocio
+│   └── questions.md                  ← preguntas para el negocio (puntos por confirmar)
+└── architecture/
+    └── ddd/
+        ├── event-storming.md         ← estado de cada paso y su resumen
+        ├── event-storming.json       ← modelo aprobado
+        ├── event-storming.drawio     ← tablero aprobado, una página por paso
+        ├── data.md                   ← datos por evento (al aprobar el paso 6)
+        ├── images/step-N.png         ← imagen de cada paso aprobado
+        └── drafts/                   ← el paso en curso, hasta su aprobación
 ```
 
 ## Skills del plugin
@@ -75,7 +76,7 @@ Cada skill se llama con el nombre del plugin delante (`/ddd:<skill>`).
 
 ## Con el plugin `add`
 
-Si también usas el plugin `add` (ADD 3.0), los dos comparten `inputs/` y `questions.md`, y `domain/event-storming.md` sirve de insumo para el proceso de diseño: cada contexto es candidato a módulo. Ninguno de los dos depende del otro.
+Si también usas el plugin `add` (ADD 3.0), los dos comparten `sources/` y `sources/questions.md`, y `architecture/ddd/event-storming.md` sirve de insumo para el proceso de diseño: cada contexto es candidato a módulo. Ninguno de los dos depende del otro.
 
 ## Requisitos
 

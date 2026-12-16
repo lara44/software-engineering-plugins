@@ -13,7 +13,7 @@ Dibuja el taller completo en **un solo `.drawio`**, como en un tablero de pared:
 
 Los pasos 2 a 7 son el flujo (la línea de tiempo). **El paso 8 no tiene línea de tiempo:** es la vista de contextos delimitados, un óvalo por contexto con sus agregados consolidados (ver «Paso 8: contextos delimitados»).
 
-La imagen de un paso (`domain/images/step-N.png`) se exporta **solo al aprobarlo**, y contiene solo el tablero de ese paso, sin el panel ni el título.
+La imagen de un paso (`architecture/ddd/images/step-N.png`) se exporta **solo al aprobarlo**, y contiene solo el tablero de ese paso, sin el panel ni el título.
 
 ## Generador
 
@@ -21,22 +21,22 @@ El generador está en `scripts/es_drawio.py`, dentro de la carpeta de esta skill
 
 ```bash
 # dibujar el paso N en el borrador, conservando las páginas aprobadas
-python3 <carpeta-de-esta-skill>/scripts/es_drawio.py build domain/drafts/event-storming.json --paso N \
-    --base domain/event-storming.drawio --out domain/drafts/event-storming.drawio
+python3 <carpeta-de-esta-skill>/scripts/es_drawio.py build architecture/ddd/drafts/event-storming.json --paso N \
+    --base architecture/ddd/event-storming.drawio --out architecture/ddd/drafts/event-storming.drawio
 
 # paso 1 (todavía no hay tablero aprobado): sin --base
-python3 <carpeta-de-esta-skill>/scripts/es_drawio.py build domain/drafts/event-storming.json --paso 1 \
-    --out domain/drafts/event-storming.drawio
+python3 <carpeta-de-esta-skill>/scripts/es_drawio.py build architecture/ddd/drafts/event-storming.json --paso 1 \
+    --out architecture/ddd/drafts/event-storming.drawio
 
 # al aprobar: exportar la imagen del paso N (requiere draw.io Desktop)
-python3 <carpeta-de-esta-skill>/scripts/es_drawio.py export domain/event-storming.drawio --paso N \
-    --out domain/images/step-N.png
+python3 <carpeta-de-esta-skill>/scripts/es_drawio.py export architecture/ddd/event-storming.drawio --paso N \
+    --out architecture/ddd/images/step-N.png
 
 # paso 8: si el arquitecto acomodó los óvalos a mano, guardar su ubicación en el modelo antes de volver a dibujar
-python3 <carpeta-de-esta-skill>/scripts/es_drawio.py layout domain/drafts/event-storming.drawio domain/drafts/event-storming.json
+python3 <carpeta-de-esta-skill>/scripts/es_drawio.py layout architecture/ddd/drafts/event-storming.drawio architecture/ddd/drafts/event-storming.json
 
 # al aprobar el paso 6: tabla de datos por evento
-python3 <carpeta-de-esta-skill>/scripts/es_drawio.py data domain/event-storming.json --out domain/data.md
+python3 <carpeta-de-esta-skill>/scripts/es_drawio.py data architecture/ddd/event-storming.json --out architecture/ddd/data.md
 ```
 
 Cómo trabaja `build`:
@@ -44,7 +44,7 @@ Cómo trabaja `build`:
 - **Sin `--base`**, crea el tablero con la página del paso N.
 - Un tablero del formato anterior (una sola página con una capa por paso) se convierte solo: cada capa pasa a su propia página, con sus ajustes a mano.
 
-Cómo trabaja `export`: toma del `.drawio` solo el tablero de la página del paso N, la exporta con draw.io Desktop (`drawio -x -f png -s 2`) y la recorta al contenido. Si draw.io Desktop no está, deja en una carpeta temporal un `.drawio` con solo ese paso y dice cómo exportarlo desde el editor (Archivo › Exportar como › PNG, escala 200 %). Para revisar un borrador, exportar a una carpeta temporal fuera del proyecto, nunca a `domain/images/`.
+Cómo trabaja `export`: toma del `.drawio` solo el tablero de la página del paso N, la exporta con draw.io Desktop (`drawio -x -f png -s 2`) y la recorta al contenido. Si draw.io Desktop no está, deja en una carpeta temporal un `.drawio` con solo ese paso y dice cómo exportarlo desde el editor (Archivo › Exportar como › PNG, escala 200 %). Para revisar un borrador, exportar a una carpeta temporal fuera del proyecto, nunca a `architecture/ddd/images/`.
 
 **No se ajustan coordenadas a mano para corregir el dibujo del paso en curso:** se corrige el modelo (línea, columna, `below` o `flows`) y se vuelve a dibujar. El script avisa con `AVISO` cuando dos flechas se cruzan, dos contextos se superponen o una flecha va hacia atrás; con un aviso, el paso no se presenta hasta corregir el modelo.
 
@@ -105,7 +105,7 @@ El flujo ya quedó en los pasos 2 a 7. Para cerrar el taller se **quita la líne
 - **La ubicación que fija el arquitecto manda.** Si el arquitecto mueve los óvalos en draw.io, antes de volver a dibujar se guarda su ubicación con `layout` (queda en `context_layout` del modelo). Desde ahí, el script respeta esas posiciones y solo reacomoda el contenido de cada óvalo, las flechas y los nombres. Si un contexto sin ubicación fijada aparece después, se ubica solo junto a los demás. Si dos óvalos fijados se enciman (porque cambió su contenido), el script avisa para correr uno en draw.io.
 - **Las relaciones las confirma el arquitecto.** Van en `relations` del modelo: solo las que de verdad disparan algo en otro contexto (no el orden en que se configura el sistema). Sin `relations`, el script las saca del flujo y avisa que hay que confirmarlas.
 
-## Modelo (`domain/event-storming.json`)
+## Modelo (`architecture/ddd/event-storming.json`)
 
 ```json
 {

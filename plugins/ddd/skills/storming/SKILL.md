@@ -1,6 +1,6 @@
 ---
 name: "storming"
-description: "Usar para conducir cada paso del taller de Event Storming (eventos, línea de tiempo, comandos, usuarios y sistemas externos, políticas, datos, agregados y contextos de negocio) a partir de la caracterización del negocio en inputs/, trabajando el paso en curso en domain/drafts/ hasta su aprobación. La activa start; también aplica a 'agrega los comandos', 'revisa las políticas', 'cambia los contextos'."
+description: "Usar para conducir cada paso del taller de Event Storming (eventos, línea de tiempo, comandos, usuarios y sistemas externos, políticas, datos, agregados y contextos de negocio) a partir de la caracterización del negocio en sources/, trabajando el paso en curso en architecture/ddd/drafts/ hasta su aprobación. La activa start; también aplica a 'agrega los comandos', 'revisa las políticas', 'cambia los contextos'."
 ---
 
 # Taller de Event Storming
@@ -11,8 +11,8 @@ El arquitecto decide; Claude propone desde la evidencia, pregunta y verifica la 
 
 ## Principios
 
-1. **Desde la evidencia.** Todo elemento sale de lo que hay en `inputs/` (caracterización, entrevistas, formatos, actas). Cada evento, política y dato dice de qué hallazgo sale.
-2. **No inventar.** Lo que Claude propone sin respaldo en los insumos se marca `[Propuesta]` en `event-storming.md`. Una regla del negocio que nadie confirmó se marca como punto por confirmar (`hotspot`) en el tablero y su pregunta va a `questions.md`.
+1. **Desde la evidencia.** Todo elemento sale de lo que hay en `sources/` (caracterización, entrevistas, formatos, actas). Cada evento, política y dato dice de qué hallazgo sale.
+2. **No inventar.** Lo que Claude propone sin respaldo en los insumos se marca `[Propuesta]` en `event-storming.md`. Una regla del negocio que nadie confirmó se marca como punto por confirmar (`hotspot`) en el tablero y su pregunta va a `sources/questions.md`.
 3. **Entrevista breve.** Por ronda: 1–2 líneas de lo entendido y 2–3 preguntas, siempre con una propuesta concreta para aceptar o ajustar.
 4. **Un paso a la vez.** Cada paso agrega un solo tipo de elemento y tiene su propia aprobación. No se adelantan elementos de pasos futuros.
 5. **Lenguaje del negocio.** Los nombres salen de cómo habla el negocio y de sus formatos, no de la tecnología.
@@ -21,7 +21,7 @@ El arquitecto decide; Claude propone desde la evidencia, pregunta y verifica la 
 ## Archivos
 
 ```
-domain/
+architecture/ddd/
 ├── event-storming.md         ← índice: estado de cada paso y su resumen (lo actualiza esta skill)
 ├── event-storming.json       ← modelo aprobado
 ├── event-storming.drawio     ← tablero aprobado: un solo archivo, una página por paso
@@ -35,18 +35,18 @@ El tablero lo genera la skill `board`, que se carga en cada paso. Es **un solo `
 
 ## Ciclo de un paso
 
-1. **Abrir el borrador.** Si `domain/drafts/` no tiene el paso en curso, copiar ahí `domain/event-storming.json` (en el paso 1, crearlo) y trabajar solo sobre esa copia. Marcar el paso "En curso" en `event-storming.md`.
+1. **Abrir el borrador.** Si `architecture/ddd/drafts/` no tiene el paso en curso, copiar ahí `architecture/ddd/event-storming.json` (en el paso 1, crearlo) y trabajar solo sobre esa copia. Marcar el paso "En curso" en `event-storming.md`.
 2. **Proponer y preguntar.** Con la entrevista breve, agregar al modelo del borrador solo los elementos de este paso.
 3. **Dibujar** con la skill de estilo, sobre el tablero aprobado, para conservar las páginas de los pasos anteriores tal como quedaron (incluidos los ajustes que el arquitecto haya hecho a mano en draw.io):
    ```bash
-   python3 <skill de estilo>/scripts/es_drawio.py build domain/drafts/event-storming.json --paso N \
-       --base domain/event-storming.drawio --out domain/drafts/event-storming.drawio
+   python3 <skill de estilo>/scripts/es_drawio.py build architecture/ddd/drafts/event-storming.json --paso N \
+       --base architecture/ddd/event-storming.drawio --out architecture/ddd/drafts/event-storming.drawio
    ```
    En el paso 1 no hay base: se omite `--base`.
 4. **Verificar antes de mostrar.** Si el script da un `AVISO` (flechas que se cruzan, contextos que se superponen), reorganizar el modelo según las reglas de disposición de la skill de estilo y volver a dibujar: un tablero con avisos no se presenta. Luego exportar el tablero del paso a un PNG **fuera del proyecto** (en una carpeta temporal) y revisarlo con la herramienta de lectura de imágenes: tarjetas superpuestas, flechas que cruzan tarjetas o se montan una sobre otra, contextos que se enciman, textos que no caben. Corregir el modelo y volver a dibujar hasta que pase. Si no hay forma de exportar, decirlo y pedir al arquitecto que revise el borrador en su editor.
-5. **Presentar.** Un resumen de 3–5 líneas de lo que agregó el paso, la ruta `domain/drafts/event-storming.drawio` para abrirla en draw.io o en VS Code, y los puntos por confirmar. Las imágenes del proyecto no se generan todavía: se exportan al aprobar.
+5. **Presentar.** Un resumen de 3–5 líneas de lo que agregó el paso, la ruta `architecture/ddd/drafts/event-storming.drawio` para abrirla en draw.io o en VS Code, y los puntos por confirmar. Las imágenes del proyecto no se generan todavía: se exportan al aprobar.
 6. **Ajustes.** Los cambios que pide el arquitecto en la conversación se hacen en el modelo y se vuelve a dibujar. Si el arquitecto movió tarjetas a mano en el borrador, preguntar antes de volver a dibujar: dibujar de nuevo reemplaza la página de este paso.
-7. **Cierre.** Cuando se cumple el criterio del paso, decirlo al orquestador para que pida la aprobación. Al aprobarse, el orquestador mueve el borrador a `domain/` y exporta la imagen.
+7. **Cierre.** Cuando se cumple el criterio del paso, decirlo al orquestador para que pida la aprobación. Al aprobarse, el orquestador mueve el borrador a `architecture/ddd/` y exporta la imagen.
 
 ## Pasos
 
@@ -98,7 +98,7 @@ Cada paso sigue el ciclo anterior. Lo que agrega cada uno:
 - Para cada evento, los datos que necesita para registrarse y su fuente (campo de un formato, entrevista, propuesta).
 - Conservar lo que el negocio ya registra y agregar solo lo que hoy se pierde y hace falta para el propósito del sistema.
 - **Datos personales mínimos:** pedir solo lo necesario. Si el insumo trae más, preguntar si de verdad hace falta antes de incluirlo.
-- En el tablero, los datos van en una tarjeta verde sobre el comando de cada evento, solo en la página de este paso: desde el paso 7 no se dibujan, para no recargar el tablero. Al aprobar, también se genera `domain/data.md` con la tabla evento, datos y fuente; es el detalle de los datos para los pasos siguientes.
+- En el tablero, los datos van en una tarjeta verde sobre el comando de cada evento, solo en la página de este paso: desde el paso 7 no se dibujan, para no recargar el tablero. Al aprobar, también se genera `architecture/ddd/data.md` con la tabla evento, datos y fuente; es el detalle de los datos para los pasos siguientes.
 
 ### 7. Agregados
 - Sobre cada comando, la unidad con responsabilidad única que protege las invariantes de la operación.
@@ -118,7 +118,7 @@ Cada paso sigue el ciclo anterior. Lo que agrega cada uno:
 ```
 # Event Storming — <dominio>
 Fecha: <última actualización>
-Insumos: <lista de archivos de inputs/>
+Insumos: <lista de archivos de sources/>
 
 | # | Paso | Estado | Notas |
 |---|------|--------|-------|
@@ -135,7 +135,7 @@ Insumos: <lista de archivos de inputs/>
 ## Paso 6. Datos              enlace a data.md
 ## Paso 7. Agregados          tabla: Agregado | Eventos | Invariantes
 ## Paso 8. Contextos          tabla: Contexto | Agregados | Subdominio | Parte del sistema
-## Puntos por confirmar       lo marcado como hotspot, con su pregunta en questions.md
+## Puntos por confirmar       lo marcado como hotspot, con su pregunta en sources/questions.md
 ## Cambios posteriores a la aprobación   tabla: Fecha | Paso | Cambio | Origen
 ```
 
@@ -154,7 +154,7 @@ La tabla de estados es la que lee el orquestador. Estados válidos: Pendiente, E
 | 7 | Todo agregado tiene invariantes; los cálculos y reportes son vistas de consulta. |
 | 8 | Todo evento pertenece a un contexto; el dominio central está señalado; los contextos no se enciman; las relaciones entre contextos están confirmadas en `relations`. |
 
-En todos: el tablero del borrador fue revisado visualmente después de su último cambio, y cada punto por confirmar tiene su pregunta en `questions.md`.
+En todos: el tablero del borrador fue revisado visualmente después de su último cambio, y cada punto por confirmar tiene su pregunta en `sources/questions.md`.
 
 ## Cambios después de aprobar
 
