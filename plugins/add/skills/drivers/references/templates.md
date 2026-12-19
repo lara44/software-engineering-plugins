@@ -12,6 +12,7 @@ Cada sección vive en su carpeta dentro de `architecture/add/`, con sus diagrama
 Estado: borrador | aprobado · AAAA-MM-DD
 
 Insumos: <archivo 1> · <archivo 2>
+Escala de respaldo: <solo si el proyecto usa niveles de respaldo: cada nivel y qué significa>
 
 ## 1. Caso de negocio
 

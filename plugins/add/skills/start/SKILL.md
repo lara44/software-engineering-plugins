@@ -160,7 +160,7 @@ Cada estado se demuestra con un archivo. El orquestador solo reconoce un estado 
 | Sección 4 | pendiente → aprobado | `Estado:` de `architecture/add/4-analysis/validation.md` | pendiente → aprobado | `analysis` | diseño terminado y aprobación explícita |
 | Documentos | — | archivos `vX` en `architecture/add/5-documents/` y "Último documento generado" en `status.md` | generar | `document` y `record` | no depende de estados; usa solo lo cerrado y aprobado |
 
-Lo cerrado no tiene transiciones de salida: una iteración cerrada, sus fotos y un ADR reemplazado no vuelven a ningún estado anterior. La ventana de corrección de la última iteración cerrada (`references/changes-after-approval.md`) corrige su forma sin reabrirla.
+Lo cerrado no tiene transiciones de salida: una iteración cerrada, sus fotos y un ADR reemplazado no vuelven a ningún estado anterior. La ventana de corrección de la última iteración cerrada (`references/changes-after-approval.md`) corrige su forma, o le lleva una corrección aprobada de las secciones 1 y 2 (2.20.2), sin reabrirla.
 
 ## Contratos de las skills
 
@@ -174,8 +174,7 @@ Si algo falla o no coincide (`status.md` contra los archivos, una pieza que no e
 
 El proyecto separa lo que **recibe** de lo que **produce**:
 - `sources/` guarda las fuentes del proyecto y `sources/questions.md`. Es conocimiento del proyecto, no de un método: la comparten todos los métodos y plugins (por ejemplo, `ddd`).
-- `architecture/` agrupa la arquitectura por método. Este plugin trabaja en `architecture/add/`; otro método (4+1, arc42) tendría su carpeta al lado.
-- `domain/` es del modelado del dominio (por ejemplo, `domain/ddd/` del plugin `ddd`). Este plugin lo lee como insumo y nunca lo modifica.
+- `architecture/` agrupa la arquitectura por método. Este plugin trabaja en `architecture/add/`; el Event Storming del plugin `ddd` va en `architecture/ddd/` (desde la `ddd` 0.2.0; antes, `domain/`), y otro método (4+1, arc42) tendría su carpeta al lado. Este plugin lee `architecture/ddd/` como insumo y nunca lo modifica.
 
 Dentro de `architecture/add/` hay una carpeta por sección, en el orden de los casos de estudio de *Designing Software Architectures: A Practical Approach* (2.ª ed., Cervantes y Kazman). Los nombres de carpetas y archivos van en inglés; el contenido, en el idioma del proyecto.
 
@@ -184,8 +183,8 @@ Dentro de `architecture/add/` hay una carpeta por sección, en el orden de los c
 ├── sources/                 ← fuentes del proyecto: anteproyecto, caracterizaciones, actas, entrevistas, formatos reales
 │   └── questions.md         ← lo que hay que confirmar con los interesados (todas las secciones y plugins)
 ├── .source-text/            ← texto de las fuentes, derivado (ver "Leer las fuentes"); se regenera, no se edita
-├── domain/                  ← modelado del dominio (otro plugin); solo se lee
 └── architecture/
+    ├── ddd/                 ← Event Storming del plugin ddd; solo se lee
     └── add/
         ├── status.md            ← estado del proceso
         ├── 1-business-case/

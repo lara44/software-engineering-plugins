@@ -85,7 +85,7 @@ Proponer todo en una sola respuesta, con la tabla del mapa reducida a lo que hay
 
 **Si se interrumpe.** Una carpeta `architecture/add/` junto a archivos de la 2.0 o la 2.1 en la raíz es una reorganización a medias. Al retomar, decir qué ya está en su lugar y qué falta, y seguir desde ahí con el mismo mapa; nunca mover dos veces ni sobrescribir un archivo que ya está en su destino. Si un archivo existe en los dos lugares con contenido distinto, no elegir: mostrar la diferencia y preguntar.
 
-**Plugin `ddd`.** Si el proyecto tiene `domain/` del plugin `ddd` en su estructura anterior (`domain/event-storming.md` sin `domain/ddd/`), no se toca aquí: lo reorganiza `ddd` al retomarlo. Mientras tanto, `add` lo lee donde esté.
+**Plugin `ddd`.** Si el proyecto tiene `domain/` del plugin `ddd` 0.1.0, no se toca aquí: lo mueve `ddd` (desde la 0.2.0) a `architecture/ddd/` al retomarlo, con aprobación del arquitecto. Mientras tanto, `add` lo lee donde esté.
 
 ## Desde la versión 1.x
 
