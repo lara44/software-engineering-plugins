@@ -84,6 +84,8 @@ function body(k) {
   // 1. Caso de negocio
   const cn = spec.caso_negocio || {};
   c.push(hb(H2, '1. Caso de Negocio'));
+  // Leyenda de la escala de respaldo del proyecto (regla del plugin, 2.20.2), si el texto usa niveles.
+  if (cn.escala_respaldo) c.push(p(`Nivel de respaldo: ${cn.escala_respaldo}`));
   c.push(...paras(cn.contexto));
   if (arr(cn.objetivos).length) c.push(label('Objetivos'), ...bullets(cn.objetivos));
   if (arr(cn.actores).length) c.push(label('Actores'), ...bullets(cn.actores));

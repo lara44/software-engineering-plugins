@@ -35,8 +35,8 @@ El plugin separa lo que el proyecto **recibe** de lo que **produce** (regla del 
 mi-proyecto/
 ├── sources/                 ← tus fuentes (actas, RFP, entrevistas, formatos) y questions.md
 ├── .source-text/            ← el texto de tus fuentes, convertido una sola vez, con un índice
-├── domain/                  ← modelo de dominio de otro plugin, como ddd (solo se lee)
 └── architecture/
+    ├── ddd/                 ← Event Storming del plugin ddd (solo se lee)
     └── add/
         ├── status.md
         ├── 1-business-case/

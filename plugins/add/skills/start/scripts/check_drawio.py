@@ -13,6 +13,8 @@ Informa, con el texto de cada elemento:
 - aire de más: un grupo (caja punteada) mucho más grande que lo que contiene, o grupos
   hermanos separados más de lo necesario;
 - cajas del mismo tipo ([Component], [Container]…) con tamaños distintos;
+- ERROR si el .drawio tiene elementos, textos o estilos que su spec no produce (regla del plugin, 2.20.2):
+  se regenera desde el spec junto a él y se compara; la geometría no cuenta;
 - ERROR si la letra impresa baja de 5 pt (o de la excepción aceptada en el spec, "min_pt_aceptado"),
   con la hoja de architecture/add/page.json, el lado que manda y el pie de figura; y aviso si la
   vista tiene varias páginas (reglas del plugin: una vista, una página; letra legible).
@@ -39,6 +41,8 @@ import edge_refs  # regla del plugin: flechas hacia elementos que existen
 from project_path import inside  # regla del plugin: solo dentro del proyecto
 import json
 import os
+import subprocess
+from pathlib import Path
 import page_config  # regla del plugin: la hoja sale de architecture/add/page.json
 
 
@@ -425,8 +429,74 @@ def size_notes(path, pgs):
     return out
 
 
+GENERATORS = ("c4/scripts/c4_drawio.py", "c4/scripts/seq_drawio.py", "c4/scripts/usecase_drawio.py",
+              "aws/scripts/aws_drawio.py", "data/scripts/db_drawio.py")
+SKILLS = Path(__file__).resolve().parents[2]
+
+
+def cell_map(path):
+    """{id: (texto, estilo)} de todas las páginas, sin la geometría."""
+    out = {}
+    for name, cells in pages(path):
+        for cid, c in cells.items():
+            if cid in ("0", "1"):
+                continue
+            out[f"{name}/{cid}"] = (c.get("value") or "", c.get("style") or "")
+    return out
+
+
+def regenerated(path):
+    """El .drawio que sale de su spec con el generador que corresponde, o None si no tiene spec. Se prueban
+    los generadores del plugin y se queda el que más se parece (el spec no dice cuál es)."""
+    stem = os.path.splitext(path)[0]
+    if not os.path.isfile(stem + ".spec.json"):
+        return None
+    folder, base = os.path.dirname(path) or ".", os.path.basename(stem)
+    tmp = base + ".hand-check.drawio"
+    best = None
+    for g in GENERATORS:
+        gen = SKILLS / g
+        if not gen.is_file():
+            continue
+        try:
+            subprocess.run([sys.executable, str(gen), base + ".spec.json", tmp], cwd=folder,
+                           capture_output=True, timeout=120, check=False)
+            got = cell_map(os.path.join(folder, tmp))
+        except (OSError, ValueError, ET.ParseError, subprocess.SubprocessError):
+            continue
+        finally:
+            if os.path.exists(os.path.join(folder, tmp)):
+                os.remove(os.path.join(folder, tmp))
+        score = len(set(got) ^ set(cell_map(path)))
+        if best is None or score < best[0]:
+            best = (score, got)
+    return best[1] if best else None
+
+
+def hand_edits(path):
+    """El .drawio no se edita a mano: se cambia el spec y se regenera (regla del plugin; revisión en código
+    desde la 2.20.2). ERROR si tiene elementos, textos o estilos que su spec no produce; la geometría (mover
+    una caja) no se revisa."""
+    gen = regenerated(path)
+    if gen is None:
+        return []
+    now = cell_map(path)
+    extra = [cid.split("/", 1)[1] for cid in now if cid not in gen]
+    missing = [cid.split("/", 1)[1] for cid in gen if cid not in now]
+    text = [cid.split("/", 1)[1] for cid in now if cid in gen and plain(now[cid][0]) != plain(gen[cid][0])]
+    style = [cid.split("/", 1)[1] for cid in now if cid in gen and now[cid][1] != gen[cid][1]]
+    out = []
+    for what, ids in (("elementos que el spec no tiene", extra), ("elementos del spec que faltan", missing),
+                      ("textos distintos a los del spec", text), ("estilos distintos a los del spec", style)):
+        if ids:
+            out.append(f"ERROR: {what} ({', '.join(ids[:6])}): el diagrama se cambia en su spec y se regenera, "
+                       "nunca a mano ni con otro script; si se generó con otra versión del plugin, basta con "
+                       "regenerarlo")
+    return out
+
+
 def check(path):
-    problems = []
+    problems = hand_edits(path)
     many = len(pages(path)) > 1
     for name, cells in pages(path):
         found = check_page(cells)

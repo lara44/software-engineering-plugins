@@ -91,6 +91,13 @@ Cerrar la sección 1 (ver "Cierre de cada sección") antes de pasar a la secció
 
 **Antes de proponer o redactar un escenario de calidad, leer `references/scenarios.md`.**
 
+## Redacción (regla del plugin, 2.20.2)
+
+1. **Texto limpio.** `business-case.md` y `requirements.md` no llevan citas literales, minutos, referencias a filas o páginas de un registro, nombres de quien habló ni notas sobre la calidad de una transcripción. Las referencias son los códigos del método (UC, QA, CON, CRN, AS, PA, ADR) y las fuentes se nombran una sola vez, en «Insumos:». El historial de cambios tampoco lleva citas: nombra el código. Lo literal se queda en la fuente.
+2. **Nivel de respaldo, si el proyecto lo usa.** La escala (cuántos niveles y cómo se llaman) la define cada proyecto; el plugin no fija ni nombres ni cantidad. Si el proyecto no tiene una y el arquitecto quiere usarla, el asistente la propone y el arquitecto la aprueba antes de usarla. Se declara una vez en el encabezado de la sección que la usa, con la línea «Escala de respaldo: <niveles y qué significa cada uno>» debajo de «Insumos:»; los documentos la copian al empezar la sección 1, para que el lector sepa qué significa cada nivel. En el texto va **solo el nivel** de cada código, entre paréntesis. «Análisis propio» (ninguna fuente lo dice) es un valor válido adicional para lo que no es un driver; el proyecto decide qué códigos lo pueden usar.
+3. **Las fuentes no se editan.** Un registro de evidencias o una transcripción en `sources/` solo se lee.
+4. **Antes de entregar una de estas secciones:** `python3 <carpeta de start>/scripts/check_add.py textos`. Avisa si el texto (también su historial) tiene minutos u horas, referencias a filas o páginas, citas literales o notas de transcripción. Una hora real de un requisito («de 7:00 a 17:00») también sale como aviso: se revisa y se deja.
+
 ## Escritura incremental
 
 Actualizar el archivo de la sección al cerrar cada bloque, no solo al final, para que nada se pierda si la sesión se interrumpe y para que el arquitecto vea los requisitos mientras avanzan. Todo cambio se escribe directamente en ese archivo, en el proyecto, nunca en una copia temporal. Guardar no aprueba nada: la sección queda en `borrador` hasta su aprobación, y lo que espera una decisión del arquitecto queda marcado `[Propuesta]` o `[Pendiente]`. "Mostrar antes de guardar" significa resumir los cambios en la respuesta con el archivo ya actualizado.

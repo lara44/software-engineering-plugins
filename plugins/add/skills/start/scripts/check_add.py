@@ -218,7 +218,7 @@ def open_questions():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("modo", choices=["estado", "paso2", "cierre", "paso4", "paso5", "ventana", "git", "preguntas"])
+    ap.add_argument("modo", choices=["estado", "paso2", "cierre", "paso4", "paso5", "ventana", "git", "preguntas", "textos"])
     ap.add_argument("--root", default="architecture/add")
     ap.add_argument("--it", type=int, help=argparse.SUPPRESS)  # solo banco de pruebas; solo lectura
     ap.add_argument("--foto", action="store_true", help="paso4/paso5/ventana: guardar la foto antes de cambiar")
@@ -234,6 +234,10 @@ def main():
     if not root.is_dir():
         print("ERROR no existe %s (correr desde la raíz del proyecto)" % root)
         return 1
+
+    if args.modo == "textos":
+        clean_texts(root)
+        return finish()
 
     status = read(root / "status.md")
     requirements = read(root / "2-requirements" / "requirements.md")
@@ -584,10 +588,34 @@ def window_signature(text):
     # que un elemento desaparezca del paso 5 no.
     p5 = {norm(re.sub(r"\s*\(.*?\)", "", r[0].split(":")[0])) for r in table_rows(section(text, r"Paso 5"))
           if len(r) >= 2 and ":" in r[0]}
-    return {"el driver": sorted(set(ID_RE.findall(text))), "el supuesto": sorted(set(AS_RE.findall(text))),
+    # Qué se relaciona con qué en el paso 6: la descripción de una relación se puede corregir; la relación no
+    # (regla del plugin, 2.20.2).
+    rels = [norm(r[0]) for r in named_table(section(text, r"Paso 6"), r"Relaci[oó]n") if len(r) >= 2 and r[0]]
+    return {"la relación del paso 6": sorted(set(rels)), "el driver": sorted(set(ID_RE.findall(text))), "el supuesto": sorted(set(AS_RE.findall(text))),
             "la pregunta abierta": sorted(set(re.findall(r"\b(PA-\d+)\b", text))),
             "el ADR": sorted(adr_ids(text)), "el elemento": sorted(set(elems)), "el elemento del paso 5": sorted(p5),
             "la fila del paso 7": paso7}
+
+
+def diagram_shape(drawio):
+    """Cajas y flechas de un .drawio, por su id: una corrección puede cambiar los textos, no lo dibujado
+    (regla del plugin, 2.20.2)."""
+    try:
+        root = ET.parse(drawio).getroot()
+    except (ET.ParseError, OSError):
+        return {"cajas": [], "flechas": []}
+    boxes, arrows = set(), set()
+    for page in root.iter("diagram"):
+        for c in page.iter("mxCell"):
+            if c.get("edge"):
+                arrows.add("%s -> %s" % (c.get("source"), c.get("target")))
+            elif c.get("vertex") and c.get("parent") == "1":
+                boxes.add(c.get("id"))
+    return {"cajas": sorted(boxes), "flechas": sorted(arrows)}
+
+
+def diagrams_shape(folder):
+    return {f.name: diagram_shape(f) for f in sorted(Path(folder).glob("*.drawio"))}
 
 
 def _drawio_text(v):
@@ -638,20 +666,26 @@ def window_photos(n, its, root):
         photo = photo_dir / view.name
         if not photo.is_file():
             continue
-        prev = next((Path(its[k][0]).parent / "diagrams" / view.name for k in sorted(its, reverse=True)
-                     if k < n and (Path(its[k][0]).parent / "diagrams" / view.name).is_file()), None)
-        bad = []
-        for m in sorted(support_modules(view)):
-            now = module_components(photo, m)
-            before = module_components(prev, m) if prev else set()
-            if now != before:
-                bad.append("%s (%s)" % (m, ", ".join(sorted(now ^ before))[:120]))
+        bad = photo_blockers(n, its, view, photo)
         if bad:
             error("la foto %s de it-%d diseña por dentro %s, que la vista vigente cierra: esa foto se queda"
                   % (view.name, n, "; ".join(bad)))
         else:
             print("OK %s: it-%d no cambió por dentro los módulos que la vista vigente cierra; la foto se puede "
                   "reemplazar por la vista vigente" % (view.name, n))
+
+
+def photo_blockers(n, its, view, photo):
+    """Módulos que la vista vigente cierra y que it-n diseñó por dentro (vacío: la foto se puede reemplazar)."""
+    prev = next((Path(its[k][0]).parent / "diagrams" / view.name for k in sorted(its, reverse=True)
+                 if k < n and (Path(its[k][0]).parent / "diagrams" / view.name).is_file()), None)
+    bad = []
+    for m in sorted(support_modules(view)):
+        now = module_components(photo, m)
+        before = module_components(prev, m) if prev else set()
+        if now != before:
+            bad.append("%s (%s)" % (m, ", ".join(sorted(now ^ before))[:120]))
+    return bad
 
 
 def window(args, its, abiertas, cerradas, adr_dir, existing_adrs, root):
@@ -677,9 +711,16 @@ def window(args, its, abiertas, cerradas, adr_dir, existing_adrs, root):
         return finish()
     adr_files = lambda: {a: hashlib.sha1(read(adr_dir / ("%s.md" % a)).encode("utf-8"), usedforsecurity=False).hexdigest()
                          for a in sorted(existing_adrs)}
+    diagrams = lambda: {"it": diagrams_shape(Path(path).parent / "diagrams"),
+                        "views": diagrams_shape(root / "3-design-process" / "views")}
     if args.foto:
         sig = window_signature(text)
         sig["_adr_files"] = adr_files()
+        sig["_diagrams"] = diagrams()
+        views = root / "3-design-process" / "views"
+        sig["_replaceable"] = sorted(v.name for v in views.glob("*.drawio")
+                                     if (Path(path).parent / "diagrams" / v.name).is_file()
+                                     and not photo_blockers(n, its, v, Path(path).parent / "diagrams" / v.name))
         snap.write_text(json.dumps(sig, ensure_ascii=False, indent=1), encoding="utf-8")
         print("OK foto de it-%d.md guardada: %s" % (n, snap))
         return 0
@@ -694,6 +735,7 @@ def window(args, its, abiertas, cerradas, adr_dir, existing_adrs, root):
                   "«check_add.py ventana --foto» antes de corregir" % k)
             return finish()
     files_before, files_now = before.pop("_adr_files", {}), adr_files()
+    check_diagrams(n, before.pop("_diagrams", None), diagrams(), before.pop("_replaceable", []))
     for a, h in files_before.items():
         if files_now.get(a) != h:
             error("el archivo de %s cambió; un ADR aprobado no se edita en una corrección de forma" % a)
@@ -713,6 +755,27 @@ def window(args, its, abiertas, cerradas, adr_dir, existing_adrs, root):
     if not any(a.startswith("ERROR") for a in avisos):
         snap.unlink()
     return finish()
+
+
+def check_diagrams(n, before, now, replaceable):
+    """En la ventana, los diagramas de la iteración y las vistas vigentes solo cambian textos. Una foto
+    reemplazada por la vista vigente (punto 3 de la ventana) puede cambiar lo dibujado, si se podía."""
+    if before is None:
+        error("la foto de la ventana es de una versión anterior del plugin (no guarda los diagramas): correr de "
+              "nuevo «check_add.py ventana --foto» antes de corregir")
+        return
+    where = {"it": "it-%d/diagrams" % n, "views": "views"}
+    for k, files in before.items():
+        for name, shape in files.items():
+            got = now.get(k, {}).get(name)
+            if got is None:
+                error("%s/%s ya no está; la ventana no borra diagramas" % (where[k], name))
+                continue
+            if k == "it" and name in replaceable and got == now.get("views", {}).get(name):
+                continue
+            for part in ("cajas", "flechas"):
+                if shape[part] != got[part]:
+                    error("en %s/%s cambiaron las %s; la ventana solo corrige textos" % (where[k], name, part))
 
 
 def snapshot(modo, text):
@@ -866,6 +929,29 @@ def check_paso5(n, text):
     for cells in named_table(section(text, r"Paso 6"), r"Relaci"):
         if len(cells) >= 2 and cells[0] and not COMM_RE.search(cells[1]):
             revisar("paso 6 de it-%d.md: la relación «%s» no dice cómo se comunican" % (n, cells[0][:60]))
+
+
+# Redacción de las secciones 1 y 2 (regla del plugin, 2.20.2): el texto va limpio; lo literal y su ubicación
+# viven en las fuentes.
+SECTION_FILES = (("1-business-case", "business-case.md"), ("2-requirements", "requirements.md"))
+MINUTE_RE = re.compile(r"(?<![\d:])\d{1,3}:\d{2}(?![\d:])")
+ROW_RE = re.compile(r"\b(?:filas?|p[aá]ginas?|p[aá]gs?\.)\s+\d+", re.I)
+TRANSCRIPT_RE = re.compile(r"\b(?:ininteligible|mal transcrit[oa]|inaudible|frase cortada|\[sic\])", re.I)
+QUOTE_RE = re.compile(r"«([^»]{25,})»")
+
+
+def clean_texts(root):
+    for folder, name in SECTION_FILES:
+        path = root / folder / name
+        text = read(path)
+        if not text:
+            continue
+        for label, rx in (("minutos u horas", MINUTE_RE), ("referencias a filas o páginas", ROW_RE),
+                          ("notas sobre la transcripción", TRANSCRIPT_RE), ("citas literales", QUOTE_RE)):
+            hits = [m.group(0) for m in rx.finditer(text)]
+            if hits:
+                revisar("%s tiene %s (%d; por ejemplo, %s): el texto va limpio, solo con los códigos del método; "
+                        "lo literal se queda en la fuente" % (name, label, len(hits), hits[0][:60]))
 
 
 def finish():

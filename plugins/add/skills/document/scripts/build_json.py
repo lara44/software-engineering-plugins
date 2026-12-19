@@ -228,6 +228,20 @@ def ids_in(text):
 
 
 # ------------------------------------------------------------------ sections 1 y 2
+SCALE_RE = re.compile(r"^Escala de respaldo:\s*(.+)$", re.M)
+
+
+def support_scale():
+    """La leyenda de la escala de respaldo del proyecto (regla del plugin, 2.20.2): la primera línea
+    «Escala de respaldo:» del encabezado del caso de negocio o de los requisitos. Si el texto usa niveles,
+    el lector del Word tiene que saber qué significan."""
+    for folder, name in (("1-business-case", "business-case.md"), ("2-requirements", "requirements.md")):
+        m = SCALE_RE.search(strip_comment(read(os.path.join(ADD, folder, name))))
+        if m:
+            return clean(m.group(1))
+    return ""
+
+
 def business_case():
     path = os.path.join(ADD, "1-business-case", "business-case.md")
     text = strip_comment(read(path))
@@ -270,6 +284,11 @@ def requirements():
             if len(r) >= 3 and re.match(r"UC-\d+", clean(r[0])) and not retired(" ".join(r)):
                 out["casos_uso"].append({"id": clean(r[0]), "nombre": clean(r[1]), "descripcion": clean(r[2])})
     qa_body = find(s3, "2.2")
+    # La nota que dice que la prioridad es provisional (pendiente de una pregunta al interesado) se copia
+    # al documento, para que el supuesto provisional quede visible (regla del plugin, 2.20.2).
+    head = re.split(r"^####\s", qa_body, maxsplit=1, flags=re.M)[0]
+    out["escenarios_nota"] = [clean(x) for x in paragraphs(head)
+                              if not x.lstrip().startswith("|") and re.search(r"\bprovisional", x, re.I)]
     attr = ""
     for hdr, rows in tables(qa_body):
         for r in rows:
@@ -705,9 +724,17 @@ def adrs():
 DRIVER_RE = re.compile(r"\b(?:UC|QA|CON|CRN)-\d+\b")
 
 
+CHOICE_PREFIX_RE = re.compile(r"^[^\W\d_]+ \d+\.\s+")
+
+
 def chosen(a):
-    """Lo elegido en un ADR: la alternativa marcada «elegida» o, si no hay, la primera frase de la decisión."""
-    out = next((x["titulo"] for x in a["alternativas"] if x.get("elegida")), "")
+    """Lo elegido en un ADR: las alternativas marcadas «elegida» (todas, si el ADR decide varias cosas,
+    separadas por «;» y sin el prefijo de grupo como «Puerta 1.», regla del plugin, 2.20.2) o, si no hay,
+    la primera frase de la decisión."""
+    picks = [CHOICE_PREFIX_RE.sub("", x["titulo"]).strip() for x in a["alternativas"] if x.get("elegida")]
+    picks = [t if i == 0 or not re.match(r"^\w[a-záéíóúñ]", t) else t[0].lower() + t[1:]
+             for i, t in enumerate(picks)]
+    out = "; ".join(picks)
     if not out:
         first = next((b for b in a["decision"] if isinstance(b, str) and b.strip()), "")
         out = re.split(r"(?<=\.)\s", first, maxsplit=1)[0] if first else ""
@@ -724,6 +751,40 @@ def adr_index(items):
         drivers = list(dict.fromkeys(DRIVER_RE.findall(source)))
         rows.append([a["id"], a["titulo"], chosen(a), ", ".join(drivers) or "—"])
     return rows
+
+
+def _adr_num(adr_id):
+    m = re.match(r"ADR-(\d+)", adr_id)
+    return int(m.group(1)) if m else None
+
+
+def adr_gap_note(vigentes, todos):
+    """Explica los números que faltan en la lista de ADR (regla del plugin, 2.20.2): un ADR reemplazado
+    dice por cuál; un número sin archivo o con un ADR retirado fue una propuesta descartada antes de
+    aprobarse (los números no se reutilizan)."""
+    shown = {_adr_num(a["id"]) for a in vigentes} - {None}
+    if not shown:
+        return ""
+    width = max(len(a["id"]) - 4 for a in vigentes)
+    by_num = {_adr_num(a["id"]): a for a in todos}
+    replaced, dropped = [], []
+    for n in range(1, max(shown)):
+        if n in shown:
+            continue
+        a = by_num.get(n)
+        raw = a["_estado_raw"] if a else ""
+        by = re.search(r"reemplazado por (ADR-\d+)", raw, re.I)
+        if by:
+            replaced.append(f"{a['id']} fue reemplazado por {by.group(1)}.")
+        elif not a or raw.lower().startswith("retirad"):
+            dropped.append(a["id"] if a else f"ADR-{n:0{width}d}")
+    parts = []
+    if len(dropped) == 1:
+        parts.append(f"El número {dropped[0]} no se usa: fue una propuesta que se descartó antes de aprobarse.")
+    elif dropped:
+        names = ", ".join(dropped[:-1]) + " y " + dropped[-1]
+        parts.append(f"Los números {names} no se usan: fueron propuestas que se descartaron antes de aprobarse.")
+    return " ".join(parts + replaced)
 
 
 RISK_COLS = ("riesgo", "fuente", "iteraci", "probabilidad", "impacto", "respuesta", "estado")
@@ -881,6 +942,8 @@ def build_document(notes_path):
         if k in notes or k in prev:
             doc[k] = notes.get(k, prev.get(k))
     doc["contexto"] = {"situacion": bc["contexto"], "objetivo": bc["objetivos"]}
+    if support_scale():
+        doc["escala_respaldo"] = support_scale()
     if bc["diagrama"]:
         doc["contexto"]["diagrama"] = bc["diagrama"]
     drivers = {"funcionalidades": [f"{u['id']} {u['nombre']}: {u['descripcion']}" + (" (primario)" if u["id"] in primarios else "")
@@ -891,6 +954,8 @@ def build_document(notes_path):
     drivers["supuestos"] = [f"{i}: {t} Impacto si es falso: {imp} Estado: {est}." .replace("..", ".")
                             for i, t, imp, est in rq["supuestos"]]
     drivers["escenarios"] = rq["escenarios"]
+    if rq.get("escenarios_nota"):
+        drivers["escenarios_nota"] = rq["escenarios_nota"]
     pre = [f"{i}: {t}" for i, t in rq["preocupaciones"]]
     known = {p.split(":")[0] for p in pre}
     pre += [c for c in crn_kanban if c.split(" ")[0] not in known]
@@ -899,11 +964,15 @@ def build_document(notes_path):
     for k in ("decisiones", "vistas"):
         if k in notes or k in prev:
             doc[k] = notes.get(k, prev.get(k))
-    # Regla del plugin (2.20.0): el documento lleva la lista de ADR vigentes; los ADR completos van
-    # en el anexo del registro de diseño. El stack pasa a «Herramientas y tecnologías».
-    vigentes = [a for a in adrs() if re.match(r"(aprobado|heredado)", a["_estado_raw"], re.I)]
+    # Regla del plugin (2.20.0): el documento lleva la lista de ADR vigentes; los ADR completos se quedan
+    # en adr/ (2.20.1). El stack pasa a «Herramientas y tecnologías».
+    todos = adrs()
+    vigentes = [a for a in todos if re.match(r"(aprobado|heredado)", a["_estado_raw"], re.I)]
     if vigentes:
         doc["lista_adr"] = adr_index(vigentes)
+        gap = adr_gap_note(vigentes, todos)
+        if gap:
+            doc["lista_adr_nota"] = gap
     dec = doc.get("decisiones") or {}
     tools = notes.get("herramientas", prev.get("herramientas"))
     if tools is None and dec.get("stack"):
@@ -942,6 +1011,8 @@ def build_record(notes_path):
         f"{len(rs)} ronda{'s' if len(rs) != 1 else ''} y {n_closed} iteraci{'ones cerradas' if n_closed != 1 else 'ón cerrada'}. "
         f"El diseño vigente está en el documento de arquitectura v{version}.")
     cn = {k: bc[k] for k in ("contexto", "objetivos", "actores", "sistemas_externos")}
+    if support_scale():
+        cn["escala_respaldo"] = support_scale()
     if bc["diagrama"]:
         cn["diagrama"] = bc["diagrama"]
     rec["caso_negocio"] = cn

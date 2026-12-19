@@ -32,6 +32,8 @@ function body(k) {
 
   const ctx = spec.contexto || {};
   c.push(hb(H2, '1. Contexto de la Solución'));
+  // Leyenda de la escala de respaldo del proyecto (regla del plugin, 2.20.2), si el texto usa niveles.
+  if (spec.escala_respaldo) c.push(p(`Nivel de respaldo: ${spec.escala_respaldo}`));
   c.push(hb(H3, '1.1 Situación Actual'), ...paras(ctx.situacion));
   c.push(hb(H3, '1.2 Objetivo'), ...paras(ctx.objetivo));
   if (ctx.diagrama) c.push(hb(H3, '1.3 Vista de Contexto C4'), image(ctx.diagrama));
@@ -52,6 +54,8 @@ function body(k) {
     c.push(cleanTable([['Atributo', 'Refinamiento', 'Escenario', 'Prioridad (N, D)'],
       ...esc.map((q) => [q.atributo, q.refinamiento || '', `${q.id} — ${q.nombre}`, `(${q.negocio || '—'}, ${q.dificultad || '—'})`])],
       [1900, 2300, 3660, 1500]));
+    // Prioridad provisional (regla del plugin, 2.20.2): la nota de los requisitos que lo dice, tal cual.
+    arr(dr.escenarios_nota).forEach((t) => c.push(p(t)));
     c.push(blank(240));
     esc.forEach((q, i) => { c.push(scenarioTable(q), blank(i === esc.length - 1 ? 200 : 240)); });
   }
@@ -78,7 +82,9 @@ function body(k) {
   // Lista de ADR (regla del plugin, 2.20.0): los ADR completos están en la carpeta adr/ del repositorio (2.20.1).
   if (arr(spec.lista_adr).length) {
     c.push(hb(H3, `3.${sub++} Registros de Decisión (ADR)`), p('Decisiones que se tomaron comparando alternativas viables. Cada una está completa, con su contexto, sus alternativas y sus consecuencias, en la carpeta adr/ del repositorio del proyecto.'),
-      cleanTable([['ADR', 'Tema', 'Decisión', 'Drivers'], ...spec.lista_adr], [1100, 3000, 3200, CONTENT_W - 7300]), blank());
+      cleanTable([['ADR', 'Tema', 'Decisión', 'Drivers'], ...spec.lista_adr], [1100, 3000, 3200, CONTENT_W - 7300]));
+    // Números que faltan en la lista (regla del plugin, 2.20.2): lo arma build_json.py.
+    c.push(spec.lista_adr_nota ? p(spec.lista_adr_nota) : blank());
   }
 
   const vi = spec.vistas || {};
